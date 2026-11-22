@@ -122,38 +122,66 @@ def meetpunten(overzicht_pad: str, metingen_pad: str) -> list[dict]:
 _PER_KG = {"mg/l": 1_000.0, "ug/l": 1_000_000.0, "\u00b5g/l": 1_000_000.0}
 
 
-def _ruimte_kg_jaar(ruimte: float | None, eenheid: str | None,
-                    waterlichaam: str | None) -> float | None:
-    """De ruimte tot het doel, van een concentratie naar een vracht per jaar.
+def _kg_jaar(waarde: float | None, eenheid: str | None,
+             waterlichaam: str | None) -> float | None:
+    """Een concentratie omgerekend naar een vracht per jaar, bij de afvoer van dit waterlichaam.
+
+    Gebruikt voor twee dingen: de ruimte tot het doel, en wat de vergunningen bovenstrooms
+    dekken. Een beheerder rekent in kilo's per jaar; een afstand in µg/l zegt hem niets.
 
     Levert `None` bij een onbekende eenheid in plaats van mg/l aan te nemen: een stille aanname
-    is hier een factor duizend waard. En bij een negatieve ruimte blijft het getal negatief —
-    dat is geen hoeveelheid die erbij kan maar een tekort, en dat hoort zichtbaar te blijven.
+    is hier een factor duizend waard. Een negatief getal blijft negatief — dat is geen
+    hoeveelheid die erbij kan maar een tekort, en dat hoort zichtbaar te blijven.
     """
-    if ruimte is None or not eenheid:
+    if waarde is None or not eenheid:
         return None
     deler = _PER_KG.get(eenheid.strip())
     if deler is None:
         return None
     debiet = kmg_service.DEBIET_M3_S.get(waterlichaam or "", kmg_service.STANDAARD_DEBIET)
-    return round(ruimte * debiet * toerekening.SECONDEN_PER_JAAR / deler)
+    return round(waarde * debiet * toerekening.SECONDEN_PER_JAAR / deler)
 
 
 def _stof(s: dict, waterlichaam: str | None) -> dict:
-    """Eén gemeten stof, met haar meetlat en de ruimte die er nog is."""
-    ruimte = s.get("ruimte")
+    """Eén gemeten stof, met de vier antwoorden die de kaart erover geeft.
+
+    De kaart beantwoordt per stof vier vragen, en die horen alle vier een eigen getal te
+    hebben: **wat is de norm**, **wat dekken de vergunningen**, **wat is gemeten**, en **telt
+    het op**. Drie daarvan stonden al in de voorberekende momentopname maar vielen hier weg,
+    zodat de pagina alleen een percentage overhield — en een percentage zonder de twee getallen
+    eronder is niet na te rekenen:
+
+    * `vergund` is de som van wat de bovenstroomse vergunningen mogen lozen, uitgedrukt in de
+      eenheid van de méting, zodat hij direct naast `gemeten` te leggen is. Dit is een
+      **bovengrens**: de vergunde ruimte, niet wat er werkelijk uitkomt.
+    * `getoetste_waarde` is waartegen het doel werkelijk is gelegd. Dat is niet altijd de
+      gemeten waarde — bij een doel op het zomergemiddelde is het dat gemiddelde. Zonder dit
+      veld lijkt de toets op een ander getal te slaan dan hij doet.
+    * `onverklaard` is wat er overblijft: gemeten min vergund. Dat is de boodschap van dit hele
+      dossier en stond er alleen als complement van een percentage.
+    """
+    ruimte, eenheid = s.get("ruimte"), s.get("eenheid")
+    gemeten, vergund = s.get("gemeten"), s.get("vergund")
+    onverklaard = (None if gemeten is None or vergund is None
+                   else round(gemeten - vergund, 6))
     return {
         "code": s.get("code"), "naam": s.get("naam"),
         "hoedanigheid_naam": s.get("hoedanigheid_naam"),
-        "gemeten": s.get("gemeten"), "eenheid": s.get("eenheid"),
+        "gemeten": gemeten, "eenheid": eenheid,
+        "getoetste_waarde": s.get("getoetste_waarde"),
+        "vergund": vergund,
+        "vergund_kg_jaar": _kg_jaar(vergund, eenheid, waterlichaam),
+        "onverklaard": onverklaard,
+        "onverklaard_kg_jaar": _kg_jaar(onverklaard, eenheid, waterlichaam),
         "aandeel_pct": s.get("aandeel_pct"), "posten": s.get("posten"),
+        "toerekenbaar": s.get("toerekenbaar"), "reden": s.get("reden"),
         "klasse": s.get("klasse"),
         "doel_waarde": s.get("doel_waarde"),
         "doel_soort": s.get("doel_soort"),
         "doel_grondslag": s.get("doel_grondslag"),
         "doel_element": s.get("doel_element"),
         "ruimte": ruimte,
-        "ruimte_kg_jaar": _ruimte_kg_jaar(ruimte, s.get("eenheid"), waterlichaam),
+        "ruimte_kg_jaar": _kg_jaar(ruimte, eenheid, waterlichaam),
         "meetlat": MEETLATTEN.get(s.get("doel_soort") or ""),
     }
 

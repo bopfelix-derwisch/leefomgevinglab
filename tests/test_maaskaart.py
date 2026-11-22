@@ -218,14 +218,14 @@ def test_een_negatieve_ruimte_blijft_negatief(b):
 
 def test_een_onbekende_eenheid_levert_geen_vracht_op():
     """Liever niets dan mg/l aannemen: dat is bij zink een factor duizend."""
-    assert mk._ruimte_kg_jaar(1.0, "ppm", "NL91ZM") is None
-    assert mk._ruimte_kg_jaar(None, "mg/l", "NL91ZM") is None
-    assert mk._ruimte_kg_jaar(1.0, "mg/l", "NL91ZM") > 0
+    assert mk._kg_jaar(1.0, "ppm", "NL91ZM") is None
+    assert mk._kg_jaar(None, "mg/l", "NL91ZM") is None
+    assert mk._kg_jaar(1.0, "mg/l", "NL91ZM") > 0
 
 
 def test_de_omrekening_scheelt_een_factor_duizend_tussen_de_eenheden():
-    mg = mk._ruimte_kg_jaar(1.0, "mg/l", "NL91ZM")
-    ug = mk._ruimte_kg_jaar(1.0, "ug/l", "NL91ZM")
+    mg = mk._kg_jaar(1.0, "mg/l", "NL91ZM")
+    ug = mk._kg_jaar(1.0, "ug/l", "NL91ZM")
     assert mg == pytest.approx(ug * 1000, rel=0.001)
 
 
@@ -233,3 +233,125 @@ def test_de_pagina_legt_het_verschil_uit(monkeypatch):
     h = _client(monkeypatch).get("/maaskaart").text
     assert "Doel of norm?" in h
     assert "Wat kan er nog" in h or "wat er nog bij kan" in h
+
+
+# --- de vier antwoorden per stof ---------------------------------------------------------
+#
+# De kaart beantwoordt per stof vier vragen: wat is de norm, wat dekken de vergunningen, wat is
+# gemeten, en telt het op in het stroomgebied. Die vier stonden eerder als één blok met een
+# percentage voorop, en drie van de vier getallen vielen onderweg uit het model. Een percentage
+# zonder de getallen eronder is niet na te rekenen.
+
+def test_elke_gemeten_stof_draagt_de_vier_antwoorden(b):
+    gemeten = [s for m in b["meetpunten"] for s in m["stoffen"] if s["gemeten"] is not None]
+    assert gemeten
+    for s in gemeten:
+        for veld in ("doel_waarde", "doel_soort",      # wat is de norm
+                     "vergund", "posten", "toerekenbaar",   # wat dekken de vergunningen
+                     "gemeten", "eenheid", "getoetste_waarde",  # wat is gemeten
+                     "aandeel_pct", "onverklaard", "ruimte"):   # telt het op
+            assert veld in s, (s["code"], veld)
+
+
+def test_de_vergunde_vracht_staat_er_als_getal_en_niet_alleen_als_percentage(b):
+    """**De reden dat dit veld is toegevoegd.** Het paneel toonde "0,1% verklaard" zonder de
+    twee getallen waaruit dat percentage volgt. Dan kan een lezer het niet narekenen, en wordt
+    een afgeleide de bewering."""
+    met = [s for m in b["meetpunten"] for s in m["stoffen"]
+           if s["aandeel_pct"] is not None]
+    assert met
+    for s in met:
+        assert s["vergund"] is not None, s["code"]
+
+
+def test_onverklaard_is_gemeten_min_vergund(b):
+    """De boodschap van dit dossier staat hier als getal in plaats van als complement van een
+    percentage: wat blijft er over als je alles wat vergund is ervan aftrekt?"""
+    rijen = [s for m in b["meetpunten"] for s in m["stoffen"]
+             if s["gemeten"] is not None and s["vergund"] is not None]
+    assert rijen
+    for s in rijen:
+        assert s["onverklaard"] == pytest.approx(s["gemeten"] - s["vergund"], abs=1e-6)
+
+
+def test_de_getoetste_waarde_mag_afwijken_van_de_gemeten_waarde(b):
+    """**Zonder dit veld lijkt het oordeel over een ander getal te gaan dan het doet.** Een doel
+    op het zomergemiddelde wordt niet tegen de losse meting gelegd maar tegen dat gemiddelde;
+    bij stikstof op Eijsden is dat 3,03 tegen een meting van 3,3."""
+    anders = [s for m in b["meetpunten"] for s in m["stoffen"]
+              if s["getoetste_waarde"] is not None and s["gemeten"] is not None
+              and abs(s["getoetste_waarde"] - s["gemeten"]) > 1e-9]
+    assert anders, "als niets afwijkt is dit veld overbodig — controleer de momentopname"
+
+
+def test_er_zijn_twee_soorten_nul_en_die_mogen_niet_samenvallen(b):
+    """Een meting van de opgeloste fractie is niet met een vergunning te vergelijken (die
+    begrenst de totale vracht); dat is iets anders dan een stof die in geen enkele vergunning
+    voorkomt. Het eerste is een eigenschap van de grootheid, het tweede een bevinding over het
+    register — en ze lopen allebei uit op nul."""
+    rijen = [s for m in b["meetpunten"] for s in m["stoffen"]]
+    niet_vergelijkbaar = [s for s in rijen if s["toerekenbaar"] is False]
+    leeg_register = [s for s in rijen if s["toerekenbaar"] and not s["posten"]]
+    assert niet_vergelijkbaar and leeg_register
+    for s in niet_vergelijkbaar:
+        assert s["reden"], "niet-vergelijkbaar hoort te zeggen waarom"
+    for s in leeg_register:
+        assert not s["reden"], "hier is niets mis met de grootheid; er is alleen geen vergunning"
+
+
+def test_de_vracht_per_jaar_staat_bij_elke_concentratie_die_er_een_heeft(b):
+    """Een beheerder rekent in kilo's per jaar. Elke concentratie die naar een vracht om te
+    rekenen is, draagt die vracht; een onbekende eenheid levert `None` in plaats van een gok."""
+    for m in b["meetpunten"]:
+        for s in m["stoffen"]:
+            for waarde, vracht in (("vergund", "vergund_kg_jaar"),
+                                    ("onverklaard", "onverklaard_kg_jaar"),
+                                    ("ruimte", "ruimte_kg_jaar")):
+                if s[waarde] is None or s["eenheid"] not in mk._PER_KG:
+                    continue
+                assert s[vracht] is not None, (s["code"], vracht)
+                assert (s[waarde] > 0) == (s[vracht] > 0) or s[waarde] == 0
+
+
+# --- hoe het paneel die vier vragen toont -------------------------------------------------
+
+def test_het_paneel_stelt_de_vier_vragen_elk_in_een_eigen_veld(monkeypatch):
+    h = _client(monkeypatch).get("/maaskaart").text
+    for vraag in ("Wat is de norm?", "Wat dekken de vergunningen?", "Wat is gemeten?",
+                  "Telt het op in het stroomgebied?"):
+        assert vraag in h, vraag
+    for klasse in ("veld norm", "veld vergund", "veld gemeten", "veld optelling"):
+        assert klasse in h, klasse
+
+
+def test_de_vier_lagen_hebben_vier_verschillende_kleuren(monkeypatch):
+    """**De legenda gaf twee lagen dezelfde kleur.** 'Kan — waterlichamen' en 'Gebeurt —
+    meetpunten' stonden allebei op `--gebeurt`, en `--kan` werd nergens gebruikt. Op een kaart
+    die haar hele betoog op vier lagen bouwt, is dat geen smaakkwestie: twee lagen die er
+    hetzelfde uitzien zijn één laag."""
+    import re
+    h = _client(monkeypatch).get("/maaskaart").text
+    blok = h.split("const LAGEN = [")[1].split("];")[0]
+    kleuren = re.findall(r"kleur:\s*\"var\((--[a-z]+)\)\"", blok)
+    assert len(kleuren) == 4, kleuren
+    assert len(set(kleuren)) == 4, f"twee lagen delen een kleur: {kleuren}"
+
+
+def test_de_velden_dragen_de_kleur_van_hun_laag(monkeypatch):
+    """Het veld over de norm hoort de kleur van de 'kan'-laag te hebben, dat over de
+    vergunningen die van 'mag', en dat over de meting die van 'gebeurt'. Anders zegt de kleur
+    niets en is zij versiering."""
+    h = _client(monkeypatch).get("/maaskaart").text
+    for klasse, token in ((".veld.norm", "--kan"), (".veld.vergund", "--mag"),
+                          (".veld.gemeten", "--gebeurt")):
+        regel = h.split(klasse)[1].split("}")[0]
+        assert token in regel, (klasse, token)
+
+
+def test_de_balk_toont_de_verhouding_tussen_twee_lagen(monkeypatch):
+    """De balk is geel (de vergunde vracht) in een blauwe baan (de meting). Dat maakt zichtbaar
+    dat het getal een verhouding tussen twee lagen is en geen losse score."""
+    h = _client(monkeypatch).get("/maaskaart").text
+    baan = h.split(".spoor {")[1].split("}")[0]
+    vulling = h.split(".spoor i {")[1].split("}")[0]
+    assert "--gebeurt" in baan and "--mag" in vulling

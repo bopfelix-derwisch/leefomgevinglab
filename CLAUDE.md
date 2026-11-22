@@ -430,6 +430,36 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   verboden — dat zou een echte meting tegen een verzonnen norm zetten. De pagina draagt een
   **proclaimer** die uit de data zelf wordt opgebouwd, zodat tekst en getallen niet uit de pas
   kunnen lopen met wat de lezer ziet.
+- ✅ **De vier lagen op één kaart (`/maaskaart`, `/api/maaskaart`):** het Maasstroomgebied met
+  de vier lagen van dit dossier over elkaar — waterlichamen (kan), vergunningen (mag),
+  meetpunten (gebeurt) en zuiveringen (gemeld) — en per stip zichtbaar **waaróp haar koppeling
+  rust** (`GRONDSLAG`: op een code, ruimtelijk, heuristiek, of niet gelegd). Dat laatste is de
+  reden dat deze pagina bestaat: vier lagen op één kaart zien er overtuigender uit dan de
+  werkelijkheid is. Alleen de meetpunten hangen op een code; de vergunningen liggen er op een
+  coördinaat, wat betrouwbaar is voor een plek maar niets zegt over identiteit.
+  **Het paneel beantwoordt per stof vier vragen, elk in een eigen veld met de kleur van zijn
+  laag** (herzien 2026-11-22): *wat is de norm* (groen), *wat dekken de vergunningen* (geel),
+  *wat is gemeten* (blauw), *telt het op in het stroomgebied* (paars). Daarvoor stond er één
+  doorlopend blok met een percentage voorop, en **drie van de vier getallen vielen onderweg uit
+  het model**: `_stof()` liet `vergund`, `getoetste_waarde` en het afgeleide `onverklaard`
+  weg, terwijl de voorberekende momentopname ze wél draagt. Een percentage zonder de getallen
+  waaruit het volgt is niet na te rekenen; die drie staan nu in de API.
+  **Twee dingen die deze herziening zichtbaar maakte, en die de kern van het dossier zijn:**
+  (1) `getoetste_waarde` wijkt op **13 van de 31** stofrijen af van de gemeten waarde — een doel
+  op het zomergemiddelde wordt niet tegen de losse meting gelegd — en zonder dat veld lijkt het
+  oordeel over een ander getal te gaan dan het doet. (2) **Er zijn twee soorten nul en ze mogen
+  niet samenvallen:** op 9 rijen is de meting de *opgeloste* fractie en begrenst een vergunning
+  de *totale* vracht, dus is de vraag niet te stellen (`toerekenbaar: false` mét reden); op 6
+  rijen is de vraag wél te stellen en is het antwoord nul omdat geen enkele vergunning de stof
+  noemt (PFOA). Het eerste is een eigenschap van de grootheid, het tweede een bevinding over het
+  register. Bij zink staan ze naast elkaar op de pagina: de fractie mét norm is niet toe te
+  rekenen, de fractie die toe te rekenen is heeft geen norm.
+  **⚠️ De legenda gaf twee lagen dezelfde kleur.** "Kan — waterlichamen" en "Gebeurt —
+  meetpunten" stonden allebei op `--gebeurt` en `--kan` werd nergens gebruikt. Op een kaart die
+  haar hele betoog op vier lagen bouwt zijn twee lagen die er hetzelfde uitzien één laag. De
+  bovenstroomse oplichting van een waterlichaam is nu `--kan`; een test telt de vier kleuren en
+  eist dat ze verschillen, en drie andere tests binden elk veld aan de kleur van zijn laag en
+  de balk aan de twee lagen waaruit hij is opgebouwd (geel vergund in een blauwe baan gemeten).
 - ✅ **Wasstraat & toezicht — één regelset, twee lezers (`/wasstraat` + `/toezicht`):** hetzelfde
   Maas-register, maar met de vraag van de **toezichthouder** in plaats van die van de
   vergunningverlener: niet "wat kan hier nog" maar **"waar moet ik gaan kijken"**. Een gat in de

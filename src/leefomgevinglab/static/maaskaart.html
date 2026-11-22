@@ -51,10 +51,10 @@
     .kaartdoos svg { display:block; width:100%; height:auto; }
     svg .wl { fill:var(--water); stroke:var(--waterlijn); stroke-width:1.2;
       transition:fill .25s ease, stroke .25s ease; cursor:default; }
-    svg .wl.boven { fill:#1d4a6e; stroke:var(--gebeurt); }
+    svg .wl.boven { fill:#1d4a6e; stroke:var(--kan); stroke-width:1.8; }
     svg .wl.onder { fill:#101d2a; stroke:#1a3246; }
     svg .wllijn { fill:none; stroke:var(--waterlijn); stroke-width:2.4; stroke-linecap:round; }
-    svg .wllijn.boven { stroke:var(--gebeurt); stroke-width:3.4; }
+    svg .wllijn.boven { stroke:var(--kan); stroke-width:3.4; }
     svg .wllijn.onder { stroke:#1a3246; }
     svg .stip { cursor:pointer; transition:opacity .25s ease; }
     svg .stip.gedoofd { opacity:.18; }
@@ -86,21 +86,46 @@
       margin-bottom:12px; }
     .antwoordregel b { color:#eafff6; }
 
-    .stofrij { border-top:1px solid var(--border); padding:9px 0; }
+    .stofrij { border-top:1px solid var(--border); padding:11px 0 4px; }
     .stofrij .kop { display:flex; justify-content:space-between; align-items:baseline; gap:10px;
-      font-size:13px; }
+      font-size:13.5px; margin-bottom:8px; }
     .stofrij .kop b { color:#eafff6; }
-    .stofrij .wv { font-family:ui-monospace,monospace; color:var(--muted); font-size:12px;
+    .stofrij .wv { font-family:ui-monospace,monospace; color:var(--dim); font-size:11.5px; }
+
+    /* **Vier velden per stof, in de kleuren van de vier lagen op de kaart.** De pagina gaf de
+       vier antwoorden eerder als één doorlopend blok met een percentage voorop, en dan is niet
+       te zien wélk getal bij welke laag hoort -- laat staan dat je het kunt narekenen. Nu heeft
+       elke vraag een eigen veld, een eigen getal en de kleur van de laag waar dat getal
+       vandaan komt. Daarom staan `vergund`, `getoetste_waarde` en `onverklaard` sinds deze
+       wijziging ook in de API; zonder die drie is "telt het op?" een bewering. */
+    .velden { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    @media (max-width:1180px) { .velden { grid-template-columns:1fr; } }
+    .veld { background:var(--panel2); border:1px solid var(--border);
+      border-left:3px solid var(--l); border-radius:8px; padding:8px 11px 9px; }
+    .veld.norm     { --l:var(--kan); }
+    .veld.vergund  { --l:var(--mag); }
+    .veld.gemeten  { --l:var(--gebeurt); }
+    .veld.optelling{ --l:var(--gemeld); grid-column:1 / -1; }
+    .veld .lbl { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.09em;
+      margin-bottom:3px; color:var(--l); }
+    .veld .v { font-size:16px; font-weight:800; color:#eafff6; line-height:1.15;
       font-variant-numeric:tabular-nums; }
-    .spoor { height:13px; background:var(--panel2); border:1px solid var(--border);
-      border-radius:4px; margin:5px 0 3px; overflow:hidden; }
+    .veld .v.leeg { font-size:13px; font-weight:600; color:var(--muted); }
+    .veld .bij { font-size:11.5px; color:var(--dim); margin-top:3px; }
+    .veld .bij b { color:var(--muted); }
+
+    /* De balk van "telt het op" gebruikt de twee kleuren waaruit hij is opgebouwd: het geel van
+       de vergunningen in de baan van het blauw van de meting. Zo is te zien dat dit getal een
+       verhouding tussen die twee lagen is en geen losse score. */
+    .spoor { height:14px; background:#13293c; border:1px solid var(--gebeurt);
+      border-radius:4px; margin:6px 0 4px; overflow:hidden; }
     .spoor i { display:block; height:100%; background:var(--mag); min-width:2px; }
     .stofrij .bij { font-size:11.5px; color:var(--dim); }
 
     /* Wat kan er nog: het getal waar het om gaat. Groen als er ruimte is, rood als de waarde er
        al boven zit -- dan is "wat kan hier nog" geen hoeveelheid maar een tekort. */
-    .ruimte { display:flex; align-items:baseline; gap:9px; margin-top:7px;
-      padding:7px 11px; border-radius:7px; background:var(--panel2);
+    .ruimte { display:flex; align-items:baseline; gap:9px; margin-top:8px;
+      padding:7px 11px; border-radius:7px; background:#0b1522;
       border-left:3px solid var(--l); }
     .ruimte.kan { --l:var(--accent); }
     .ruimte.vol { --l:var(--weg); }
@@ -108,10 +133,6 @@
       font-variant-numeric:tabular-nums; }
     .ruimte.vol .v { color:var(--weg); }
     .ruimte .k { font-size:11.5px; color:var(--muted); }
-
-    .meetlat { margin-top:6px; font-size:11.5px; color:var(--dim);
-      border-left:2px solid var(--border); padding-left:9px; }
-    .meetlat b { color:var(--muted); }
 
     .uitleg { background:var(--panel); border:1px solid var(--border); border-radius:12px;
       padding:16px 18px; margin-top:14px; }
@@ -191,7 +212,7 @@
     let D = null, gekozen = null;
     const aan = { meetpunten: true, vergunningen: true, zuiveringen: true, regels: true };
     const LAGEN = [
-      { id: "regels", naam: "Kan — waterlichamen", kleur: "var(--gebeurt)" },
+      { id: "regels", naam: "Kan — waterlichamen", kleur: "var(--kan)" },
       { id: "vergunningen", naam: "Mag — vergunningen", kleur: "var(--mag)" },
       { id: "meetpunten", naam: "Gebeurt — meetpunten", kleur: "var(--gebeurt)" },
       { id: "zuiveringen", naam: "Gemeld — zuiveringen", kleur: "var(--gemeld)" },
@@ -304,20 +325,102 @@
         `gemeten wordt.</div>`;
 
       for (const s of stoffen) {
-        const pct = s.aandeel_pct;
         h += `<div class="stofrij"><div class="kop"><b>${esc(s.naam || s.code)}</b>` +
-          `<span class="wv">${nl(s.gemeten, 3)} ${esc(s.eenheid || "")}</span></div>` +
-          (pct === null || pct === undefined
-            ? `<div class="bij">niet toe te rekenen — zie de laag "mag"</div>`
-            : `<div class="spoor"><i style="width:${Math.min(100, pct)}%"></i></div>` +
-              `<div class="bij">${nl(pct, 1)}% verklaard door ${nl(s.posten)} vergunning` +
-              `${s.posten === 1 ? "" : "en"}</div>`) +
-          ruimteblok(s) + meetlatregel(s) +
-          `</div>`;
+          `<span class="wv">${esc(s.hoedanigheid_naam || "")}</span></div>` +
+          `<div class="velden">${veldNorm(s)}${veldVergund(s)}${veldGemeten(s)}` +
+          `${veldOptelling(s)}</div></div>`;
       }
       h += `<div class="telling" style="margin-top:12px"><span>Koppeling meetpunt → waterlichaam: ` +
         `<b>op code</b></span></div>` + grondslagen();
       $("paneel").innerHTML = h;
+    }
+
+    // -- De vier velden per stof ---------------------------------------------------------------
+    // Vier vragen, vier getallen, vier kleuren — dezelfde als de vier lagen op de kaart. Elk
+    // veld zegt óók waar zijn getal op rust; een veld dat alleen een getal toont is een
+    // bewering.
+
+    const eh = s => esc(s.eenheid || "");
+
+    function veldNorm(s) {
+      if (s.doel_waarde === null || s.doel_waarde === undefined) {
+        return `<div class="veld norm"><span class="lbl">Wat is de norm?</span>` +
+          `<span class="v leeg">geen meetlat</span>` +
+          `<div class="bij">${esc(s.doel_soort || "niet gevonden")} — zonder meetlat is er ` +
+          `niets om tegen te toetsen</div></div>`;
+      }
+      const soort = s.doel_soort === "chemische norm"
+        ? "landelijke omgevingswaarde" : "KRW-doel voor dít waterlichaam";
+      return `<div class="veld norm"><span class="lbl">Wat is de norm?</span>` +
+        `<span class="v">${nl(s.doel_waarde, 2)} ${eh(s)}</span>` +
+        `<div class="bij">${soort}` +
+        (s.doel_grondslag ? ` · getoetst op het <b>${esc(s.doel_grondslag)}</b>` : "") +
+        (s.klasse ? ` · oordeel <b>${esc(s.klasse)}</b>` : "") + `</div></div>`;
+    }
+
+    function veldVergund(s) {
+      const kop = `<span class="lbl">Wat dekken de vergunningen?</span>`;
+      // **Er zijn hier drie uitkomsten en twee ervan zijn nul — maar niet dezelfde nul.**
+      // (1) De vraag is hier niet te stellen: de meting betreft de opgeloste fractie en een
+      // vergunning begrenst de totale vracht. Op negen van de eenendertig rijen is dat het
+      // geval. (2) De vraag is te stellen en het antwoord is nul: geen enkele vergunning
+      // bovenstrooms noemt deze stof — dat is de PFOA-bevinding van dit dossier. (3) Er is een
+      // vergunde vracht. Lopen (1) en (2) in elkaar over, dan leest een meetfout als een
+      // beleidsbevinding.
+      if (s.toerekenbaar === false) {
+        return `<div class="veld vergund">${kop}` +
+          `<span class="v leeg">niet te vergelijken</span>` +
+          `<div class="bij">${esc(s.reden || "de twee grootheden zijn niet gelijksoortig")}` +
+          `</div></div>`;
+      }
+      if (!s.posten) {
+        return `<div class="veld vergund">${kop}<span class="v">niets</span>` +
+          `<div class="bij">geen enkele vergunning bovenstrooms noemt deze stof</div></div>`;
+      }
+      const kg = s.vergund_kg_jaar;
+      return `<div class="veld vergund">${kop}` +
+        `<span class="v">${nl(s.vergund, 3)} ${eh(s)}</span>` +
+        `<div class="bij"><b>${nl(s.posten)}</b> vergunning${s.posten === 1 ? "" : "en"} ` +
+        `bovenstrooms` + (kg === null || kg === undefined ? "" : ` · ${nl(kg)} kg/jaar`) +
+        ` · <b>bovengrens</b>, niet wat er werkelijk uit komt</div></div>`;
+    }
+
+    function veldGemeten(s) {
+      // De getoetste waarde is niet altijd de gemeten waarde: bij een doel op het
+      // zomergemiddelde is het dat gemiddelde. Stond dat er niet, dan leek het oordeel over een
+      // ander getal te gaan dan het doet.
+      const anders = s.getoetste_waarde !== null && s.getoetste_waarde !== undefined
+        && Math.abs(s.getoetste_waarde - s.gemeten) > 1e-9;
+      return `<div class="veld gemeten"><span class="lbl">Wat is gemeten?</span>` +
+        `<span class="v">${nl(s.gemeten, 3)} ${eh(s)}</span>` +
+        `<div class="bij">` + (anders
+          ? `getoetst is <b>${nl(s.getoetste_waarde, 3)} ${eh(s)}</b> ` +
+            `(${esc(s.doel_grondslag || "andere grondslag")})`
+          : `Waterkwaliteitsportaal, meetjaar 2025`) + `</div></div>`;
+    }
+
+    function veldOptelling(s) {
+      const pct = s.aandeel_pct;
+      if (pct === null || pct === undefined) {
+        return `<div class="veld optelling">` +
+          `<span class="lbl">Telt het op in het stroomgebied?</span>` +
+          `<span class="v leeg">niet op te tellen</span>` +
+          `<div class="bij">` + (s.toerekenbaar === false
+            ? `de gemeten grootheid en de vergunde grootheid zijn niet gelijksoortig`
+            : `zonder vergunde vracht is er niets op te tellen`) +
+          `</div>${ruimteblok(s)}</div>`;
+      }
+      const rest = s.onverklaard;
+      return `<div class="veld optelling">` +
+        `<span class="lbl">Telt het op in het stroomgebied?</span>` +
+        `<span class="v">${nl(pct, 1)}% verklaard</span>` +
+        `<div class="spoor" role="img" aria-label="${nl(pct, 1)} procent van de meting is ` +
+        `door vergunningen bovenstrooms te verklaren"><i style="width:` +
+        `${Math.max(0.6, Math.min(100, pct))}%"></i></div>` +
+        `<div class="bij">het geel is de vergunde vracht, de blauwe baan de meting` +
+        (rest === null || rest === undefined ? ""
+          : ` · <b>${nl(rest, 3)} ${eh(s)}</b> blijft onverklaard`) + `</div>` +
+        ruimteblok(s) + `</div>`;
     }
 
     // Wat kan er nog? Dit is waar het om gaat, en het is geen percentage maar een vracht:
@@ -337,13 +440,6 @@
           : `tekórt — de waarde zit al ${nl(Math.abs(s.ruimte), 2)} ${esc(s.eenheid || "")} ` +
             `boven ${esc(s.doel_soort === "chemische norm" ? "de norm" : "het doel")}; er kan niets bij`}` +
         `</span></div>`;
-    }
-
-    function meetlatregel(s) {
-      if (!s.meetlat) return "";
-      return `<div class="meetlat"><b>${esc(s.meetlat.kop)}</b>` +
-        (s.doel_grondslag ? ` · getoetst op het ${esc(s.doel_grondslag)}` : "") +
-        (s.klasse ? ` · oordeel: ${esc(s.klasse)}` : "") + `</div>`;
     }
 
     function tekenUitleg() {
