@@ -90,9 +90,14 @@
       left:0; top:0; transform-style:preserve-3d; border-radius:5px;
       transition:transform .55s cubic-bezier(.22,.61,.36,1), opacity .3s;
       border:1px solid var(--border); padding:22px 13px 13px; }
-    .plaat .dikte { position:absolute; left:-1px; right:-1px; height:16px; bottom:0;
-      transform-origin:top; transform:rotateX(-90deg); border:1px solid var(--border);
-      border-top:none; border-radius:0 0 5px 5px; }
+    /* De zichtbare dikte zit aan de **bovenrand**: van bovenaf is dat het vlak dat je ziet.
+       Hij klapt vanaf de onderrand van zijn strook naar achteren weg (`rotateX(90deg)` om
+       `50% 100%`), zodat hij als bovenvlak van de plaat leest. Zat hij aan de onderkant — en
+       dat was de eerste opzet — dan was hij het ónderzijvlak, zichtbaar alleen als je van
+       beneden kijkt, en stak hij er als een flap onderuit. */
+    .plaat .dikte { position:absolute; left:-1px; right:-1px; height:16px; top:0;
+      transform-origin:50% 100%; transform:rotateX(90deg); border:1px solid var(--border);
+      border-bottom:none; border-radius:5px 5px 0 0; }
     .plaat[data-laag="gebied"] .dikte { background:#0f2016; border-color:#2f5c3c; }
     .plaat[data-laag="processen"] .dikte { background:#0d1a24; border-color:#2d5570; }
     .plaat[data-laag="handelingen"] .dikte { background:#1e1809; border-color:#58471b; }
@@ -433,9 +438,14 @@
 
     let D = null;              // het hele dossier uit /api/kennisbasis
     let gekozen = null;        // de sleutel van het gekozen blokje
-    // Kijkhoek. **rotateX positief kantelt de bovenkant wég van de kijker**, dus van boven
-    // kijken is een negatieve hoek. Die vergissing kostte op /maquette twee keer een beurt.
-    let ax = -16, ay = -17;
+    // Kijkhoek. **Let op: het teken is hier het omgekeerde van dat op `/maquette`, en dat is
+    // geen slordigheid maar meetkunde.** Een positieve `rotateX` kantelt de bovenkant van het
+    // element wég van de kijker — je kijkt er dus van bovenaf op. Op `/maquette` liggen de
+    // dekken al plat (ze dragen zelf `rotateX(90deg)`), en daar moet de hoek juist *negatief*
+    // zijn om op het bovenvlak te kijken. Hier staan de platen rechtop, dus is positief van
+    // boven. Met een negatieve hoek keek je tegen de ónderkant van elke plaat aan en stak de
+    // diktestrook er als een flap onderuit — dat was precies de klacht.
+    let ax = 16, ay = -17;
     let uitgespreid = false;
     let schaal = 1;            // de stapel past zichzelf in de scène; zie stapelOpElkaar()
 
@@ -523,14 +533,18 @@
     }
 
     function draai() {
+      // `scale3d` en niet `scale`: een platte `scale()` verkleint X en Y maar laat Z staan,
+      // waardoor het perspectief gaat overheersen zodra er echt geschaald wordt (op een
+      // telefoon). Dezelfde valkuil als op `/maquette`.
+      const s = schaal.toFixed(3);
       el("stapel").style.transform =
-        `scale(${schaal.toFixed(3)}) rotateX(${ax}deg) rotateY(${ay}deg)`;
+        `scale3d(${s}, ${s}, ${s}) rotateX(${ax}deg) rotateY(${ay}deg)`;
     }
 
     // Drie standen die hier iets toevoegen. **Géén "van boven"**: deze platen staan rechtop,
     // dus van boven kijk je tegen hun randen en is er niets te lezen. Op /maquette werkt die
     // stand wel, want daar ligt de bovenste laag als kaart.
-    const BLIKKEN = { schuin: [-16, -17], voor: [0, 0], opzij: [-6, -52] };
+    const BLIKKEN = { schuin: [16, -17], voor: [0, 0], opzij: [6, -52] };
     for (const knop of document.querySelectorAll("[data-blik]")) {
       knop.addEventListener("click", () => {
         [ax, ay] = BLIKKEN[knop.dataset.blik];
@@ -564,7 +578,9 @@
       if (!sleept && Math.abs(dx) + Math.abs(dy) < DREMPEL) return;
       if (!sleept) { sleept = true; el("stapel").classList.add("sleept"); }
       ay = bx + dx * 0.4;
-      ax = Math.max(-88, Math.min(14, by - dy * 0.4));
+      // Naar beneden slepen kijkt verder van bovenaf; positief is hier van boven (zie de
+      // opmerking bij `ax`).
+      ax = Math.max(-14, Math.min(88, by + dy * 0.4));
       draai();
     });
     const stop = () => { bezig = false; el("stapel").classList.remove("sleept"); };
@@ -575,8 +591,8 @@
       const stap = 6;
       if (e.key === "ArrowLeft") ay -= stap;
       else if (e.key === "ArrowRight") ay += stap;
-      else if (e.key === "ArrowUp") ax = Math.max(-88, ax - stap);
-      else if (e.key === "ArrowDown") ax = Math.min(14, ax + stap);
+      else if (e.key === "ArrowUp") ax = Math.min(88, ax + stap);
+      else if (e.key === "ArrowDown") ax = Math.max(-14, ax - stap);
       else return;
       e.preventDefault(); draai();
     });

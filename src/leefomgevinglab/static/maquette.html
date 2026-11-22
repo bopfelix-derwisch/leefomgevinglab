@@ -144,7 +144,7 @@
        op het onderste dek -- in het vlak, dus leesbaar, en op de plek waar de route ze ook
        gebruikt (`stap.kant`). Hun namen komen uit de API, ook hier in de opmaak: de selectors
        hieronder gaan op `data-el`, niet op de tekst. */
-    .as { display:flex; gap:7px; transform-style:preserve-3d; margin-top:auto; }
+    .as { display:flex; gap:7px; transform-style:preserve-3d; }
     .as .tegel { flex:1; white-space:normal; text-align:center; font-size:10px;
       background:#120d07; border-color:#5c421f; }
     .as .tegel::before, .as .tegel::after { background:#0c0804; border-color:#4a3519; }
@@ -391,24 +391,48 @@
     let gekozenLaag = null;    // id van de gekozen laag (dimt de rest)
     let gekozenStap = null;    // welke stap op de route is aangeklikt
 
-    // De maquette is een trap. `B` is de breedte, `T` de hoogte van één tree, en `BANDEN`
-    // zegt hoe diep het vrije dek van elke laag is -- evenredig met wat erop staat, net als in
-    // de verbeelding waar deze vorm vandaan komt. De *totale* diepte van een laag is de som van
-    // alle banden vanaf de bovenste tot en met die laag, dus de onderste reikt het verst naar
-    // voren en het geheel is vanzelf een ziggurat.
+    // De maquette is een trap. `B` is de breedte en `T` de hoogte van één tree. Hoe diep het
+    // vrije dek van een laag is, volgt uit wat erop staat -- zie `meetTrap()`. De *totale*
+    // diepte van een laag is de som van alle dekken vanaf de bovenste tot en met die laag, dus
+    // de onderste reikt het verst naar voren en het geheel is vanzelf een ziggurat.
     const B = 520, T = 30;
-    const BANDEN = { gebied: 190, handelingen: 136, aansluitingen: 112, bodem: 114 };
     const KAART_B = 300, KAART_D = 189;   // de gebiedskaart houdt haar eigen verhouding 460:290
-    const BLOKH = 13;                     // hoogte van een blokje, gelijk aan de CSS
 
-    // Diepte tot en met elke laag, en waar haar vrije dek begint. `M.lagen` loopt van boven
-    // (gebied) naar beneden (bodem).
-    function trap() {
-      const lagen = M.lagen;
-      let tot = 0;
+    //: De laatst gemeten trap: hoe diep elke laag is, waar haar vrije dek begint, en de totale
+    //: voetafdruk. Wordt gezet door `meetTrap()` en daarna gelezen door `schaal()` en het
+    //: profiel, die allebei ook buiten een hertekening worden aangeroepen.
+    let trapMaat = { diep: {}, voor: {}, totaal: 480 };
+
+    // **De diepte van een dek wordt gemeten, niet gekozen.** Eerst stond er een tabel met een
+    // diepte per laag, met de hand ingeschat op het aantal blokjes. Dat ging mis zodra de
+    // inhoud niet paste: het dek heeft geen `overflow`, dus de laatste rij liep vóór de tree
+    // uit en hing daar in de lucht -- het las als een bodem die omhoog krult. Een getal dat je
+    // schat over inhoud die je niet kent, is een getal dat ooit te klein is. Daarom krijgt elk
+    // dek eerst zijn natuurlijke hoogte, en pas daarna wordt de trap eromheen gebouwd.
+    function meetTrap() {
+      const terrassen = [...$("blok").querySelectorAll(".terras")];
+      const n = terrassen.length;
+      const banden = terrassen.map(t => Math.ceil(t.querySelector(".dek").offsetHeight));
       const diep = {}, voor = {};
-      lagen.forEach(l => { voor[l.id] = tot; tot += BANDEN[l.id] || 90; diep[l.id] = tot; });
-      return { diep, voor, totaal: tot };
+      let tot = 0;
+      terrassen.forEach((t, i) => {
+        voor[t.dataset.id] = tot; tot += banden[i]; diep[t.dataset.id] = tot;
+      });
+      terrassen.forEach((t, i) => {
+        const Dk = diep[t.dataset.id], V = voor[t.dataset.id];
+        t.style.height = `${Dk}px`;
+        t.style.transform = `translateY(${dekHoogte(i, n)}px) ` +
+          `translateZ(${-tot / 2}px) rotateX(90deg)`;
+        t.querySelector(".dek").style.top = `${V}px`;
+        t.querySelector(".rand.voor").style.cssText =
+          `left:0;top:${Dk}px;width:${B}px;height:${T}px`;
+        t.querySelector(".rand.links").style.cssText =
+          `left:0;top:0;width:${T}px;height:${Dk}px`;
+        t.querySelector(".rand.rechts").style.cssText =
+          `left:${B}px;top:0;width:${T}px;height:${Dk}px`;
+      });
+      trapMaat = { diep, voor, totaal: tot };
+      return trapMaat;
     }
 
     // De hoogte waarop het dek van laag `i` ligt. De trap hangt om haar eigen midden, zodat
@@ -510,42 +534,37 @@
 
     function tekenBlok() {
       const n = M.lagen.length;
-      const { diep, voor, totaal: diepte } = trap();
-      let html = "";
 
-      M.lagen.forEach((laag, i) => {
-        const Dk = diep[laag.id], V = voor[laag.id], band = Dk - V;
-        const y = dekHoogte(i, n);
+      // **Eerst de terrassen zonder maten.** Het terras hangt aan de achterrand van de hele
+      // voetafdruk; hoe ver het naar voren reikt hangt af van hoe hoog zijn dek uitvalt, en dat
+      // is pas te weten als de browser het heeft opgemaakt. `meetTrap()` zet daarna alle maten
+      // en transforms in één keer.
+      $("blok").innerHTML = M.lagen.map((laag, i) => {
         const gedimd = gekozenLaag && gekozenLaag !== laag.id;
-        // Het terras hangt aan de achterrand van de hele voetafdruk en reikt `Dk` naar voren.
-        // Daarom staat de rotatie vóór de verschuivingen in de lijst: eerst plat leggen, dan
-        // naar achteren schuiven en op hoogte brengen.
-        html += `<div class="terras${gedimd ? " gedimd" : ""}" data-id="${esc(laag.id)}" ` +
-          `style="width:${B}px;height:${Dk}px;margin-left:${-B / 2}px;` +
-          `transform:translateY(${y}px) translateZ(${-diepte / 2}px) rotateX(90deg)">` +
+        return `<div class="terras${gedimd ? " gedimd" : ""}" data-id="${esc(laag.id)}" ` +
+          `style="width:${B}px;margin-left:${-B / 2}px">` +
           `<div class="dekvlak"></div>` +
-          `<div class="rand voor" style="left:0;top:${Dk}px;width:${B}px;height:${T}px">` +
+          `<div class="rand voor">` +
             `<span class="laagnaam">${esc(laag.naam)}</span>` +
             `<span class="laagkop">${esc(laag.kop)}</span></div>` +
-          `<div class="rand links" style="left:0;top:0;width:${T}px;height:${Dk}px"></div>` +
-          `<div class="rand rechts" style="left:${B}px;top:0;width:${T}px;height:${Dk}px"></div>` +
-          `<div class="dek${i ? " onderliggend" : ""}" style="top:${V}px;height:${band}px">${dekInhoud(laag)}</div>` +
+          `<div class="rand links"></div><div class="rand rechts"></div>` +
+          `<div class="dek${i ? " onderliggend" : ""}">${dekInhoud(laag)}</div>` +
           `</div>`;
-      });
+      }).join("");
 
-      // De route van het gekozen gebiedsding, als profiel aan de voorzijde van de trap.
-      html += profielHtml(n);
+      const diepte = meetTrap().totaal;
 
-      // De twee stromen, rechtop bij de voorste hoeken van het model.
+      // De route als profiel aan de voorzijde, en de twee stromen rechtop bij de voorste
+      // hoeken. Allebei hangen ze aan de gemeten diepte, dus ze komen er pas nu bij.
       const hoogte = (n - 1) * (T + (spreiding / 100) * 110) + T;
-      M.stromen.forEach((s, i) => {
+      const stromen = M.stromen.map((s, i) => {
         const x = i === 0 ? -(B / 2 + 10) : (B / 2 + 10);
-        html += `<div class="stroom ${esc(s.richting)}" data-el="${esc(s.id)}" ` +
+        return `<div class="stroom ${esc(s.richting)}" data-el="${esc(s.id)}" ` +
           `title="${esc(s.naam)}" style="height:${hoogte}px;margin-top:${-hoogte + T / 2}px;` +
           `transform:translateZ(${diepte / 2 - 8}px) translateX(${x}px)"></div>`;
-      });
+      }).join("");
+      $("blok").insertAdjacentHTML("beforeend", profielHtml(n) + stromen);
 
-      $("blok").innerHTML = html;
       $("blok").classList.toggle("inkijk", !!huidigeRoute());
       draai();
 
@@ -633,7 +652,7 @@
       const top = dekHoogte(0, n) - KOP;
       return `<svg class="profiel" width="${B}" height="${hoogte}" ` +
         `viewBox="0 0 ${B} ${hoogte}" style="margin:${top}px 0 0 ${-B / 2}px;` +
-        `transform:translateZ(${trap().totaal / 2 + 6}px)" ` +
+        `transform:translateZ(${trapMaat.totaal / 2 + 6}px)" ` +
         `aria-label="Route van ${esc(route.naam)}">` +
         // **Een eigen ondergrond, anders verdwijnt de route in de drukte.** Het profiel staat
         // vóór de trap, en zonder dit vlak lopen dunne lijnen en kleine stationsnamen dwars
@@ -678,7 +697,7 @@
       const rad = g => g * Math.PI / 180;
       const sy = Math.abs(Math.sin(rad(ay))), cy = Math.abs(Math.cos(rad(ay)));
       const sx = Math.abs(Math.sin(rad(ax))), cx = Math.abs(Math.cos(rad(ax)));
-      const diepte = trap().totaal;
+      const diepte = trapMaat.totaal;
       const n = M.lagen.length;
       const hoogteModel = (n - 1) * (T + (spreiding / 100) * 110) + T;
       const breedNodig = B * cy + diepte * sy;

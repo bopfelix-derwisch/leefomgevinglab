@@ -181,6 +181,36 @@ def test_de_stapel_past_zichzelf_in_plaats_van_op_een_vaste_hoogte_te_rekenen():
     assert "offsetHeight" in r.text, "de plaathoogtes horen gemeten te worden, niet geschat"
 
 
+def test_de_stapel_wordt_van_boven_bekeken_en_niet_van_onderen():
+    """**Het tekenfoutje dat de platen hun onderkant liet tonen.** Een positieve `rotateX`
+    kantelt de bovenkant van een element wég van de kijker — je kijkt er dan dus van bovenaf op.
+    Hier stond een negatieve hoek, overgenomen van `/maquette`, en daar klopt dat juist wél:
+    díe dekken dragen zelf `rotateX(90deg)` en liggen al plat, zodat het teken omklapt. Gevolg
+    hier: je keek tegen de ónderkant van elke plaat en de diktestrook stak er als een flap
+    onderuit.
+
+    De twee pagina's hebben dus tegengestelde tekens, en dat is meetkunde en geen slordigheid.
+    Deze test pint het vast op de stand waarin de pagina opent en op de standen van de knoppen."""
+    r = _client().get("/kennisbasis")
+    begin = re.search(r"let ax = (-?\d+), ay = (-?\d+);", r.text)
+    assert begin, "de beginhoek hoort in de bron te staan"
+    assert int(begin.group(1)) > 0, (
+        "een negatieve hoek laat de onderkant van de platen zien")
+    blikken = re.search(r"const BLIKKEN = \{([^}]*)\}", r.text).group(1)
+    for hoek in re.findall(r"\[\s*(-?\d+)\s*,", blikken):
+        assert int(hoek) >= 0, f"stand met ax={hoek} kijkt van onderen"
+
+
+def test_de_dikte_zit_aan_de_bovenrand_want_daar_kijk_je_op():
+    """Van bovenaf is het bovenvlak wat je ziet. Zat de diktestrook aan de onderrand — en dat
+    was de eerste opzet — dan was zij het onderzijvlak: onzichtbaar van boven, en van onderen
+    een flap."""
+    r = _client().get("/kennisbasis")
+    dikte = r.text.split(".plaat .dikte {")[1].split("}")[0]
+    assert "top:0" in dikte and "bottom:0" not in dikte
+    assert "rotateX(90deg)" in dikte, "de strook hoort naar achteren weg te klappen"
+
+
 def test_er_is_geen_stand_van_boven_want_de_platen_staan_rechtop():
     """Op `/maquette` werkt 'van boven' omdat de bovenste laag daar als kaart ligt. Hier staan
     de platen rechtop, dus van boven kijk je tegen hun randen en is er niets te lezen -- dat is

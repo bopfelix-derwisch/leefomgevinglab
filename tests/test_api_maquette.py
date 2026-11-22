@@ -225,18 +225,28 @@ def test_de_lagen_vormen_een_trap_en_geen_stapel_gelijke_dozen():
     """**De vormingreep.** Eerder lagen vier identieke platen op elkaar en stond de inhoud op de
     vóórkant: een strook van 460 bij 104, terwijl het dek van 460 bij 290 op drie van de vier
     lagen leeg bleef — de dingen stonden dus op het kleinste vlak. Nu krijgt elke laag een eigen
-    diepte, hangen ze aan dezelfde achterrand, en houdt elke laag een vrij stuk dek.
-
-    Zonder verschillende dieptes is het weer een stapel, en dan is de trap decoratie."""
+    diepte, hangen ze aan dezelfde achterrand, en houdt elke laag een vrij stuk dek."""
     r = _client().get("/maquette")
-    assert "BANDEN" in r.text and "function trap()" in r.text
     assert 'class="terras' in r.text and 'class="dek' in r.text
-    diepten = set(re.findall(r"gebied: (\d+), handelingen: (\d+), "
-                             r"aansluitingen: (\d+), bodem: (\d+)", r.text))
-    assert diepten, "de banden per laag horen in de bron te staan"
-    waarden = [int(x) for x in diepten.pop()]
-    assert len(set(waarden)) > 1, (
-        "alle lagen even diep is geen trap maar een stapel")
+    assert "function meetTrap" in r.text
+    assert "rotateX(90deg)" in r.text, "de dekken horen plat te liggen"
+
+
+def test_de_diepte_van_een_dek_wordt_gemeten_en_niet_geschat():
+    """**De fout die de bodems deed 'omhoog krullen'.** Eerst stond er een tabel met een diepte
+    per laag, met de hand ingeschat op het aantal blokjes. Zodra de inhoud niet paste liep de
+    laatste rij vóór de tree uit — het dek heeft geen `overflow` — en hing daar in de lucht,
+    alsof de onderkant omkrulde. Een geschatte maat over inhoud die je niet kent is een maat die
+    ooit te klein is.
+
+    De diepte komt nu uit `offsetHeight` van het dek zelf, en er mag geen tabel met vaste
+    dieptes terugkomen."""
+    r = _client().get("/maquette")
+    assert "offsetHeight" in r.text, "de dekdiepte hoort gemeten te worden"
+    assert "BANDEN" not in r.text, (
+        "een vaste diepte per laag is precies wat de inhoud eruit liet lopen")
+    meet = r.text.split("function meetTrap()")[1].split("\n    }")[0]
+    assert "offsetHeight" in meet and "trapMaat" in meet
 
 
 def test_elk_ding_is_een_blokje_met_volume():

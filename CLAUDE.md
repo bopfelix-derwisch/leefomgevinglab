@@ -225,14 +225,32 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   het scherm lager dan het dek waar zij bij hoort; de bron zegt dat expliciet en een test bewaakt
   die zin. Kiezen van een ding uit het gebied **tilt de treden vanzelf uit elkaar**: dicht op
   elkaar staan de vier lagen dertig pixels uit elkaar en is het profiel een propje.
+  **⚠️ En de fout die de bodems 'omhoog deed krullen' (2026-11-22).** De diepte van elk dek
+  stond eerst als tabel in de code, met de hand ingeschat op het aantal blokjes. Een dek heeft
+  geen `overflow`, dus zodra de inhoud niet paste liep de laatste rij **vóór de tree uit** en
+  hing daar in de lucht — precies het beeld van een onderkant die omkrult. Een geschatte maat
+  over inhoud die je niet kent, is een maat die ooit te klein is. `meetTrap()` leest nu de
+  `offsetHeight` van elk dek en bouwt de trap daaromheen; een test verbiedt dat er ooit weer een
+  vaste dieptetabel komt.
   **⚠️ En de valkuil die deze verbouwing opleverde: `scale()` schaalt X en Y maar niet Z.** De
   trap bleef daardoor even diep terwijl hij smaller werd, het perspectief ging overheersen en de
   voorste trede blies op tot buiten de scène. Op een breed scherm viel dat niet op (daar wordt
   nauwelijks geschaald), op 430 pixels meteen. Gebruik `scale3d(s,s,s)`. De schaal rekent
   bovendien met de hóék die er nu staat (`ax`/`ay`) in plaats van met een worst case, dus de trap
   past in elke stand — ten koste van meeschalen tijdens het draaien.
+  **⚠️⚠️ Het teken van de kijkhoek verschilt per pagina, en dat is meetkunde geen slordigheid.**
+  Een positieve `rotateX` kantelt de bovenkant van een element **wég van de kijker** — je kijkt
+  er dan dus van bovenaf op. Dat betekent:
+  * **Staat je vlak rechtop** (de platen op `/kennisbasis`), dan is **positief** van boven.
+  * **Ligt je vlak al plat** doordat het zélf `rotateX(90deg)` draagt (de dekken op
+    `/maquette`), dan is **negatief** van boven — de eigen draaiing klapt het teken om.
+  Op `/kennisbasis` stond aanvankelijk de maquette-hoek (negatief) overgenomen, en dus keek je
+  tegen de **onderkant** van elke plaat: de diktestrook, die aan de onderrand zat, stak er als
+  een flap onderuit. Gecorrigeerd op 2026-11-22: hoek positief, strook naar de **bovenrand**
+  (van bovenaf is het bovenvlak wat je ziet). Twee tests pinnen beide kanten vast, inclusief de
+  standen van de blikknoppen.
   **⚠️ Twee valkuilen bij het bewerken.** (1) In CSS kantelt een **positieve `rotateX` de
-  bovenkant van je af**: van bovenaf kijken is dus een *negatieve* hoek. Stond die verkeerd, dan
+  bovenkant van je af** — zie de regel hierboven voor wat dat per pagina betekent. Stond die verkeerd, dan
   was de gebiedskaart op de bovenste laag onzichtbaar — en dat is juist de laag die het concreet
   maakt. (2) `chromium --window-size=400` geeft hier **geen viewport van 400 maar van 500**; een
   screenshot lijkt dan afgesneden terwijl de opmaak klopt. Meet eerst met een kale testpagina.
@@ -751,6 +769,10 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   stuurt élke klik naar de scène), een sleepdrempel van 4px, en **geen stand 'van boven'** —
   deze platen staan rechtop, dus van boven kijk je tegen hun randen. De stapel meet zichzelf en
   schaalt naar de scène (hoogte én breedte), want hij groeit mee met het aantal bevindingen.
+  **⚠️ De kijkhoek is hier positief en op `/maquette` negatief** — zie de regel bij de maquette
+  hierboven: deze platen staan rechtop, die dekken liggen plat. Stond dit verkeerd (en dat was
+  zo tot 2026-11-22), dan keek je tegen de onderkant van elke plaat en stak de diktestrook er
+  als een flap onderuit. De strook hoort daarom aan de **bovenrand**.
 - **Valkuilen bij de waterbronnen:** het geometrieattribuut heet bij de RWS KRW-service `shape` en bij PDOK bestuurlijke gebieden `geom`; die laatste **negeert `cql_filter`** — gebruik een bbox. `owl_naam` is in alle 54 KRW-vlakken leeg, de naam staat in `naam`. **`gemdiepte` is in alle 54 vlakken én 35 lijnen exact `-9999`** (geverifieerd 2026-09-23) — nooit een echte meting, dus `waterprofiel.profiel()` filtert die sentinel naar `None`. Waterschapsgrenzen zijn alléén als WMS en atom-download ontsloten, niet als WFS. `owlcat` kent live vijf waarden, niet vier: naast rivier/meer/kust/overgangswater bestaat categorie 5 (territoriaal water: Eems/Maas/Rijn/Schelde, watertype K0). Wat vandaag niet bestaat staat als `nieuw`/`wijzigt` gemarkeerd: STOP/TPOD kent géén toepassingsprofiel voor een vergunningbesluit, het REV wordt nu via een eigen IMEV-aanleverketen gevuld, en Data.OD is nog een initiatief van DCMR + OD De Vallei.
 
 ---
