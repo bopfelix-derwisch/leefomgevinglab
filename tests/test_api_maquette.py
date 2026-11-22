@@ -167,23 +167,91 @@ def test_een_klik_op_een_veld_wordt_niet_door_de_scene_afgevangen():
     assert "DREMPEL" in r.text, "er hoort een sleepdrempel te zijn"
 
 
-def test_de_zijkanten_tonen_wie_levert_en_wie_haalt():
-    """De zijkanten stonden leeg. Links hoort te zeggen wie de gegevens maakt, rechts wie ze
-    gebruikt — dat is de horizontale richting uit de doelarchitectuur."""
+def test_de_kanten_liggen_als_as_op_het_onderste_dek():
+    """De drie kanten (wie levert, wie knoopt, wie haalt) zijn de breedte-as van het hele model.
+
+    **Zij stonden op de linker- en rechterzijvlakken van elke plaat, en daar waren ze
+    onleesbaar** — verticale, sterk vervormde tekst, in geen enkele stand te ontcijferen. Dat is
+    in een browser nagekeken, niet beredeneerd. Met de trapvorm hebben de zijvlakken geen inhoud
+    meer en liggen de kanten vooraan op het onderste dek: in het vlak, dus leesbaar, en op de
+    plek waar de route ze ook gebruikt (`stap.kant`).
+
+    Deze test is de vorige opgevolgd (`test_de_zijkanten_tonen_wie_levert_en_wie_haalt`). Die
+    bleef groen na de verbouwing, terwijl haar beschrijving onwaar was geworden — zij keek
+    alleen of `kantHtml` nog bestond, niet waar het terechtkwam."""
     r = _client().get("/maquette")
     assert "kantHtml" in r.text
-    assert '"aanbod"' in r.text and '"vraag"' in r.text
+    assert 'class="as"' in r.text, "de kanten horen als as op een dek te liggen"
+    zij = r.text.split('function kantHtml')[1].split('\n    }')[0]
+    assert "zij" not in zij and "rotateY(-90deg)" not in zij, (
+        "de kanten horen niet meer op een zijvlak te staan")
     d = _client().get("/api/maquette").json()
     assert [k["id"] for k in d["kanten"]] == ["aanbod", "knooppunt", "vraag"]
 
 
-def test_de_route_wordt_binnenin_het_blok_getekend():
-    """De vraag was om aan de binnenkant zichtbaar te maken hoe de stroompjes door de lagen gaan
-    en waar de verbindingen liggen. Dat is een snijvlak door het midden met de route erop."""
+def test_de_route_staat_als_profiel_voor_de_trap():
+    """Hoe de stroompjes door de lagen gaan en waar de verbindingen liggen — nu als staande
+    tekening vóór de trap in plaats van als snijvlak erbinnen.
+
+    **Waarom het verhuisde.** Met vier gelijke dozen kon een vlak door het midden; met een trap
+    niet, want dat vlak zit dan vóór de bovenste terrassen en áchter de onderste en is dus half
+    verborgen. Het heet daarom geen `binnenvlak` meer: een naam die zegt dat iets binnenin zit
+    terwijl het ervoor hangt, is precies het soort stille onwaarheid dat deze pagina elders
+    bewaakt.
+
+    **En wat het niet is**: een uitgelijnde doorsnede. Het profiel hangt aan de voorzijde, dus
+    dezelfde hoogte projecteert op het scherm lager dan het dek waar zij bij hoort. De bron
+    zegt dat ook, zodat niemand de uitlijning gaat geloven."""
     r = _client().get("/maquette")
-    assert "binnenvlakHtml" in r.text
-    assert 'class="binnen"' in r.text or 'class="binnen ' in r.text
+    assert "profielHtml" in r.text and "binnenvlakHtml" not in r.text
+    assert 'class="profiel"' in r.text
     assert "huidigeRoute" in r.text, "de route hangt aan het gekozen ding uit het gebied"
+    assert "doorsnede door de trap" in r.text, (
+        "de bron hoort te zeggen dat het profiel niet met de dekken uitlijnt")
+
+
+def test_een_route_tilt_de_treden_uit_elkaar():
+    """Met de treden dicht op elkaar liggen de vier lagen dertig pixels uit elkaar, en dan is
+    het profiel een propje in plaats van een route. Kies je iets uit het gebied, dan gaat de
+    trap dus vanzelf open. Gemeten in de browser: bij een dichte trap stonden alle zes stations
+    binnen negentig pixels."""
+    r = _client().get("/maquette")
+    kies = r.text.split('querySelectorAll("[data-el]")')[1].split("};")[0]
+    assert "huidigeRoute()" in kies and "spreiding" in kies, (
+        "het kiezen van een ding met een route hoort de trap te openen")
+
+
+def test_de_lagen_vormen_een_trap_en_geen_stapel_gelijke_dozen():
+    """**De vormingreep.** Eerder lagen vier identieke platen op elkaar en stond de inhoud op de
+    vóórkant: een strook van 460 bij 104, terwijl het dek van 460 bij 290 op drie van de vier
+    lagen leeg bleef — de dingen stonden dus op het kleinste vlak. Nu krijgt elke laag een eigen
+    diepte, hangen ze aan dezelfde achterrand, en houdt elke laag een vrij stuk dek.
+
+    Zonder verschillende dieptes is het weer een stapel, en dan is de trap decoratie."""
+    r = _client().get("/maquette")
+    assert "BANDEN" in r.text and "function trap()" in r.text
+    assert 'class="terras' in r.text and 'class="dek' in r.text
+    diepten = set(re.findall(r"gebied: (\d+), handelingen: (\d+), "
+                             r"aansluitingen: (\d+), bodem: (\d+)", r.text))
+    assert diepten, "de banden per laag horen in de bron te staan"
+    waarden = [int(x) for x in diepten.pop()]
+    assert len(set(waarden)) > 1, (
+        "alle lagen even diep is geen trap maar een stapel")
+
+
+def test_elk_ding_is_een_blokje_met_volume():
+    """Een maquette belooft dingen die je kunt oppakken; een gekanteld etiket levert dat niet.
+    Elk ding is daarom een doosje: de knop is het bovenvlak, de twee pseudo-elementen zijn de
+    voor- en de rechterzijde.
+
+    **Let op `overflow`**: dat stond op de oude tegel (voor een ellipsis) en zou hier
+    `preserve-3d` uitschakelen, waarmee de zijkanten stil plat zouden slaan."""
+    r = _client().get("/maquette")
+    tegel = r.text.split("    .tegel {")[1].split("}")[0]
+    assert "preserve-3d" in tegel and "translateZ" in tegel
+    assert "overflow" not in tegel, "overflow schakelt preserve-3d uit"
+    assert ".tegel::before" in r.text and ".tegel::after" in r.text
+    assert "rotateX(-90deg)" in r.text and "rotateY(90deg)" in r.text
 
 
 def test_de_ingang_is_het_gebied():

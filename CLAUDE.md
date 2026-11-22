@@ -202,6 +202,35 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   pixels, en een pointerdown op iets klikbaars start helemaal geen sleep.
   `test_een_klik_op_een_veld_wordt_niet_door_de_scene_afgevangen` leest de pointerdown-tak en
   valt om als iemand het terugzet. **Dit patroon geldt voor elke 3D-pagina in dit lab.**
+  **⚠️ Vormherziening (2026-11-22): van gestapelde dozen naar een trap.** Naar het voorbeeld van
+  de maquette op `felixisfelix.com/labs-analyse.html` (een getrapt gebouw in isometrische SVG,
+  met een three.js-variant ernaast). Wat die vorm beter doet en hier is overgenomen: **(a)** de
+  inhoud stond op het kléínste vlak — de tegels lagen op de voorkant van 460×104 terwijl het dek
+  van 460×290 op drie van de vier lagen leeg bleef; nu staat alles op het dek. **(b)** Elke laag
+  krijgt een eigen diepte (`BANDEN`) en alle terrassen hangen aan dezelfde achterrand
+  (`transform-origin:50% 0`), dus de onderste reikt het verst naar voren en het geheel is vanzelf
+  een ziggurat waarin elke laag een vrij stuk dek houdt — alle vier tegelijk leesbaar, en de
+  vrijgekomen tree draagt de laagnaam. **(c)** Elk ding is een **doosje** in plaats van een plat
+  etiket: de knop is het bovenvlak (`translateZ`), `::before` en `::after` zijn de voor- en
+  rechterzijde. Let op: `overflow:hidden` (stond er voor een ellipsis) schakelt `preserve-3d` uit
+  en slaat die zijkanten stil plat. **(d)** De drie kanten uit de doelarchitectuur stonden op de
+  linker- en rechterzijvlakken en waren daar in geen enkele stand leesbaar; zij liggen nu als as
+  vooraan op het onderste dek. **(e)** `/maquette?blik=boven` is daardoor pas echt nuttig: een
+  plattegrond waarin alle dertig blokjes leesbaar zijn.
+  **De route heet geen `binnenvlak` meer maar `profiel`.** Met gelijke dozen kon een snijvlak door
+  het midden; met een trap zit zo'n vlak vóór de bovenste terrassen en áchter de onderste en is
+  het half verborgen. Het staat nu als staande tekening vóór de trap, mét eigen ondergrond (zonder
+  die ondergrond lopen dunne lijnen en stationsnamen dwars door veertig bloknamen heen). **Het
+  lijnt niet uit met de dekken** — het hangt aan de voorzijde, dus dezelfde hoogte projecteert op
+  het scherm lager dan het dek waar zij bij hoort; de bron zegt dat expliciet en een test bewaakt
+  die zin. Kiezen van een ding uit het gebied **tilt de treden vanzelf uit elkaar**: dicht op
+  elkaar staan de vier lagen dertig pixels uit elkaar en is het profiel een propje.
+  **⚠️ En de valkuil die deze verbouwing opleverde: `scale()` schaalt X en Y maar niet Z.** De
+  trap bleef daardoor even diep terwijl hij smaller werd, het perspectief ging overheersen en de
+  voorste trede blies op tot buiten de scène. Op een breed scherm viel dat niet op (daar wordt
+  nauwelijks geschaald), op 430 pixels meteen. Gebruik `scale3d(s,s,s)`. De schaal rekent
+  bovendien met de hóék die er nu staat (`ax`/`ay`) in plaats van met een worst case, dus de trap
+  past in elke stand — ten koste van meeschalen tijdens het draaien.
   **⚠️ Twee valkuilen bij het bewerken.** (1) In CSS kantelt een **positieve `rotateX` de
   bovenkant van je af**: van bovenaf kijken is dus een *negatieve* hoek. Stond die verkeerd, dan
   was de gebiedskaart op de bovenste laag onzichtbaar — en dat is juist de laag die het concreet

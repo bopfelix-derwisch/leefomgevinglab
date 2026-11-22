@@ -41,7 +41,7 @@
        Vier platen op elkaar, als een blok grond dat je uit de bodem hebt gestoken. Je kunt hem
        draaien en uit elkaar trekken. CSS-3D en geen WebGL: de vlakken blijven DOM-elementen,
        dus alles blijft leesbaar, klikbaar en met het toetsenbord bereikbaar. */
-    .scene { height:520px; perspective:1700px; position:relative; overflow:hidden;
+    .scene { height:580px; perspective:2000px; position:relative; overflow:hidden;
       border:1px solid var(--border); border-radius:12px; cursor:grab;
       background:
         radial-gradient(ellipse at 50% 18%, #16304a 0%, transparent 62%),
@@ -51,45 +51,85 @@
     .blok { position:absolute; left:50%; top:50%; width:0; height:0;
       transform-style:preserve-3d; transition:transform .5s cubic-bezier(.22,.61,.36,1); }
     .blok.sleept { transition:none; }
-    .plaat { position:absolute; transform-style:preserve-3d;
+    /* Een **terras**: het dek van één laag, met drie opstaande randen eronder.
+       Het dek ligt horizontaal (`rotateX(90deg)`), dus in dít frame wijst +Z omhoog en +Y naar
+       de kijker toe -- alle transforms hieronder rekenen daarmee.
+
+       **Waarom een trap en geen stapel gelijke dozen.** Eerder lagen de vier platen precies op
+       elkaar en stond de inhoud op de vóórkant: een strook van 460 bij 104, terwijl het dek van
+       460 bij 290 op drie van de vier lagen leeg bleef. De dingen stonden dus op het kleinste
+       vlak. Nu hangen alle terrassen aan dezelfde achterrand (`transform-origin:50% 0`) en
+       worden ze naar voren dieper naarmate je zakt. Elke laag houdt daardoor een vrij stuk dek
+       waar haar blokjes op passen, en de vrijgekomen tree ervóór draagt haar naam. */
+    .terras { position:absolute; left:0; top:0; transform-origin:50% 0;
+      transform-style:preserve-3d;
       transition:transform .5s cubic-bezier(.22,.61,.36,1), opacity .3s; cursor:pointer; }
-    .zij { position:absolute; border:1px solid var(--border); backface-visibility:hidden;
+    .terras.gedimd { opacity:.3; }
+    .dekvlak { position:absolute; inset:0; border:1px solid var(--border); }
+    .dek { position:absolute; left:0; right:0; transform-style:preserve-3d;
+      display:flex; flex-direction:column; gap:7px; padding:8px 13px 10px; }
+    /* Een tree staat aan de áchterrand van het dek eronder en valt er in het beeld overheen --
+       zo ziet een trap er nu eenmaal uit. De dekken onder de bovenste krijgen daarom extra
+       ruimte bovenaan, anders ligt de laagnaam precies op de eerste rij blokjes. */
+    .dek.onderliggend { padding-top:30px; }
+    .rand { position:absolute; border:1px solid var(--border); backface-visibility:hidden;
       overflow:hidden; }
-    .zij.voor, .zij.achter { margin-left:-230px; left:0; top:0; }
-    .zij.links, .zij.rechts { margin-left:-145px; left:0; top:0; }
-    .zij.boven { width:460px; height:290px; margin:-145px 0 0 -230px; left:0; top:0; }
+    /* De drie treden onder een dek. `rotateX(-90deg)` laat de voorrand vanaf het dek omlaag
+       zakken; `rotateY(90deg)` doet hetzelfde voor de twee zijranden. Beide draaien om hun
+       eigen linkerbovenhoek, zodat ze precies aan het dek vastzitten. */
+    .rand.voor { transform-origin:0 0; transform:rotateX(-90deg); }
+    .rand.links, .rand.rechts { transform-origin:0 0; transform:rotateY(90deg); }
 
-    /* Materialen per laag: de randkleur zegt uit welke laag je kijkt. */
-    .plaat[data-id="gebied"] .zij { background:linear-gradient(#1b3326,#122418);
+    /* Materiaal per laag: land boven, werk eronder, steen in de doorsnede, koper in de bodem.
+       De tree is donkerder dan het dek, zoals bij echt licht van boven. */
+    .terras[data-id="gebied"] .dekvlak { background:linear-gradient(#1d3828,#16291d);
       border-color:#2f5c3c; }
-    .plaat[data-id="handelingen"] .zij { background:linear-gradient(#332a12,#241d0c);
+    .terras[data-id="gebied"] .rand { background:#102017; border-color:#2f5c3c; }
+    .terras[data-id="handelingen"] .dekvlak { background:linear-gradient(#352c13,#26200d);
       border-color:#58471b; }
-    .plaat[data-id="aansluitingen"] .zij { background:
-      repeating-linear-gradient(135deg,#1c2634 0 7px,#18212e 7px 14px); border-color:#45566d; }
-    .plaat[data-id="bodem"] .zij { background:linear-gradient(#2a1d10,#1b130a);
+    .terras[data-id="handelingen"] .rand { background:#1d1809; border-color:#58471b; }
+    .terras[data-id="aansluitingen"] .dekvlak { background:
+      repeating-linear-gradient(135deg,#1d2736 0 7px,#19222f 7px 14px); border-color:#45566d; }
+    .terras[data-id="aansluitingen"] .rand { background:#141c27; border-color:#45566d; }
+    .terras[data-id="bodem"] .dekvlak { background:linear-gradient(#2c1f11,#1d150b);
       border-color:#6b4a24; }
-    .plaat.gedimd { opacity:.32; }
+    .terras[data-id="bodem"] .rand { background:#171007; border-color:#6b4a24; }
 
-    .laagnaam { position:absolute; left:10px; top:8px; font-size:11px; font-weight:700;
-      letter-spacing:.03em; }
-    .plaat[data-id="gebied"] .laagnaam { color:var(--land); }
-    .plaat[data-id="handelingen"] .laagnaam { color:var(--werk); }
-    .plaat[data-id="aansluitingen"] .laagnaam { color:var(--steen); }
-    .plaat[data-id="bodem"] .laagnaam { color:var(--koper); }
-    .laagkop { position:absolute; left:10px; top:24px; font-size:10.5px; color:var(--dim);
-      max-width:300px; }
+    /* De laagnaam staat op de tree, niet op het dek: daar is zij altijd vrij en recht naar de
+       kijker gekeerd, hoe je het model ook draait. */
+    .laagnaam { position:absolute; left:13px; top:50%; transform:translateY(-50%);
+      font-size:12px; font-weight:700; letter-spacing:.04em; white-space:nowrap; }
+    .laagkop { position:absolute; right:13px; top:50%; transform:translateY(-50%);
+      font-size:10.5px; color:var(--dim); white-space:nowrap; }
+    .terras[data-id="gebied"] .laagnaam { color:var(--land); }
+    .terras[data-id="handelingen"] .laagnaam { color:var(--werk); }
+    .terras[data-id="aansluitingen"] .laagnaam { color:var(--steen); }
+    .terras[data-id="bodem"] .laagnaam { color:var(--koper); }
 
-    /* Tegels: de dingen in een laag. Klikbaar, met het toetsenbord bereikbaar. */
-    .tegels { position:absolute; left:10px; right:10px; top:48px; display:flex; gap:5px;
-      flex-wrap:wrap; }
-    .tegel { font-size:10.5px; line-height:1.35; padding:4px 8px; border-radius:4px;
-      border:1px solid #2b456a; background:rgba(8,16,28,.72);
-      color:var(--muted); cursor:pointer; white-space:nowrap; max-width:200px;
-      overflow:hidden; text-overflow:ellipsis; font-family:inherit; }
+    /* **Blokjes met volume, geen platte labels.** Een maquette belooft dingen die je kunt
+       oppakken; een gekanteld etiket levert dat niet. Elk ding is daarom een doosje: de knop
+       zelf is het bovenvlak (opgetild met `translateZ`), en de twee pseudo-elementen zijn de
+       voor- en de rechterzijde. Omdat de knop gewoon door zijn tekst wordt opgemeten, blijft
+       de flex-indeling op het dek doen wat zij deed -- transforms veranderen geen opmaak.
+       Let op: `overflow:hidden` zou `preserve-3d` uitschakelen, dus dat staat hier niet. */
+    .tegels { display:flex; gap:7px; flex-wrap:wrap; align-content:flex-start;
+      transform-style:preserve-3d; }
+    .tegel { position:relative; transform-style:preserve-3d; transform:translateZ(13px);
+      font-size:11px; line-height:1.3; padding:5px 9px; border:1px solid #2b456a;
+      background:#0e1e30; color:var(--text); cursor:pointer; white-space:nowrap;
+      font-family:inherit; }
+    .tegel::before, .tegel::after { content:""; position:absolute; background:#071320;
+      border:1px solid #223a58; border-top:none; }
+    .tegel::before { left:0; top:100%; width:100%; height:13px;
+      transform-origin:0 0; transform:rotateX(-90deg); }
+    .tegel::after { left:100%; top:0; width:13px; height:100%;
+      transform-origin:0 0; transform:rotateY(90deg); }
     .tegel:hover, .tegel:focus-visible { color:#eafff6; border-color:var(--accent);
       outline:none; }
-    .tegel[aria-pressed="true"] { background:#143050; color:#eafff6;
+    .tegel[aria-pressed="true"] { background:#17405f; color:#eafff6;
       border-color:var(--accent); }
+    .tegel[aria-pressed="true"]::before, .tegel[aria-pressed="true"]::after {
+      background:#0d2a40; border-color:var(--accent2); }
 
     /* De gebiedskaart op de bovenkant: geen tekstpaneel maar een stukje land. */
     .kaart { position:absolute; inset:0; }
@@ -98,53 +138,66 @@
     .kaart .trefbaar:hover circle, .kaart .trefbaar:hover rect { stroke:#eafff6; }
     .kaart .trefbaar:focus-visible { outline:2px solid var(--accent); }
 
-    /* De stromen langs de zijkant: omhoog wordt data informatie, omlaag gaat de correctie terug. */
-    /* De zijkanten: links wie levert, rechts wie haalt. Zij stonden leeg, en dat was zonde --
-       de kant waar je vandaan kijkt hoort te zeggen wie daar staat. */
-    .kantnaam { font-size:10px; text-transform:uppercase; letter-spacing:.1em; display:block;
-      margin-bottom:3px; }
-    .zij.links .kantnaam { color:var(--land); }
-    .zij.rechts .kantnaam { color:var(--water); }
-    .zij .kantregel { font-size:9.5px; line-height:1.4; color:var(--muted); }
+    /* **De drie kanten zijn de breedte-as van het hele model**, niet een eigenschap van één
+       laag. Ze stonden op de linker- en rechterzijvlakken van elke plaat, en daar waren ze in
+       geen enkele stand te lezen: verticale, sterk vervormde tekst. Nu liggen ze als as vooraan
+       op het onderste dek -- in het vlak, dus leesbaar, en op de plek waar de route ze ook
+       gebruikt (`stap.kant`). Hun namen komen uit de API, ook hier in de opmaak: de selectors
+       hieronder gaan op `data-el`, niet op de tekst. */
+    .as { display:flex; gap:7px; transform-style:preserve-3d; margin-top:auto; }
+    .as .tegel { flex:1; white-space:normal; text-align:center; font-size:10px;
+      background:#120d07; border-color:#5c421f; }
+    .as .tegel::before, .as .tegel::after { background:#0c0804; border-color:#4a3519; }
+    .as .kantnaam { display:block; font-size:9.5px; text-transform:uppercase;
+      letter-spacing:.11em; margin-bottom:2px; }
+    .as .tegel[data-el="aanbod"] .kantnaam { color:var(--land); }
+    .as .tegel[data-el="knooppunt"] .kantnaam { color:var(--steen); }
+    .as .tegel[data-el="vraag"] .kantnaam { color:var(--water); }
+    .as .kantregel { font-size:9.5px; line-height:1.35; color:var(--muted); }
 
-    /* Het binnenvlak: een snijvlak door het midden van het blok, waarop de route van een
-       gekozen ding uit het gebied wordt getekend. Hier zie je hoe een stroompje door de lagen
-       gaat en wáár de verbinding ligt -- links is de bron, rechts de gebruiker. */
-    /* Met een route actief kijk je ín het blok: de voorkanten worden doorzichtig zodat het
-       snijvlak erachter zichtbaar wordt. Zonder dit tekende de route achter een dichte wand --
-       aanwezig in de DOM, onzichtbaar voor de lezer. */
-    .blok.inkijk .zij.voor { opacity:.2; }
-    .blok.inkijk .zij.links, .blok.inkijk .zij.rechts { opacity:.55; }
-    .blok.inkijk .plaat.gedimd { opacity:.5; }
+    /* Het profiel: de route van een gekozen ding uit het gebied, als staande tekening vóór de
+       trap. Links is de bron, rechts de gebruiker, en de volgorde van boven naar beneden is de
+       volgorde van de lagen. */
+    /* **De route staat nu vóór de trap in plaats van erin.** Toen de lagen nog gelijke dozen
+       waren moest het snijvlak binnenin zitten en moesten de voorkanten doorzichtig worden om
+       het te kunnen zien. Met een trap werkt dat niet meer: een vlak op halve diepte zit vóór
+       de bovenste terrassen en áchter de onderste, en is dus half verborgen.
+       **Let op wat dit wél en niet is.** De stations staan in de volgorde van de lagen, maar
+       het profiel is géén doorsnede door de trap: het hangt aan de voorzijde, en omdat het
+       model gekanteld staat projecteert diezelfde hoogte op het scherm lager dan het dek
+       waar zij bij hoort. Het is dus een staande tekening naast het model, niet erin -- in de
+       browser nagemeten, want in de code leek de uitlijning te kloppen. */
+    .blok.inkijk .terras.gedimd { opacity:.45; }
 
-    .binnen { position:absolute; left:0; top:0; pointer-events:none; }
-    .binnen .baan { fill:none; stroke:var(--accent); stroke-width:2.5; opacity:.35;
+    .profiel { position:absolute; left:0; top:0; pointer-events:none; }
+    .profiel .baan { fill:none; stroke:var(--accent); stroke-width:2.5; opacity:.35;
       stroke-linecap:round; stroke-linejoin:round; }
     /* Een lichtpuls die de baan afloopt, van de bron naar de gebruiker. De baan zelf blijft
        zichtbaar als flauwe lijn, zodat de hele route ook stilstaand te lezen is. */
-    .binnen .puls { fill:none; stroke:#eafff6; stroke-width:2.5; stroke-linecap:round;
+    .profiel .puls { fill:none; stroke:#eafff6; stroke-width:2.5; stroke-linecap:round;
       stroke-linejoin:round; stroke-dasharray:34 1000;
       animation:baanPuls 3.4s linear infinite; }
     @keyframes baanPuls { from { stroke-dashoffset:34; } to { stroke-dashoffset:-1000; } }
     /* De korrels lopen de baan af met CSS in plaats van met SMIL: `offset-path` neemt dezelfde
        padbeschrijving, draait op dezelfde motor als de zijbanden, en is te meten. */
-    .binnen .korrel { fill:#eafff6; offset-rotate:0deg;
+    .profiel .korrel { fill:#eafff6; offset-rotate:0deg;
       animation:korrelLoopt 3.4s linear infinite; }
-    .binnen .korrel.k2 { animation-delay:-1.13s; }
-    .binnen .korrel.k3 { animation-delay:-2.27s; }
+    .profiel .korrel.k2 { animation-delay:-1.13s; }
+    .profiel .korrel.k3 { animation-delay:-2.27s; }
     @keyframes korrelLoopt {
       from { offset-distance:0%; opacity:0; }
       8% { opacity:1; }
       92% { opacity:1; }
       to { offset-distance:100%; opacity:0; }
     }
-    .binnen .station { pointer-events:auto; cursor:pointer; }
-    .binnen .station circle { fill:#0b1726; stroke:var(--accent); stroke-width:2; }
-    .binnen .station.gekozen circle { fill:var(--accent); }
-    .binnen .station text { fill:#dff5ea; font-size:9.5px;
+    .profiel .station { pointer-events:auto; cursor:pointer; }
+    .profiel .profielgrond { fill:rgba(5,11,19,.86); stroke:var(--border); stroke-width:1; }
+    .profiel .station circle { fill:#0b1726; stroke:var(--accent); stroke-width:2.2; }
+    .profiel .station.gekozen circle { fill:var(--accent); }
+    .profiel .station text { fill:#eafff6; font-size:11px;
       font-family:'Segoe UI',system-ui,sans-serif; }
-    .binnen .station:hover circle { stroke:#eafff6; }
-    .binnen .kantkop { fill:var(--dim); font-size:9px; letter-spacing:.09em;
+    .profiel .station:hover circle { stroke:#eafff6; }
+    .profiel .kantkop { fill:var(--steen); font-size:10px; letter-spacing:.1em;
       font-family:'Segoe UI',system-ui,sans-serif; }
 
     .stroom { position:absolute; width:16px; margin-left:-8px; left:0; top:0;
@@ -239,18 +292,18 @@
 
     @media (max-width:640px) {
       .wrap { padding:0 14px 50px; }
-      .scene { height:400px; perspective:1200px; }
+      .scene { height:420px; perspective:1400px; }
     }
     /* Wie beweging liever niet heeft, krijgt de volle baan in plaats van een puls: dezelfde
        informatie, zonder animatie. */
     @media (prefers-reduced-motion:reduce) {
-      .blok, .plaat { transition:none; }
+      .blok, .terras { transition:none; }
       /* Let op de specificiteit: `.stroom` alleen verliest het van `.stroom.omhoog`, en dan
          bleven de banden gewoon doorlopen voor wie om stilstand had gevraagd. Gemeten, niet
          aangenomen -- in de code zag het er goed uit. */
       .stroom.omhoog, .stroom.omlaag { animation:none; }
-      .binnen .baan { opacity:.85; }
-      .binnen .puls, .binnen .korrel { display:none; animation:none; }
+      .profiel .baan { opacity:.85; }
+      .profiel .puls, .profiel .korrel { display:none; animation:none; }
     }
   </style>
 </head>
@@ -267,20 +320,21 @@
       <p>Bovenop ligt het <b>gebied</b>: een bedrijf aan een rivier, een lozingspunt, een
         woonwijk, een meetpunt. Daaronder zit wat er met <b>gegevens</b> gebeurt. Daar weer onder
         de <b>doorsnede</b> — de standaarden die maken dat gegevens uit verschillende bronnen op
-        elkaar passen. En onderin de <b>stekkerdozen</b>. Trek het blok uit elkaar, draai het,
-        en klik op iets: elk ding vertelt wat het in vaktaal heet en waar het in dit lab écht
-        draait.</p>
+        elkaar passen. En onderin de <b>stekkerdozen</b>. De lagen liggen als een trap: elke
+        laag houdt een stuk dek vrij, zodat je ze alle vier tegelijk ziet. Draai hem, til de
+        treden uit elkaar, en klik op iets: elk ding vertelt wat het in vaktaal heet en waar
+        het in dit lab écht draait.</p>
     </div>
 
     <div class="werkbank">
       <div>
         <div class="scene" id="scene" tabindex="0" role="application"
-             aria-label="Doorsnede van de leefomgeving. Sleep om te draaien, pijltjestoetsen werken ook.">
+             aria-label="De leefomgeving als trap van vier lagen. Sleep om te draaien, pijltjestoetsen werken ook.">
           <div class="blok" id="blok"></div>
         </div>
         <div class="bediening">
           <label>Uit elkaar trekken
-            <input type="range" id="uitelkaar" min="0" max="100" value="14"
+            <input type="range" id="uitelkaar" min="0" max="100" value="0"
                    aria-label="Hoe ver de lagen uit elkaar staan" />
           </label>
           <button type="button" id="knopDoorsnede" aria-pressed="false">Toon de doorsnede</button>
@@ -328,13 +382,42 @@
       c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 
     let M = null;
-    let ax = -20, ay = -24;
-    let spreiding = 14;        // hoe ver de lagen uit elkaar staan, 0-100
+    // De beginhoek kijkt op de dekken: met een vlakke hoek zie je alleen de treden en is de
+    // inhoud onleesbaar. **Een positieve rotateX kantelt de bovenkant juist wég van de kijker**,
+    // dus van boven kijken is een negatieve hoek -- die vergissing is hier al twee keer gemaakt.
+    let ax = -46, ay = -20;
+    let spreiding = 0;         // hoe ver de lagen uit elkaar staan, 0-100
     let gekozen = null;        // id van het gekozen element
     let gekozenLaag = null;    // id van de gekozen laag (dimt de rest)
     let gekozenStap = null;    // welke stap op de route is aangeklikt
 
-    const B = 460, D = 290, H = 104;
+    // De maquette is een trap. `B` is de breedte, `T` de hoogte van één tree, en `BANDEN`
+    // zegt hoe diep het vrije dek van elke laag is -- evenredig met wat erop staat, net als in
+    // de verbeelding waar deze vorm vandaan komt. De *totale* diepte van een laag is de som van
+    // alle banden vanaf de bovenste tot en met die laag, dus de onderste reikt het verst naar
+    // voren en het geheel is vanzelf een ziggurat.
+    const B = 520, T = 30;
+    const BANDEN = { gebied: 190, handelingen: 136, aansluitingen: 112, bodem: 114 };
+    const KAART_B = 300, KAART_D = 189;   // de gebiedskaart houdt haar eigen verhouding 460:290
+    const BLOKH = 13;                     // hoogte van een blokje, gelijk aan de CSS
+
+    // Diepte tot en met elke laag, en waar haar vrije dek begint. `M.lagen` loopt van boven
+    // (gebied) naar beneden (bodem).
+    function trap() {
+      const lagen = M.lagen;
+      let tot = 0;
+      const diep = {}, voor = {};
+      lagen.forEach(l => { voor[l.id] = tot; tot += BANDEN[l.id] || 90; diep[l.id] = tot; });
+      return { diep, voor, totaal: tot };
+    }
+
+    // De hoogte waarop het dek van laag `i` ligt. De trap hangt om haar eigen midden, zodat
+    // zij bij het uit elkaar trekken naar twee kanten groeit en in het midden van de scène
+    // blijft staan in plaats van er bovenuit te schuiven. Laag 0 is de bovenste.
+    function dekHoogte(i, n) {
+      const stapH = T + (spreiding / 100) * 110;
+      return (i - (n - 1) / 2) * stapH;
+    }
 
     // -- De gebiedskaart op de bovenkant: geen tekstpaneel maar een stukje land ---------------
     function kaartSvg() {
@@ -399,82 +482,74 @@
         `${esc(e.naam || e.object)}</button>`).join("") + `</div>`;
     }
 
-    // Op elke laag staat aan de linkerkant wie daar levert en rechts wie daar haalt. De
-    // onderdelen komen uit de doelarchitectuur; per laag één, zodat de gevel leesbaar blijft.
-    function kantHtml(kantId, laagIndex) {
-      const k = M.kanten.find(x => x.id === kantId);
-      if (!k) return "";
-      const regel = k.onderdelen[laagIndex % k.onderdelen.length];
-      return `<button class="tegel" type="button" data-el="${esc(k.id)}" ` +
-        `aria-pressed="${gekozen === k.id}" style="position:absolute;inset:8px;` +
-        `white-space:normal;text-align:left;max-width:none">` +
-        `<span class="kantnaam">${esc(k.naam)} — ${esc(k.wie)}</span>` +
-        `<span class="kantregel">${esc(regel)}</span></button>`;
+    // De drie kanten uit slide 1 van de doelarchitectuur: de breedte-as van het model. Zij
+    // liggen vooraan op het onderste dek, want zij gelden voor de hele trap en niet voor één
+    // laag -- en op een dek zijn ze leesbaar, op een zijvlak niet.
+    function kantHtml() {
+      return `<div class="as">` + M.kanten.map(k =>
+        `<button class="tegel" type="button" data-el="${esc(k.id)}" ` +
+        `aria-pressed="${gekozen === k.id}" title="${esc(k.wie)}">` +
+        `<span class="kantnaam">${esc(k.naam)}</span>` +
+        `<span class="kantregel">${esc(k.wie)}</span></button>`).join("") + `</div>`;
     }
 
-    function plaatInhoud(laag) {
+    // Wat er op het vrije dek van een laag staat. De gebiedskaart ligt op het bovenste dek --
+    // het land ligt bovenop, dat is de hele metafoor -- met de zes processen ernaast in plaats
+    // van eronder, zodat de kaart haar eigen verhouding houdt.
+    function dekInhoud(laag) {
       if (laag.id === "gebied") {
-        return { boven: kaartSvg(),
-                 voor: `<span class="laagnaam">${esc(laag.naam)} — wat er gebeurt</span>` +
-                       tegelsHtml(M.processen, "wat") };
+        return `<div style="display:flex; gap:11px; transform-style:preserve-3d">` +
+          `<div style="width:${KAART_B}px; height:${KAART_D}px; position:relative; flex:none">` +
+            kaartSvg() + `</div>` +
+          tegelsHtml(M.processen, "wat") + `</div>`;
       }
-      if (laag.id === "handelingen") {
-        return { voor: `<span class="laagnaam">${esc(laag.naam)}</span>` +
-                       `<span class="laagkop">${esc(laag.kop)}</span>` +
-                       tegelsHtml(M.handelingen, "wat") };
-      }
-      if (laag.id === "aansluitingen") {
-        return { voor: `<span class="laagnaam">${esc(laag.naam)} — ${esc(laag.kop)}</span>` +
-                       `<span class="laagkop">standaarden die gegevens op elkaar laten passen</span>` +
-                       tegelsHtml(M.aansluitingen, "verbindt") };
-      }
-      return { voor: `<span class="laagnaam">${esc(laag.naam)} — ${esc(laag.kop)}</span>` +
-                     tegelsHtml(M.bodem, "wat") };
+      if (laag.id === "handelingen") return tegelsHtml(M.handelingen, "wat");
+      if (laag.id === "aansluitingen") return tegelsHtml(M.aansluitingen, "verbindt");
+      return tegelsHtml(M.bodem, "wat") + kantHtml();
     }
 
     function tekenBlok() {
       const n = M.lagen.length;
-      const extra = (spreiding / 100) * 150;            // hoeveel lucht tussen de platen
-      const stap = H + 6 + extra;
-      const totaal = (n - 1) * stap;
+      const { diep, voor, totaal: diepte } = trap();
       let html = "";
 
       M.lagen.forEach((laag, i) => {
-        const y = -totaal / 2 + i * stap;
-        const inhoud = plaatInhoud(laag);
+        const Dk = diep[laag.id], V = voor[laag.id], band = Dk - V;
+        const y = dekHoogte(i, n);
         const gedimd = gekozenLaag && gekozenLaag !== laag.id;
-        const h2 = H / 2;
-        const zij = (kant, tf, binnen, breedte) =>
-          `<div class="zij ${kant}" style="width:${breedte}px;height:${H}px;` +
-          `margin-top:${-h2}px;transform:${tf}">${binnen || ""}</div>`;
-        html += `<div class="plaat${gedimd ? " gedimd" : ""}" data-id="${esc(laag.id)}" ` +
-          `style="transform:translateY(${y}px)">` +
-          zij("voor", `translateZ(${D / 2}px)`, inhoud.voor, B) +
-          zij("achter", `rotateY(180deg) translateZ(${D / 2}px)`, "", B) +
-          zij("links", `rotateY(-90deg) translateZ(${B / 2}px)`, kantHtml("aanbod", i), D) +
-          zij("rechts", `rotateY(90deg) translateZ(${B / 2}px)`, kantHtml("vraag", i), D) +
-          `<div class="zij boven" style="transform:rotateX(90deg) translateZ(${h2}px)">` +
-            (inhoud.boven || "") + `</div>` +
+        // Het terras hangt aan de achterrand van de hele voetafdruk en reikt `Dk` naar voren.
+        // Daarom staat de rotatie vóór de verschuivingen in de lijst: eerst plat leggen, dan
+        // naar achteren schuiven en op hoogte brengen.
+        html += `<div class="terras${gedimd ? " gedimd" : ""}" data-id="${esc(laag.id)}" ` +
+          `style="width:${B}px;height:${Dk}px;margin-left:${-B / 2}px;` +
+          `transform:translateY(${y}px) translateZ(${-diepte / 2}px) rotateX(90deg)">` +
+          `<div class="dekvlak"></div>` +
+          `<div class="rand voor" style="left:0;top:${Dk}px;width:${B}px;height:${T}px">` +
+            `<span class="laagnaam">${esc(laag.naam)}</span>` +
+            `<span class="laagkop">${esc(laag.kop)}</span></div>` +
+          `<div class="rand links" style="left:0;top:0;width:${T}px;height:${Dk}px"></div>` +
+          `<div class="rand rechts" style="left:${B}px;top:0;width:${T}px;height:${Dk}px"></div>` +
+          `<div class="dek${i ? " onderliggend" : ""}" style="top:${V}px;height:${band}px">${dekInhoud(laag)}</div>` +
           `</div>`;
       });
 
-      // Het binnenvlak: de route van het gekozen ding uit het gebied, dwars door de lagen.
-      html += binnenvlakHtml(totaal, stap);
+      // De route van het gekozen gebiedsding, als profiel aan de voorzijde van de trap.
+      html += profielHtml(n);
 
-      // De twee stromen, langs de zijkanten van het blok.
-      const hoogte = totaal + H;
+      // De twee stromen, rechtop bij de voorste hoeken van het model.
+      const hoogte = (n - 1) * (T + (spreiding / 100) * 110) + T;
       M.stromen.forEach((s, i) => {
-        const x = i === 0 ? -(B / 2 - 14) : (B / 2 - 14);
+        const x = i === 0 ? -(B / 2 + 10) : (B / 2 + 10);
         html += `<div class="stroom ${esc(s.richting)}" data-el="${esc(s.id)}" ` +
-          `title="${esc(s.naam)}" style="height:${hoogte}px;margin-top:${-hoogte / 2}px;` +
-          `transform:translateZ(${D / 2 + 2}px) translateX(${x}px)"></div>`;
+          `title="${esc(s.naam)}" style="height:${hoogte}px;margin-top:${-hoogte + T / 2}px;` +
+          `transform:translateZ(${diepte / 2 - 8}px) translateX(${x}px)"></div>`;
       });
 
       $("blok").innerHTML = html;
       $("blok").classList.toggle("inkijk", !!huidigeRoute());
       draai();
 
-      $("blok").querySelectorAll(".plaat").forEach(el => {
+      $("blok").querySelectorAll(".terras").forEach(el => {
         el.addEventListener("click", ev => {
           if (ev.target.closest(".tegel, .trefbaar, .stroom")) return;
           gekozenLaag = gekozenLaag === el.dataset.id ? null : el.dataset.id;
@@ -499,6 +574,14 @@
           ev.stopPropagation();
           gekozen = gekozen === el.dataset.el ? null : el.dataset.el;
           gekozenStap = null;
+          // **Een route heeft hoogte nodig.** Met de treden dicht op elkaar staan de vier lagen
+          // dertig pixels uit elkaar, en dan is het profiel een propje in plaats van een route.
+          // Kies je iets uit het gebied, dan gaat de trap dus vanzelf open -- "volg het door
+          // het blok" vraagt letterlijk om een geopend blok. Staat hij al open, dan blijft de
+          // stand van de schuif staan.
+          if (huidigeRoute() && spreiding < 40) {
+            spreiding = 55; $("uitelkaar").value = "55";
+          }
           tekenBlok(); tekenPaneel();
         };
         el.addEventListener("click", kies);
@@ -511,14 +594,18 @@
     // De route van het gekozen gebiedsding, getekend op een snijvlak midden door het blok.
     // x volgt de kant (links = bron, rechts = gebruiker), y volgt de laag. Daar waar een lijn
     // van kant wisselt, ligt de verbinding -- en die ligt altijd op de standaardenlaag.
-    function binnenvlakHtml(totaal, stap) {
+    function profielHtml(n) {
       const route = huidigeRoute();
       if (!route) return "";
-      const hoogte = totaal + H + 40;
+      const stapH = T + (spreiding / 100) * 110;
+      const KOP = 42;                                   // ruimte boven de trap voor de koppen
+      const hoogte = (n - 1) * stapH + KOP + T + 12;
       const xVan = { aanbod: 72, knooppunt: B / 2, vraag: B - 72 };
+      // De hoogte van een station is de hoogte van zijn laag: in dit profiel loop je de trap
+      // dus letterlijk op of af. Laag 0 (het gebied) ligt bovenaan.
       const yVan = laagId => {
         const i = M.lagen.findIndex(l => l.id === laagId);
-        return (i < 0 ? 0 : i) * stap + H / 2 + 20;
+        return (i < 0 ? 0 : i) * stapH + KOP;
       };
       const punten = route.stappen.map(s => ({
         x: xVan[s.kant] || B / 2, y: yVan(s.laag), s,
@@ -539,12 +626,21 @@
       const stations = punten.map((p, i) =>
         `<g class="station${gekozenStap === i ? " gekozen" : ""}" data-stap="${i}" ` +
         `tabindex="0" role="button" aria-label="Stap ${i + 1}: ${esc(p.s.station)}">` +
-        `<circle cx="${p.x}" cy="${p.y}" r="7"/>` +
+        `<circle cx="${p.x}" cy="${p.y}" r="8"/>` +
         `<text x="${p.x + (p.x > B / 2 ? -12 : 12)}" y="${p.y + 3.5}" ` +
         `text-anchor="${p.x > B / 2 ? "end" : "start"}">${esc(p.s.station)}</text></g>`).join("");
-      return `<svg class="binnen" width="${B}" height="${hoogte}" ` +
-        `viewBox="0 0 ${B} ${hoogte}" style="margin:${-hoogte / 2}px 0 0 ${-B / 2}px;` +
-        `transform:translateZ(40px)" aria-label="Route van ${esc(route.naam)}">` +
+      // Vooraan de trap, zodat niets hem afdekt.
+      const top = dekHoogte(0, n) - KOP;
+      return `<svg class="profiel" width="${B}" height="${hoogte}" ` +
+        `viewBox="0 0 ${B} ${hoogte}" style="margin:${top}px 0 0 ${-B / 2}px;` +
+        `transform:translateZ(${trap().totaal / 2 + 6}px)" ` +
+        `aria-label="Route van ${esc(route.naam)}">` +
+        // **Een eigen ondergrond, anders verdwijnt de route in de drukte.** Het profiel staat
+        // vóór de trap, en zonder dit vlak lopen dunne lijnen en kleine stationsnamen dwars
+        // door veertig bloknamen heen -- in de browser gemeten, niet aangenomen. Halfdoorzichtig
+        // zodat je nog ziet waar hij voor hangt.
+        `<rect class="profielgrond" x="8" y="${KOP - 26}" width="${B - 16}" ` +
+          `height="${hoogte - KOP + 14}" rx="10"/>` +
         koppen +
         `<path class="baan" id="${baanId}" d="${pad}"/>` +
         `<path class="puls" d="${pad}"/>` +
@@ -557,8 +653,14 @@
     }
 
     function draai() {
+      // **`scale3d` en niet `scale`.** Een platte `scale()` verkleint X en Y maar laat Z staan,
+      // dus bleef de trap even diep terwijl hij smaller werd -- en dan gaat het perspectief
+      // overheersen en blaast de voorste trede op tot buiten de scène. Op een telefoon was dat
+      // meteen zichtbaar; op een breed scherm viel het niet op omdat daar nauwelijks geschaald
+      // werd. Gevonden door op 430 pixels te kijken, niet door de code te lezen.
+      const s = schaal().toFixed(3);
       $("blok").style.transform =
-        `scale(${schaal().toFixed(3)}) rotateX(${ax}deg) rotateY(${ay}deg)`;
+        `scale3d(${s}, ${s}, ${s}) rotateX(${ax}deg) rotateY(${ay}deg)`;
     }
 
     function schaal() {
@@ -566,15 +668,25 @@
       const breed = Math.min(scene.clientWidth || Infinity,
                               document.documentElement.clientWidth || Infinity);
       const hoog = scene.clientHeight || Infinity;
-      if (!isFinite(breed) || !breed) return 1;
-      // Breedte én hoogte: uit elkaar getrokken wordt het blok vooral hoger, en dan liep het
-      // buiten de scène. De diagonaal van het grondvlak dekt het draaien in het horizontale
-      // vlak; voor de hoogte telt de stapel plus wat het kantelen eraan toevoegt.
-      const breedNodig = Math.sqrt(B * B + D * D);
-      const n = M ? M.lagen.length : 4;
-      const stap = H + 6 + (spreiding / 100) * 150;
-      const hoogNodig = (n - 1) * stap + H + D * 0.55;
-      return Math.min(1, (breed - 40) / breedNodig, (hoog - 30) / hoogNodig);
+      if (!isFinite(breed) || !breed || !M) return 1;
+      // **De schaal rekent met de hoek die er nu staat, niet met een worst case.** Een vaste
+      // factor die in élke stand past maakt het model in de normale stand onnodig klein; een
+      // factor voor de normale stand laat het bij het kantelen buiten beeld lopen -- en dat
+      // laatste gebeurde: bij de beginhoek viel de kaart op het bovenste dek er net af. Nu
+      // wordt de werkelijke schermafmeting van de voetafdruk uitgerekend uit `ax` en `ay`, dus
+      // past de trap in iedere stand. Dat betekent wel dat hij tijdens het draaien meeschaalt.
+      const rad = g => g * Math.PI / 180;
+      const sy = Math.abs(Math.sin(rad(ay))), cy = Math.abs(Math.cos(rad(ay)));
+      const sx = Math.abs(Math.sin(rad(ax))), cx = Math.abs(Math.cos(rad(ax)));
+      const diepte = trap().totaal;
+      const n = M.lagen.length;
+      const hoogteModel = (n - 1) * (T + (spreiding / 100) * 110) + T;
+      const breedNodig = B * cy + diepte * sy;
+      const hoogNodig = (B * sy + diepte * cy) * sx + hoogteModel * cx;
+      // Het perspectief maakt wat dichtbij staat groter dan deze vlakke berekening aanneemt.
+      const marge = 1.12;
+      return Math.min(1, (breed - 36) / (breedNodig * marge),
+                         (hoog - 26) / (hoogNodig * marge));
     }
 
     // -- Het paneel: wat je hebt aangeklikt, in gewone taal plus de vaktaal -------------------
@@ -652,14 +764,14 @@
       }
       z.innerHTML = `<div class="kaartje"><div class="laaglabel">Doorsnede</div>` +
         `<h3>Begin op de kaart</h3>` +
-        `<div class="wat">Klik bovenop het blok op het bedrijf, het lozingspunt, het meetpunt, ` +
-        `de woonwijk of de rivier. Dan verschijnt binnenin de route: hoe dat ding door de lagen ` +
-        `reist, en waar het aansluit op een standaard. Alles in het blok is aan te klikken — ` +
-        `elk ding zegt wat het is, hoe het in vaktaal heet, en waar het hier op echte data ` +
-        `draait.</div>` +
+        `<div class="wat">Klik bovenop de trap op het bedrijf, het lozingspunt, het meetpunt, ` +
+        `de woonwijk of de rivier. De trap gaat dan open en er verschijnt een profiel: hoe dat ` +
+        `ding door de lagen reist, en waar het aansluit op een standaard. Alles op de trap is ` +
+        `aan te klikken — elk ding zegt wat het is, hoe het in vaktaal heet, en waar het hier ` +
+        `op echte data draait.</div>` +
         `<div class="vaktaal"><span class="lbl">Hoe je het blok bedient</span>` +
-        `Slepen draait het. De schuif trekt de lagen uit elkaar, zodat je ertussen kunt kijken. ` +
-        `Pijltjestoetsen werken ook.</div></div>`;
+        `Slepen draait hem. De schuif tilt de treden uit elkaar, zodat je elk dek helemaal ` +
+        `ziet. Pijltjestoetsen werken ook.</div></div>`;
     }
 
     // De stappen in het paneel zijn dezelfde als de stations in het blok.
@@ -711,7 +823,7 @@
           scene.setPointerCapture(e.pointerId);
         }
         ay = bx + dx * 0.4;
-        ax = Math.max(-85, Math.min(85, by - dy * 0.35));
+        ax = Math.max(-88, Math.min(12, by - dy * 0.35));
         draai();
       });
       scene.addEventListener("pointerup", e => {
@@ -724,8 +836,8 @@
         const stap = 12;
         if (e.key === "ArrowLeft") ay -= stap;
         else if (e.key === "ArrowRight") ay += stap;
-        else if (e.key === "ArrowUp") ax = Math.max(-85, ax - stap);
-        else if (e.key === "ArrowDown") ax = Math.min(85, ax + stap);
+        else if (e.key === "ArrowUp") ax = Math.max(-88, ax - stap);
+        else if (e.key === "ArrowDown") ax = Math.min(12, ax + stap);
         else return;
         e.preventDefault(); draai();
       });
@@ -736,17 +848,17 @@
       });
       $("knopDoorsnede").onclick = () => {
         // De doorsnede tonen is: ver uit elkaar, schuin van opzij, en die laag kiezen.
-        spreiding = 72; $("uitelkaar").value = "72";
-        ax = -8; ay = -40; gekozenLaag = "aansluitingen"; gekozen = null;
+        spreiding = 70; $("uitelkaar").value = "70";
+        ax = -30; ay = -34; gekozenLaag = "aansluitingen"; gekozen = null;
         tekenBlok(); tekenPaneel(); knoppen("knopDoorsnede");
       };
       $("knopBoven").onclick = () => {
-        ax = -62; ay = 0; spreiding = 0; $("uitelkaar").value = "0";
+        ax = -70; ay = 0; spreiding = 0; $("uitelkaar").value = "0";
         gekozenLaag = null; gekozen = null;
         tekenBlok(); tekenPaneel(); knoppen("knopBoven");
       };
       $("knopRecht").onclick = () => {
-        ax = -20; ay = -24; spreiding = 14; $("uitelkaar").value = "14";
+        ax = -46; ay = -20; spreiding = 0; $("uitelkaar").value = "0";
         gekozenLaag = null; gekozen = null;
         tekenBlok(); tekenPaneel(); knoppen("knopRecht");
       };
