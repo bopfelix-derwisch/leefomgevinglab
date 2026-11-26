@@ -385,8 +385,10 @@
           throw new Error(d.detail || `HTTP ${r.status}`);
         }
         huidig = await r.json();
-        teken(huidig);
-        document.getElementById("status").textContent = "";
+        const stuk = teken(huidig);
+        document.getElementById("status").textContent = stuk.length
+          ? `${stuk.length} van de 11 onderdelen kon niet worden getekend (${stuk.join(", ")}).`
+          : "";
       } catch (e) {
         document.getElementById("status").textContent = `Niet gelukt: ${esc(e.message)}`;
       }
@@ -459,14 +461,22 @@
           const meerdere = (v.meerdere_grenswaarden && v.meerdere_grenswaarden.length)
             ? `<div class="dim" style="font-size:11px">meerdere grenswaarden, hoogste gebruikt — ` +
               `${esc(v.meerdere_grenswaarden.join(", "))}</div>` : "";
-          const onbepaald = (v.onbepaald && v.onbepaald.length) ? esc(v.onbepaald.join(", ")) : "";
+          // `onbepaald` is een lijst van {parameter, eenheid, reden} -- geen lijst strings.
+          // `join` maakte daar "[object Object]" van, zichtbaar op de pagina. De parameternaam
+          // hoort voorop; de reden staat eronder, want dát is wat de lezer verder helpt.
+          const ob = v.onbepaald || [];
+          const onbepaald = ob.length
+            ? esc([...new Set(ob.map(o => o.parameter).filter(Boolean))].join(", ")) : "";
+          const obReden = [...new Set(ob.map(o => o.reden).filter(Boolean))];
+          const redenregel = obReden.length
+            ? `<div class="dim" style="font-size:11px">${esc(obReden.join(" · "))}</div>` : "";
           return `<div class="post"><div class="t">${esc(v.naam || "onbekende vergunninghouder")} ` +
             `<span class="dim">${esc(id)}</span></div>` +
             `<div class="dim" style="font-size:11.5px">` +
             (stoffen.length
               ? `vracht bekend: ${esc(stoffen.join(", "))}`
               : `geen vracht af te leiden${onbepaald ? " (" + onbepaald + ")" : ""}`) +
-            `</div>${meerdere}</div>`;
+            `</div>${redenregel}${meerdere}</div>`;
         }).join("");
       }
       if (m.telling && Object.keys(m.telling).length) {
@@ -581,7 +591,8 @@
     // lege bijdragenlijst als "er loost hier niemand".
     function tekenAfbakening(d) {
       const s = d.stroomgebied;
-      if (!s) { $("afbakening").innerHTML = ""; return; }
+      const doos = document.getElementById("afbakening");
+      if (!s) { doos.innerHTML = ""; return; }
       const t = s.telling || {};
       const cel = (k, v) => v ? `<span><b>${nl(v, 0)}</b> ${esc(k)}</span>` : "";
       let h = '<div class="afbakening">';
@@ -614,7 +625,7 @@
           s.zonder_positie.map(z =>
             `<li><code>${esc(z.code)}</code> — ${esc(z.reden)}</li>`).join("") + `</ul>`;
       }
-      $("afbakening").innerHTML = h + "</div>";
+      doos.innerHTML = h + "</div>";
     }
 
     function tekenProfiel(d) {
@@ -947,18 +958,41 @@
         : `<p class="dim">Geen verantwoording beschikbaar.</p>`;
     }
 
+    // **Elke sectie tekent apart.** Hiervoor liep dit als tien aanroepen achter elkaar, en
+    // toen `tekenAfbakening` op een niet-bestaande `$` stuk ging namen de vier secties erna --
+    // de bijdragen, de conclusie, de proclaimer en de strook -- hem mee. De pagina toonde dan
+    // alleen "Niet gelukt: $ is not defined" en de helft van haar inhoud, zonder te zeggen
+    // wélk deel ontbrak. Een kapotte sectie hoort hier zichtbaar kapot te zijn en de rest te
+    // laten staan; stil doorgaan zou erger zijn, want dan mist er iets zonder dat iemand het
+    // merkt. Daarom meldt de statusregel ook hóé veel secties het niet haalden.
     function teken(d) {
-      tekenMeetpunt(d);
-      tekenKan(d);
-      tekenMag(d);
-      tekenGebeurt(d);
-      tekenGemeld(d);
-      tekenProfiel(d);
-      tekenAfbakening(d);
-      tekenBijdragen(d);
-      tekenConclusie(d);
-      tekenProclaimer(d);
-      laadStrook(d.meetpunt && d.meetpunt.code);
+      const secties = [
+        ["meetpunt", tekenMeetpunt], ["kan", tekenKan], ["mag", tekenMag],
+        ["gebeurt", tekenGebeurt], ["gemeld", tekenGemeld], ["profiel", tekenProfiel],
+        ["afbakening", tekenAfbakening], ["bijdragen", tekenBijdragen],
+        ["conclusie", tekenConclusie], ["proclaimer", tekenProclaimer],
+      ];
+      const stuk = [];
+      for (const [naam, fn] of secties) {
+        try {
+          fn(d);
+        } catch (e) {
+          stuk.push(naam);
+          const doos = document.getElementById(naam);
+          if (doos) {
+            doos.innerHTML = `<p class="dim">Dit deel kon niet worden getekend: ` +
+              `${esc(e.message)}.</p>`;
+          }
+          console.error(`tekenen van "${naam}" mislukt`, e);
+        }
+      }
+      try {
+        laadStrook(d.meetpunt && d.meetpunt.code);
+      } catch (e) {
+        stuk.push("strook");
+        console.error("tekenen van de strook mislukt", e);
+      }
+      return stuk;
     }
 
     document.getElementById("meetpunt").addEventListener("change", e => laadBeeld(e.target.value));

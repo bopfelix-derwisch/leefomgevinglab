@@ -139,3 +139,86 @@ def test_de_laag_mag_zegt_zelf_wat_zij_niet_toont(monkeypatch):
     assert "riool" in h
     assert "een leeg veld is geen toestemming" in h
     assert "zorgplicht" in h
+
+
+# --- De pagina liep stuk op haar eigen JavaScript -------------------------------------------
+#
+# Drie fouten, alle drie zichtbaar voor een bezoeker en geen van drieën door een test gevangen.
+# Ze hebben één ding gemeen: de API klopte, de pagina niet. Een use-case die zijn gegevens
+# nakijkt maar zijn eigen weergave niet, laat zijn lezer precies dat deel zien dat kapot is.
+
+def test_de_pagina_roept_geen_hulpfunctie_aan_die_zij_niet_heeft(monkeypatch):
+    """**De fout die de halve pagina sloopte.** `tekenAfbakening` gebruikte `$("afbakening")`,
+    maar deze pagina definieert `$` nergens — de rest gebruikt `document.getElementById`. Het
+    kostte een `ReferenceError` midden in `teken()`, en daarmee de vier secties die daarna
+    aan de beurt waren: de afbakening, de bijdragen, de conclusie en de proclaimer. De bezoeker
+    zag "Niet gelukt: $ is not defined" en een pagina die er half uitzag.
+
+    Een `$`-gebruik is op zichzelf niet fout; een `$`-gebruik zonder definitie wel."""
+    import re
+    h = _client(monkeypatch).get("/kmg").text
+    if "$(" in h:
+        assert re.search(r"(const|let|var)\s+\$\s*=|function\s+\$\s*\(", h), (
+            "de pagina roept $() aan maar definieert $ nergens")
+
+
+def test_geen_enkele_pagina_gebruikt_een_ongedefinieerde_dollar(monkeypatch):
+    """Hetzelfde, maar dan over álle pagina's: dit was geen eenmalige tikfout maar een patroon
+    dat ontstaat bij kopiëren tussen pagina's die er elk hun eigen hulpjes op nahouden."""
+    import re
+    from pathlib import Path
+    stat = Path(api.__file__).parent.parent / "static"
+    stuk = []
+    for pad in sorted(stat.glob("*.html")):
+        bron = pad.read_text()
+        if "$(" in bron and not re.search(r"(const|let|var)\s+\$\s*=|function\s+\$\s*\(", bron):
+            stuk.append(pad.name)
+    assert not stuk, f"deze pagina's roepen $() aan zonder $ te definiëren: {stuk}"
+
+
+def test_een_sectie_die_stukgaat_sleept_de_rest_niet_mee(monkeypatch):
+    """`teken()` was tien aanroepen achter elkaar; de eerste die wierp nam alles erna mee en de
+    pagina zei alleen "Niet gelukt". Nu tekent elke sectie apart, meldt een kapotte sectie dat
+    in haar eigen vak, en zegt de statusregel hoeveel er misgingen — stil doorgaan zou erger
+    zijn, want dan ontbreekt er iets zonder dat iemand het merkt."""
+    h = _client(monkeypatch).get("/kmg").text
+    blok = h.split("function teken(d)")[1].split("\n    }")[0]
+    assert "try" in blok and "catch" in blok, "elke sectie hoort apart getekend te worden"
+    assert "stuk" in blok, "de pagina hoort bij te houden welke secties het niet haalden"
+    assert "onderdelen kon niet worden getekend" in h, (
+        "een mislukte sectie hoort in de statusregel te staan, niet alleen in de console")
+
+
+def test_de_onbepaalde_vrachten_zijn_objecten_en_geen_tekst():
+    """**De tweede fout, die letterlijk `[object Object]` op de pagina zette.** `onbepaald` is
+    een lijst van `{parameter, eenheid, reden}`; de pagina deed er `.join(", ")` op alsof het
+    tekst was.
+
+    De vorm wordt hier bij de **bron** vastgepind en niet via de API, want zonder live-bron is
+    het register leeg en zou de test overslaan — en een test die overslaat bewaakt niets. Dit
+    is de weg waarlangs die drie velden ontstaan; verandert die, dan valt dit om in plaats van
+    dat de pagina opnieuw onzin toont."""
+    from leefomgevinglab.usecases.gebruiksruimte import atlas_register as ar
+
+    telling = {"vracht_direct": 0, "vracht_uit_concentratie": 0,
+               "onbepaald": 0, "buiten_crosswalk": 0, "meerdere_grenswaarden": 0}
+    # Een concentratie-eis zonder debiet-voorschrift: de meest voorkomende reden in het
+    # Maasregister (17 van de 17 posten op Eijsden), en precies de rij die [object Object] gaf.
+    post = ar._post({"naam": "Proefbedrijf", "voorschriften": [
+        {"parameter": "zink", "eenheid": "milligram per liter", "waarde": 0.3},
+    ]}, telling)
+    assert post["onbepaald"], "een concentratie zonder debiet hoort onbepaald te zijn"
+    for o in post["onbepaald"]:
+        assert isinstance(o, dict), f"onbepaald hoort objecten te bevatten, kreeg {type(o)}"
+        assert set(o) >= {"parameter", "eenheid", "reden"}, o
+        assert isinstance(o["parameter"], str) and o["reden"]
+
+
+def test_de_pagina_plakt_geen_objecten_aan_elkaar(monkeypatch):
+    """De weergavekant van dezelfde fout: nergens mag een lijst objecten rechtstreeks de tekst
+    in. `onbepaald` wordt nu op `parameter` uitgelezen voordat er iets wordt samengevoegd."""
+    h = _client(monkeypatch).get("/kmg").text
+    assert "v.onbepaald.join" not in h and "ob.join" not in h, (
+        "een lijst van objecten joinen levert [object Object] op de pagina"
+    )
+    assert "o.parameter" in h, "de parameternaam hoort uit het object te worden gelezen"
