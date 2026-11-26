@@ -1,6 +1,6 @@
-"""Het dossier *bevindingen VTH*: de bevindingen uit vier rapporten, met hun vindplaats.
+"""Het dossier *bevindingen VTH*: de bevindingen uit vijf rapporten, met hun vindplaats.
 
-**Waarom dit een dossier is en geen samenvatting.** Vier rapporten los naast elkaar leveren vier
+**Waarom dit een dossier is en geen samenvatting.** Vijf rapporten los naast elkaar leveren vijf
 samenvattingen; die kon je ook los lezen. Wat een kennisbasis toevoegt zijn de **verbanden**: de
 ILT meet een achterstand, het Rli-advies noemt de oorzaak, de Evaluatiecommissie plaatst hem in
 het stelsel, en de kabinetsreactie zegt welke oorzaak wel en welke niet wordt weggenomen. Die
@@ -27,7 +27,7 @@ blokje zonder bevinding is een plek waar dit dossier niets over zegt -- ook dat 
 from leefomgevinglab.usecases import eindbeeld_stelsel as eindbeeld_mod
 
 #: De zeven thema's waarin dit lab de bevindingen indeelt. De rapporten gebruiken deze indeling
-#: niet -- zij is gekozen omdat de vier bronnen elkaar hier raken, en staat als lezing in
+#: niet -- zij is gekozen omdat de bronnen elkaar hier raken, en staat als lezing in
 #: `HERKOMST`. `vraag` is wat het thema aan een lezer vraagt; `blokje` is de plek in de maquette.
 THEMAS = [
     {
@@ -498,6 +498,148 @@ BEVINDINGEN = [
         "pagina": 33,
         "adressant": "minister van VRO, koepels, brancheorganisaties",
     },
+    # -- Algemene Rekenkamer: de rijkswateren, en het register waarop dit lab zelf rekent ------
+    # Een focusonderzoek draagt per definitie geen aanbevelingen ("een heldere, bondige
+    # publicatie zonder oordelen en aanbevelingen"); alles hieronder is dus `conclusie`. Dat is
+    # geen omissie in dit dossier maar een eigenschap van de bron.
+    {
+        "id": "ar-geenstelsel",
+        "bron": "ar", "soort": "conclusie", "thema": "zicht", "blokje": "gebied/bedrijf",
+        "kop": "Er is geen systeem dat bijhoudt wie wat loost",
+        "wat": "Geen centraal datasysteem met de bedrijven, de vergunningen, de vergunde "
+               "hoeveelheden en de feitelijke lozingen. Daardoor is er geen landelijk beeld van "
+               "wie wat loost op rijkswater, en of dat mag.",
+        "citaat": "RWS geen centraal datasysteem heeft waarin de bedrijven, vergunningen, de "
+                  "hoeveelheid stoffen die bedrijven mogen lozen en de feitelijke lozingen "
+                  "worden bijgehouden",
+        "pagina": 11,
+        "adressant": "minister van IenW",
+    },
+    {
+        "id": "ar-geenoptelsom",
+        "bron": "ar", "soort": "conclusie", "thema": "samenhang",
+        "blokje": "aansluitingen/meting",
+        "kop": "De vergunde ruimte is niet op te tellen",
+        "wat": "Lozen meerdere bedrijven dicht bij elkaar dezelfde stof, dan kan niemand die "
+               "ruimte bij elkaar optellen — terwijl juist de optelsom tot een "
+               "normoverschrijding leidt.",
+        "citaat": "er geen optelsom gemaakt kan worden van de vergunningsruimte van een stof "
+                  "over meerdere bedrijven",
+        "pagina": 11,
+        "adressant": "minister van IenW",
+    },
+    {
+        "id": "ar-handmatig",
+        "bron": "ar", "soort": "conclusie", "thema": "digitaal",
+        "blokje": "handelingen/bewaren",
+        "kop": "Eén simpele vraag kost honderden vergunningen",
+        "wat": "Wie wil weten welke bedrijven waar en hoeveel nikkel mogen lozen, moet dat met "
+               "de hand uit de vergunningen halen.",
+        "citaat": "moet RWS dat handmatig opzoeken in honderden vergunningen",
+        "pagina": 11,
+        "adressant": "minister van IenW",
+    },
+    {
+        "id": "ar-herziening",
+        "bron": "ar", "soort": "conclusie", "thema": "zicht",
+        "blokje": "aansluitingen/vergunning",
+        "kop": "Van bijna de helft is niet bekend wanneer zij is herzien",
+        "wat": "RWS wil elke lozingsvergunning eens in de vier tot acht jaar bezien. Van 48% is "
+               "aantoonbaar dat dat gebeurt; van 44% is de laatste herzieningsdatum onbekend en "
+               "bij 8% is het langer dan acht jaar geleden.",
+        "citaat": "Van 48% van de vergunningen kunnen we vaststellen dat ze aan de eigen norm "
+                  "van 4 tot 8 jaar voldoen",
+        "pagina": 12,
+        "adressant": "minister van IenW",
+    },
+    {
+        "id": "ar-inbreuk",
+        "bron": "ar", "soort": "conclusie", "thema": "houvast", "blokje": "processen/besluiten",
+        "kop": "Europa is een inbreukprocedure begonnen",
+        "wat": "In 2024 startte de Europese Commissie een procedure omdat Nederland "
+               "vergunningen periodiek moet evalueren, met hoogstens twaalf jaar ertussen.",
+        "citaat": "startte de Europese Commissie (EC) een inbreukprocedure tegen Nederland",
+        "pagina": 12,
+        "adressant": "minister van IenW",
+    },
+    {
+        "id": "ar-emissies",
+        "bron": "ar", "soort": "conclusie", "thema": "zicht", "blokje": "processen/melden",
+        "kop": "Eén op de zes grote bedrijven meldde recent iets",
+        "wat": "Van de onderzochte IPPC-bedrijven heeft 17% recente emissies geregistreerd. De "
+               "gerapporteerde lozingen zijn een te klein deel om een beeld te vormen.",
+        "citaat": "heeft 17% recente emissies geregistreerd",
+        "pagina": 4,
+        "adressant": "minister van IenW",
+    },
+    {
+        "id": "ar-toezichtdata",
+        "bron": "ar", "soort": "conclusie", "thema": "achteraf", "blokje": "processen/toezicht",
+        "kop": "Niet vast te stellen welke bedrijven bezocht zijn",
+        "wat": "Er is geen volledige en eenduidige informatie over welke bedrijven zijn bezocht "
+               "en hoe vaak — bij juist de meest vervuilende bedrijven van Nederland.",
+        "citaat": "Het ontbreekt aan volledige en eenduidige informatie over welke bedrijven in "
+                  "de afgelopen jaren door RWS zijn bezocht",
+        "pagina": 14,
+        "adressant": "minister van IenW",
+    },
+    {
+        "id": "ar-helft",
+        "bron": "ar", "soort": "conclusie", "thema": "zicht", "blokje": "handelingen/delen",
+        "kop": "De helft staat niet in de toezichtgegevens",
+        "wat": "Ongeveer de helft van de bedrijven op de vergunningenlijst was terug te vinden "
+               "in de gegevens over toezicht. Mogelijk zijn ze wél bezocht, maar dan buiten het "
+               "systeem om.",
+        "citaat": "We konden ongeveer de helft van de bedrijven van de vergunningenlijst "
+                  "terugvinden in de toezichtdata",
+        "pagina": 14,
+        "adressant": "minister van IenW",
+    },
+    {
+        "id": "ar-excel",
+        "bron": "ar", "soort": "conclusie", "thema": "digitaal", "blokje": "bodem/koppelvlakken",
+        "kop": "Inspecteurs werken in hun eigen spreadsheets",
+        "wat": "Het zaaksysteem geeft geen betrouwbaar totaalbeeld omdat inspecteurs elk in "
+               "losse bestanden werken.",
+        "citaat": "inspecteurs elk in aparte Excelbestanden werken waardoor Powerbrowser geen "
+                  "betrouwbaar totaalbeeld geeft",
+        "pagina": 14,
+        "adressant": "minister van IenW",
+    },
+    {
+        "id": "ar-strategie",
+        "bron": "ar", "soort": "conclusie", "thema": "leren",
+        "blokje": "processen/verantwoorden",
+        "kop": "De eigen handhavingsstrategie staat op papier",
+        "wat": "Transparant, voorspelbaar, informatiegestuurd en effectief — zo moet het "
+               "toezicht volgens het eigen Besluit Handhavingsbeleidsplan zijn.",
+        "citaat": "Wij zien deze kenmerken niet terug in de praktijk.",
+        "pagina": 15,
+        "adressant": "minister van IenW",
+    },
+    {
+        "id": "ar-geenvooruitgang",
+        "bron": "ar", "soort": "conclusie", "thema": "achteraf", "blokje": "gebied/meetpunt",
+        "kop": "Op de meeste plekken is geen vooruitgang geboekt",
+        "wat": "Eigen regressieanalyse over 61 meetpunten en 15 industriestoffen, 2012–2024: "
+               "één stof vooruit, drie achteruit, negen stilstand, twee te weinig gemeten.",
+        "citaat": "voor de meeste van die 15 typisch industriële stoffen op de meeste locaties "
+                  "geen vooruitgang is geboekt",
+        "pagina": 4,
+        "adressant": "minister van IenW",
+    },
+    {
+        "id": "ar-rodedraad",
+        "bron": "ar", "soort": "conclusie", "thema": "leren",
+        "blokje": "handelingen/terugmelden",
+        "kop": "Gebrekkige uitwisseling is de rode draad",
+        "wat": "Niet één dossier maar een patroon: over 54 onderzoeken naar toezicht en "
+               "handhaving keert hetzelfde gebrek terug.",
+        "citaat": "gebrekkige uitwisseling van informatie een rode draad is in 54 "
+                  "Rekenkameronderzoeken",
+        "pagina": 15,
+        "adressant": "minister van IenW",
+    },
     # -- Kabinetsreactie -----------------------------------------------------------------------
     {
         "id": "kab-inherent",
@@ -556,7 +698,7 @@ BEVINDINGEN = [
 ]
 
 #: De verbanden tussen bevindingen: waar twee bronnen over hetzelfde gaan. **Dit is de reden dat
-#: de vier rapporten in één dossier staan** -- zonder deze knopen is het vier samenvattingen.
+#: de rapporten in één dossier staan** -- zonder deze knopen zijn het losse samenvattingen.
 #: `relatie` zegt wát de ene uitspraak met de andere doet.
 RELATIES = ("bevestigt", "verdiept", "verklaart", "beantwoordt", "nuanceert", "blijft_open")
 
@@ -626,6 +768,61 @@ VERBANDEN = [
         "wat": "De seinen staan op oranje, maar er is geen meetreeks om te zien of ze rood "
                "worden. De waarschuwing en het ontbreken van de meting horen bij elkaar.",
     },
+    {
+        "van": "ar-geenstelsel", "naar": "ilt-zicht", "relatie": "bevestigt",
+        "wat": "De inspectie vindt het bij de omgevingsdiensten, de Rekenkamer bij "
+               "Rijkswaterstaat zelf. Twee bevoegde gezagen, twee onderzoeken, hetzelfde gat — "
+               "dan is het geen uitvoeringsprobleem van de een maar een eigenschap van het "
+               "stelsel.",
+    },
+    {
+        "van": "ar-handmatig", "naar": "ilt-archief", "relatie": "bevestigt",
+        "wat": "Onleesbare pdf's bij de omgevingsdiensten, honderden vergunningen met de hand "
+               "doorzoeken bij het Rijk. De vergunning is op beide plekken wel vastgelegd en "
+               "niet opvraagbaar.",
+    },
+    {
+        "van": "ar-geenoptelsom", "naar": "ec-confetti", "relatie": "verdiept",
+        "wat": "De Evaluatiecommissie ziet versnippering aan de voorkant, bij de aanvraag. De "
+               "Rekenkamer laat zien wat die aan de achterkant kost: de vergunde ruimte van "
+               "meerdere bedrijven is niet op te tellen, terwijl juist die optelsom de norm "
+               "overschrijdt.",
+    },
+    {
+        "van": "ar-herziening", "naar": "ilt-seveso", "relatie": "bevestigt",
+        "wat": "Achterstand bij het bijwerken van vergunningen is niet voorbehouden aan de "
+               "omgevingsdiensten; bij de rijkswateren loopt er zelfs een inbreukprocedure van "
+               "de Europese Commissie over.",
+    },
+    {
+        "van": "ar-geenvooruitgang", "naar": "ilt-meten", "relatie": "verdiept",
+        "wat": "De inspectie constateert dat er geen meetreeks is om de schade aan af te lezen. "
+               "De Rekenkamer heeft die analyse wél gedaan — en vindt over twaalf jaar op de "
+               "meeste plekken geen vooruitgang.",
+    },
+    {
+        "van": "ar-excel", "naar": "ec-workaround", "relatie": "bevestigt",
+        "wat": "Bevoegde gezagen die om het DSO heen werken met eigen formulieren, en "
+               "inspecteurs die om hun zaaksysteem heen werken met eigen spreadsheets. "
+               "Hetzelfde gedrag, twee lagen van het stelsel.",
+    },
+    {
+        "van": "ar-rodedraad", "naar": "rli-ab3", "relatie": "bevestigt",
+        "wat": "Het Rli vraagt de signaalfunctie van de uitvoering beter te benutten. De "
+               "Rekenkamer telt op dat gebrekkige uitwisseling in 54 van haar onderzoeken naar "
+               "toezicht terugkeert — de aanbeveling is dus niet nieuw en ook niet klein.",
+    },
+    {
+        "van": "ar-strategie", "naar": "rli-oranje", "relatie": "verdiept",
+        "wat": "Het Rli waarschuwt dat de seinen op oranje staan. Hier blijkt dat de "
+               "handhavingsstrategie waaraan je dat zou toetsen in de praktijk niet terug te "
+               "zien is — dan is er ook geen meetlat voor de waarschuwing.",
+    },
+    {
+        "van": "ar-toezichtdata", "naar": "ar-helft", "relatie": "verklaart",
+        "wat": "Waarom is niet vast te stellen wie bezocht is? Omdat de helft van de "
+               "vergunninghouders niet in de toezichtgegevens terug te vinden is.",
+    },
 ]
 
 #: Wat dit lab zelf op echte data heeft gezien bij een thema, met de pagina waar het staat.
@@ -650,6 +847,16 @@ LABLIJN = [
                "onbereikbaar tot de identiteit werd uitgebreid.",
         "waar": "/toezicht",
         "hoe": "Gevonden door de draaiende dienst te bevragen, niet door de code te lezen.",
+    },
+    {
+        "thema": "samenhang",
+        "wat": "De optelsom die volgens de Rekenkamer niet te maken is, maakt dit lab wél — op "
+               "één publiek register, voor één stroomgebied. Over negen meetpunten verklaart "
+               "het vergunde deel 0 tot 28% van wat er gemeten wordt. Dat weerlegt niets: het "
+               "laat zien hoe ver je komt met wat openbaar is, en waar het ophoudt.",
+        "waar": "/maaskaart",
+        "hoe": "Vergunde vrachten uit de Atlas voor een Schone Maas, opgeteld per waterlichaam "
+               "met de stroomvolgorde als labkeuze — geen brongegeven.",
     },
     {
         "thema": "samenhang",
@@ -682,7 +889,7 @@ LABLIJN = [
                "geldige YAML -- PyYAML weigert het hele bestand. Een koppelvlak dat niet parseert "
                "is geen koppelvlak.",
         "waar": "/modellen",
-        "hoe": "Alle vier de bestanden live opgehaald en nagerekend.",
+        "hoe": "Alle vier de IMEV-bestanden live opgehaald en nagerekend.",
     },
     {
         "thema": "digitaal",
@@ -716,7 +923,7 @@ HERKOMST = [
     {
         "van": "bron",
         "wat": "De bevindingen, kernoorzaken, conclusies en aanbevelingen",
-        "bron": "Letterlijk uit de vier documenten, elk met een citaat en een pagina die een test "
+        "bron": "Letterlijk uit de documenten, elk met een citaat en een pagina die een test "
                 "tegen de tekstextractie natrekt.",
     },
     {
@@ -728,7 +935,7 @@ HERKOMST = [
     {
         "van": "lab",
         "wat": "De indeling in zeven thema's",
-        "bron": "Een keuze van dit lab. De vier rapporten gebruiken elk een eigen indeling; deze "
+        "bron": "Een keuze van dit lab. De rapporten gebruiken elk een eigen indeling; deze "
                 "zeven zijn gekozen omdat de bronnen elkaar daar raken. Geen enkel document kent "
                 "deze thema's.",
     },
@@ -743,7 +950,7 @@ HERKOMST = [
         "van": "lab",
         "wat": "De aanknoping van een bevinding aan een blokje van de maquette",
         "bron": "Volledig van dit lab. De maquette is een eigen verbeelding van het eindbeeld uit "
-                "de BALO-businessarchitectuur; geen van de vier rapporten kent haar.",
+                "de BALO-businessarchitectuur; geen van de rapporten kent haar.",
     },
     {
         "van": "lab",

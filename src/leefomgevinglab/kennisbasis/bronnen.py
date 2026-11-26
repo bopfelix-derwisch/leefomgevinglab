@@ -1,9 +1,9 @@
-"""De brondocumenten van de kennisbasis: vier openbare rapporten over VTH en de Omgevingswet.
+"""De brondocumenten van de kennisbasis: openbare rapporten over VTH en de Omgevingswet.
 
 **Wat hier wél en niet staat.** Dit bestand draagt alleen de *kaart* van een document: titel,
 uitgever, datum, kenmerk, de publieke vindplaats, en waar de binnengehaalde kopie op NVMe staat.
 De inhoud staat niet in de repo en komt daar ook niet in -- zie `CLAUDE.md`: brondata leeft op
-`/mnt/nvme/geluidsmeter/data/`. Een repo die vier rapporten van samen 14 MB meedraagt is geen
+`/mnt/nvme/geluidsmeter/data/`. Een repo die deze rapporten van samen 20 MB meedraagt is geen
 kennisbasis, dat is een archiefkast.
 
 **Waarom een paginaveld afgeleid wordt en niet getypt.** `paginas()` leest het aantal pagina's uit
@@ -12,9 +12,9 @@ constante staan, dan kan het uit de pas lopen met het bestand waarnaar het verwi
 dat getal rust de deeplink naar de bron (`#page=N`). Hetzelfde geldt voor `beschikbaar`: of een
 document binnengehaald is, is een vraag aan de schijf, geen bewering in code.
 
-**De openbaarheid is geen aanname.** Alle vier de documenten zijn door een overheidsorgaan
-gepubliceerd op een eigen, publiek bereikbare vindplaats; die URL's zijn nagelopen (alle vier
-HTTP 200, 2026-11-20). Dat is de grond waarop dit lab ze mag binnenhalen en indexeren. Een
+**De openbaarheid is geen aanname.** Elk document is door een overheidsorgaan
+gepubliceerd op een eigen, publiek bereikbare vindplaats; die URL's zijn nagelopen
+(alle HTTP 200; de eerste vier op 2026-11-20, de Rekenkamer op 2026-11-26). Dat is de grond waarop dit lab ze mag binnenhalen en indexeren. Een
 document zonder zo'n vindplaats hoort hier niet.
 """
 from pathlib import Path
@@ -22,9 +22,9 @@ from pathlib import Path
 #: Waar de binnengehaalde documenten en hun tekstextractie staan. Buiten de repo, met opzet.
 BASIS = Path("/mnt/nvme/geluidsmeter/data/external/kennisbasis")
 
-#: De vier bronnen van het dossier *bevindingen VTH*, in de volgorde waarin ze elkaar beantwoorden:
-#: twee toezichtrapporten van oktober 2026, het reflectierapport dat zij bevestigen, en de
-#: kabinetsreactie daarop.
+#: De bronnen van het dossier *bevindingen VTH*, in de volgorde waarin ze elkaar beantwoorden:
+#: twee toezichtrapporten van oktober 2026, het reflectierapport dat zij bevestigen, het
+#: focusonderzoek over de rijkswateren, en de kabinetsreactie.
 BRONNEN = [
     {
         "id": "rli",
@@ -78,6 +78,25 @@ BRONNEN = [
                   "bron die de andere twee als bevestiging aanhalen.",
     },
     {
+        "id": "ar",
+        "korte_naam": "Rekenkamer",
+        "titel": "Focus op industri\u00eble lozingen",
+        "ondertitel": "Wat bedrijven op de rijkswateren mogen lozen, en wat daarvan bekend is",
+        "uitgever": "Algemene Rekenkamer",
+        "soort": "focusonderzoek",
+        "datum": "2026-03-04",
+        "kenmerk": "aangeboden aan de Tweede Kamer; tekst vastgesteld 24 februari 2026",
+        "url": "https://www.rekenkamer.nl/publicaties/rapporten/2026/03/04/"
+               "focus-op-industriele-lozingen",
+        "bestand": "bronnen/focus_industriele_lozingen.pdf",
+        "tekst": "industriele_lozingen.txt",
+        "kolommen": 2,
+        "gericht_aan": "minister van Infrastructuur en Waterstaat",
+        "waarom": "Het enige van de vijf dat naar de rijkswateren kijkt \u2014 en daarmee naar "
+                  "het register waarop dit lab zelf rekent. Een focusonderzoek draagt per "
+                  "definitie geen aanbevelingen; alles hier is constatering.",
+    },
+    {
         "id": "kabinet",
         "korte_naam": "Kabinetsreactie",
         "titel": "Kabinetsreactie op het tweede reflectierapport",
@@ -96,6 +115,46 @@ BRONNEN = [
 ]
 
 OP_ID = {b["id"]: b for b in BRONNEN}
+
+
+#: Hoe de tekst uit een pdf komt. `pdftotext -layout` is de standaard en houdt de kolombreedte
+#: aan; dat is precies goed voor een rapport in één kolom met tekstkaders ernaast.
+#:
+#: **Voor een rapport in twee kolommen is het juist fout**, en dat kostte hier een halve middag:
+#: `-layout` leest regel voor regel over de volle paginabreedte, dus hij vlecht de linker- en
+#: de rechterkolom door elkaar. Elke zin die langer is dan één regel wordt daarmee onvindbaar —
+#: 9 van de 12 citaten uit *Focus op industriële lozingen* waren zo niet terug te vinden, terwijl
+#: ze er gewoon stonden. Zonder `-layout` is het niet beter: dan staat de leesvolgorde nog
+#: steeds niet vast. Een bron met `kolommen: 2` wordt daarom met pdfplumber per kolom
+#: uitgelezen, links eerst.
+#:
+#: Dit is geen schoonheidsfout maar een gat in de bewaking: een citaat dat niet te vinden is,
+#: ziet er hetzelfde uit als een citaat dat niet klopt.
+STANDAARD_KOLOMMEN = 1
+
+
+def extraheer(bron: dict) -> str:
+    """De tekst van een bron, met de paginascheiding als `\f` — net als `pdftotext` die zet.
+
+    Voert zelf geen bestandsschrijfwerk uit; `scripts/23_bouw_kennisbasis.py` bewaart de
+    uitkomst. Zo is de extractie te testen zonder de schijf aan te raken."""
+    import subprocess
+
+    pdf = pad(bron, "bestand")
+    if bron.get("kolommen", STANDAARD_KOLOMMEN) < 2:
+        return subprocess.run(["pdftotext", "-layout", str(pdf), "-"],
+                              check=True, capture_output=True, text=True).stdout
+
+    import pdfplumber
+
+    paginas = []
+    with pdfplumber.open(str(pdf)) as doc:
+        for blad in doc.pages:
+            midden = blad.width / 2
+            links = blad.crop((0, 0, midden, blad.height)).extract_text() or ""
+            rechts = blad.crop((midden, 0, blad.width, blad.height)).extract_text() or ""
+            paginas.append(links + "\n" + rechts)
+    return "\f".join(paginas)
 
 
 def pad(bron: dict, veld: str = "bestand") -> Path:
@@ -132,5 +191,5 @@ def beschikbaar(bron: dict) -> dict:
 
 
 def overzicht() -> list[dict]:
-    """De vier bronnen met hun beschikbaarheid erbij -- wat de pagina nodig heeft."""
+    """De bronnen met hun beschikbaarheid erbij -- wat de pagina nodig heeft."""
     return [{**b, "op_schijf": beschikbaar(b)} for b in BRONNEN]

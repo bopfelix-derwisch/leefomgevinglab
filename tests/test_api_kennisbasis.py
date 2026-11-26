@@ -241,3 +241,32 @@ def test_de_pagina_laadt_geen_3d_bibliotheek():
     r = _client().get("/kennisbasis")
     assert "<script src=" not in r.text
     assert "preserve-3d" in r.text and "perspective" in r.text
+
+
+def test_de_pagina_typt_het_aantal_bronnen_niet_uit(monkeypatch=None):
+    """**De fout die de vijfde bron blootlegde.** De pagina schreef "De vier bronnen" en "Zoek
+    in de vier documenten" als vaste tekst. Zodra er een bron bijkwam stond er een getal dat
+    niet klopte, op een pagina waarvan het hele punt is dat haar beweringen controleerbaar zijn.
+
+    Het aantal wordt nu afgeleid uit `D.bronnen`, en geen enkel telwoord mag nog naast het
+    woord 'bronnen' of 'rapporten' in de HTML staan."""
+    import re
+    h = _client().get("/kennisbasis").text
+    # Commentaar eerst weg: dat legt juist uit waaróm het aantal niet getypt mag worden, en
+    # noemt daarbij het slechte voorbeeld. Scannen inclusief commentaar zou de uitleg verbieden.
+    zichtbaar = re.sub(r"/\*.*?\*/", " ", h, flags=re.S)
+    zichtbaar = re.sub(r"^\s*//.*$", " ", zichtbaar, flags=re.M)
+    telwoorden = r"(twee|drie|vier|vijf|zes|zeven|acht|negen|tien)"
+    fout = re.findall(rf"{telwoorden}\s+(?:bronnen|rapporten|documenten)", zichtbaar, re.I)
+    assert not fout, f"uitgetypte aantallen in de HTML: {set(fout)}"
+    assert "telwoord(" in h, "het aantal hoort uit de API te worden afgeleid"
+
+
+def test_de_api_draagt_elke_bron_die_op_schijf_staat():
+    """Een bron die wel is binnengehaald maar niet in de catalogus staat, is onzichtbaar — en
+    een bron in de catalogus zonder bestand is een belofte. De gezondheidsregel telt beide."""
+    d = _client().get("/api/kennisbasis").json()
+    g = d["gezondheid"]
+    assert g["documenten"] == len(d["bronnen"])
+    assert g["documenten_op_schijf"] == g["documenten"], (
+        "er staat een bron in de catalogus waarvan het document ontbreekt")

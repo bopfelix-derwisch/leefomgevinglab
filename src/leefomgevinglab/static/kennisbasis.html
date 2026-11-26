@@ -51,7 +51,7 @@
     .gezond div.goed { border-color:#1f6b4a; color:#7ee0b4; }
     .gezond div.let-op { border-color:var(--weg); color:var(--weg); }
 
-    /* ---- De vier bronnen als ruggen ------------------------------------------------------- */
+    /* ---- De bronnen als ruggen ------------------------------------------------------------ */
     .bronnen { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; }
     .bron { background:var(--panel); border:1px solid var(--border); border-radius:10px;
       padding:14px 15px; display:flex; flex-direction:column; gap:7px;
@@ -307,11 +307,11 @@
     </div>
 
     <section class="sectie">
-      <h3>De vier bronnen</h3>
+      <h3 id="bronnenkop">De bronnen</h3>
       <p class="inleiding">
-        Twee toezichtrapporten van oktober 2026, het reflectierapport dat zij bevestigen, en de
-        kabinetsreactie daarop. Alle vier openbaar gepubliceerd; de kopieën in deze kennisbasis
-        staan op de dataschijf, niet in de broncode. Klik een bron om het origineel te openen.
+        <span id="broninleiding"></span> Alle openbaar gepubliceerd; de kopieën in deze
+        kennisbasis staan op de dataschijf, niet in de broncode. Klik een bron om het origineel
+        te openen.
       </p>
       <div class="bronnen" id="bronnen"></div>
     </section>
@@ -324,7 +324,7 @@
         waar het op past, en de bodem. Daar is een blokje een <i>plek</i> in het eindbeeld. Hier
         krijgt het een <b>reden</b>: dit is wat er volgens de rapporten vandaag op die plek
         misgaat. Het getal op een blokje is het aantal bevindingen; een gestippeld blokje is een
-        plek waar deze vier rapporten niets over zeggen. Draaien gaat met slepen of met de
+        plek waar geen van de rapporten iets over zegt. Draaien gaat met slepen of met de
         pijltjestoetsen.
       </p>
       <div class="plaatwerk">
@@ -348,7 +348,7 @@
     <section class="sectie">
       <h3>Zeven thema's waar de bronnen elkaar raken</h3>
       <p class="inleiding">
-        Deze indeling is van dit lab — geen van de vier rapporten gebruikt haar. Zij is gekozen
+        Deze indeling is van dit lab — geen van de rapporten gebruikt haar. Zij is gekozen
         omdat de bronnen zich hier overlappen. Elk thema hangt aan een blokje in de plaat
         hierboven.
       </p>
@@ -358,7 +358,7 @@
     <section class="sectie">
       <h3>Waar de rapporten elkaar raken</h3>
       <p class="inleiding">
-        Dit is de reden dat de vier rapporten in één dossier staan: zonder deze knopen zijn het
+        Dit is de reden dat de rapporten in één dossier staan: zonder deze knopen zijn het
         vier samenvattingen. De verbanden zijn een lezing van dit lab; de bevindingen aan
         weerszijden komen uit hun document.
       </p>
@@ -366,9 +366,9 @@
     </section>
 
     <section class="sectie">
-      <h3>Zoek in de vier documenten</h3>
+      <h3>Zoek in de documenten</h3>
       <p class="inleiding">
-        De vier rapporten staan als zoekbare passages in de kennisbasis — per pagina geknipt,
+        De rapporten staan als zoekbare passages in de kennisbasis — per pagina geknipt,
         zodat elke treffer een werkende verwijzing naar de bron heeft. De passages zijn het
         resultaat; de samenvatting erboven is een taalmodel dat alleen die passages mag gebruiken
         en uit te zetten is.
@@ -645,7 +645,7 @@
           · <a href="${esc(blok.waar)}" style="color:var(--accent2)">${esc(blok.waar)}</a></div>
         ${blok.bevindingen.length
           ? blok.bevindingen.map(bevindingHtml).join("")
-          : `<p class="leeg">Geen van deze vier rapporten zegt iets over deze plek. Dat is zelf
+          : `<p class="leeg">Geen van deze rapporten zegt iets over deze plek. Dat is zelf
              een bevinding over de kennisbasis: hier is nog geen bron voor. In dit lab draait
              deze plek wel op echte data —
              <a href="${esc(blok.waar)}" style="color:var(--accent)">${esc(blok.waar)}</a>.</p>`}
@@ -670,7 +670,31 @@
 
     // ---- De rest van de pagina --------------------------------------------------------------
 
+    //: Nederlandse telwoorden tot twaalf. Een pagina die "vier rapporten" schrijft terwijl er
+    //: vijf staan, is precies het soort stille onwaarheid dat dit dossier elders bewaakt — dus
+    //: wordt het woord afgeleid in plaats van getypt.
+    const TELWOORD = ["geen", "één", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht",
+                      "negen", "tien", "elf", "twaalf"];
+    const telwoord = n => TELWOORD[n] || String(n);
+
     function toonBronnen() {
+      // De inleiding telt de bronnen op soort, zodat zij meegroeit met de kennisbasis.
+      const perSoort = {};
+      for (const b of D.bronnen) perSoort[b.soort] = (perSoort[b.soort] || 0) + 1;
+      // Bij één exemplaar vervalt het telwoord: "één advies, één onderzoek, één …" leest als
+      // een inventarislijst, "een advies, een onderzoek, …" als een zin. Het lidwoord hoort
+      // bij het deel zelf, niet vooraan de zin — anders klopt hij niet meer zodra er van één
+      // soort twee bijkomen.
+      const delen = Object.entries(perSoort).map(([soort, n]) =>
+        n === 1 ? `een ${esc(soort)}` : `${telwoord(n)} ${esc(soort)}en`);
+      el("bronnenkop").textContent = `De ${telwoord(D.bronnen.length)} bronnen`;
+      const zin = delen.length > 1
+        ? delen.slice(0, -1).join(", ") + " en " + delen[delen.length - 1]
+        : delen[0];
+      el("broninleiding").textContent =
+        zin.charAt(0).toUpperCase() + zin.slice(1) +
+        " over de uitvoering van de Omgevingswet.";
+
       el("bronnen").innerHTML = D.bronnen.map(b => {
         const s = b.op_schijf;
         const mb = s.pdf_bytes ? (s.pdf_bytes / 1e6).toFixed(1) + " MB" : "niet binnengehaald";
@@ -854,7 +878,7 @@
       el("ondertitel").textContent = D.dossier.ondertitel;
       el("status").textContent = D.dossier.status;
       el("hint").textContent = `${D.telling.blokjes_onbesproken} van de ${D.telling.blokjes} `
-        + `blokjes staan gestippeld: daarover zeggen deze vier rapporten niets.`;
+        + `blokjes staan gestippeld: daarover zeggen deze rapporten niets.`;
       document.title = `LeefomgevingLab — ${D.dossier.naam}`;
       toonGezond(); toonBronnen(); toonThemas(); toonVerbanden();
       toonGraafvragen(); toonTabellen(); toonVoorbeelden();

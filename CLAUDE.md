@@ -750,24 +750,25 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   van elke omgevingsvariabele en hangt uitsluitend aan `--run-live`; een standaardrun skipt 31
   tests. Alle vijf de `*_live.py`-bestanden slagen nu ook los gedraaid.
 - ✅ **Kennisbasis leefomgeving (`/kennisbasis`, `/api/kennisbasis`, `POST /api/kennisbasis/zoek`):**
-  eerste dossier **bevindingen VTH** — vier openbare rapporten van 2026 als één doorzoekbaar
+  eerste dossier **bevindingen VTH** — **vijf** openbare rapporten van 2026 als één doorzoekbaar
   dossier: het Rli-advies *Toezicht met vertrouwen* (13-10-2026, RLI-2026/2753), het 8e
   VTH-onderzoek van de ILT *De basis moet op orde* (09-10-2026), het tweede reflectierapport van
-  de Evaluatiecommissie Omgevingswet *Werk aan de winkel* (01-2026) en de kabinetsreactie
+  de Evaluatiecommissie Omgevingswet *Werk aan de winkel* (01-2026), het focusonderzoek van de
+  Algemene Rekenkamer *Focus op industriële lozingen* (04-03-2026) en de kabinetsreactie
   (Kamerstuk 33 118 nr. 320, 29-06-2026). Code onder `src/leefomgevinglab/kennisbasis/`
   (`bronnen`, `vindplaats`, `bevindingen`, `graaf`, `index`, `dossier`), bouwscript
   `scripts/23_bouw_kennisbasis.py`. **Documenten, tekstextractie en vectorindex staan op NVMe**
   (`/mnt/nvme/geluidsmeter/data/external/kennisbasis/`), nooit in de repo.
   **De kern is de vindplaats, niet de samenvatting.** Elke bevinding draagt een letterlijk
   citaat plus de pagina, en `vindplaats.controleer_alles()` legt dat tegen de tekstextractie —
-  een test bewaakt alle 42 en `/api/kennisbasis` meldt de uitslag op de pagina zelf. Dat was
+  een test bewaakt alle 54 en `/api/kennisbasis` meldt de uitslag op de pagina zelf. Dat was
   geen formaliteit: **16 van de 42 paginanummers stonden er bij het bouwen naast**, omdat het
   gedrukte paginanummer in een rapport niet gelijk is aan de pdf-pagina — en juist die laatste
   opent `#page=N`. Twee citaten stonden nergens omdat zij over een afbreekstreepje liepen; de
   normalisatie trekt ligaturen (`ﬁ ﬀ ﬂ`), witruimte en aanhalingstekens recht maar **repareert
   bewust geen afbreking** — zo tolerant wordt de controle niet.
-  42 bevindingen, 7 thema's (indeling van dit lab, geen document kent haar), **12 verbanden
-  waarvan 8 over bronnen heen** — die knopen zijn de reden dat het één dossier is en geen vier
+  54 bevindingen, 7 thema's (indeling van dit lab, geen document kent haar), **21 verbanden
+  waarvan 16 over bronnen heen** — die knopen zijn de reden dat het één dossier is en geen vier
   samenvattingen. Scherpste uitkomst: het kabinet schrijft dat bij complexe bedrijven de
   vergunning voor het hele bedrijf van kracht blijft, terwijl de ILT daar meet dat **geen enkele
   Seveso-omgevingsdienst de afgesproken actualiteit haalt (58–86%, gemiddeld 73%, ~150 majeure
@@ -775,13 +776,13 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   enige blokje waar **alle vier** de rapporten iets over zeggen, en twee thema's dragen
   aanbevelingen waar de kabinetsreactie niets tegenover zet.
   **De plaat legt de blokjes van `/maquette` uit**: dezelfde vijf lagen, nu met per blokje de
-  bevindingen die erop van toepassing zijn (20 van de 30 blokjes; de overige 10 staan gestippeld
+  bevindingen die erop van toepassing zijn (22 van de 30 blokjes; de overige 8 staan gestippeld
   — ook dat is informatie). **Let op twee dingen in die aanknoping.** (1) Een blokje wordt
   aangeduid als `laag/id`, want `verantwoorden` bestaat twee keer in de maquette (proces én
   handeling) en een opzoeking op `id` liet er stil één van wegvallen. (2) `onbesproken()` telt
   alleen de tegels, niet `STROMEN`/`KANTEN`/`ROUTES` uit `_alle_elementen()` — die zijn
   richtingen en paden, geen plekken, en meetellen halveerde de ogenschijnlijke dekking.
-  **De RAG-index is per pagina gechunkt** (740 chunks), zodat elke treffer een werkende deeplink
+  **De RAG-index is per pagina gechunkt** (792 chunks), zodat elke treffer een werkende deeplink
   heeft; dat kan niet met chunks die over een paginagrens lopen. **De duurste valkuil hier is de
   chunkgrootte**, en die wordt niet bepaald door de leesbaarheid maar door de
   **fysieke batchgrens van llama.cpp, standaard 512 tokens** — níet door `--ctx-size 8192`. Eén
@@ -793,6 +794,34 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   IPLO-index**. `index.bouw()` biedt een mislukte batch alsnog stuk voor stuk aan, zodat de
   schuldige chunk met bron, pagina en lengte wordt aangewezen in plaats van "service niet
   beschikbaar".
+  **⚠️ De lezer hangt af van de opmaak van het rapport — `bronnen.extraheer`, veld `kolommen`.**
+  `pdftotext -layout` is de standaard en houdt de kolombreedte aan; precies goed voor een
+  rapport in één kolom met tekstkaders ernaast. Voor een rapport in **twee kolommen** is het
+  juist fout: hij leest regel voor regel over de volle paginabreedte en vlecht de linker- en
+  rechterkolom door elkaar, waardoor elke zin van meer dan één regel onvindbaar wordt. Gemeten
+  op het Rekenkamerrapport: **8 van de 12 citaten niet terug te vinden**, terwijl ze er gewoon
+  stonden. Zónder `-layout` is het niet beter — dan staat de leesvolgorde nog steeds niet vast.
+  Een bron met `kolommen: 2` wordt daarom met **pdfplumber per kolom** uitgelezen (links eerst).
+  Dit is geen schoonheidsfout maar een gat in de bewaking: een citaat dat niet te vinden is ziet
+  er hetzelfde uit als een citaat dat niet klopt. Twee tests bewaken het, waarvan één op de
+  echte pdf — op een verzonnen bestand is er geen kolomvlechting om in te trappen.
+  **⚠️ En let op zinnen over een paginagrens:** de 44%-zin van de Rekenkamer loopt door de
+  voettekst heen en is daardoor als geheel onvindbaar. Dat is geen reden de controle toleranter
+  te maken; kies een citaat dat op één pagina staat.
+  **Het aantal bronnen staat nergens meer uitgetypt.** De pagina schreef "De vier bronnen" en
+  "Zoek in de vier documenten" als vaste tekst, en dat klopte niet meer zodra de vijfde erbij
+  kwam — op een pagina waarvan het hele punt is dat haar beweringen controleerbaar zijn. De kop
+  en de inleiding worden nu uit `D.bronnen` opgebouwd (telwoord plus soort), en een test
+  verbiedt elk telwoord naast "bronnen", "rapporten" of "documenten" in de HTML — met het
+  commentaar eruit gefilterd, want dat legt juist uit waarom het niet mag.
+  **De scherpste verbinding die de vijfde bron oplevert:** de Rekenkamer stelt vast dat *"er
+  geen optelsom gemaakt kan worden van de vergunningsruimte van een stof over meerdere
+  bedrijven"* (p. 11) — en dat is precies wat `/maaskaart` wél doet, op één publiek register
+  voor één stroomgebied, met 0–28% toerekening als uitkomst. Dat staat als lablijn bij dat
+  blokje, uitdrukkelijk als "dit weerlegt niets, het laat zien hoe ver je komt met wat openbaar
+  is". Verder bevestigt dit rapport de ILT-bevindingen één bestuurslaag hoger: dezelfde
+  actualisatieachterstand, nu bij Rijkswaterstaat zelf en mét een inbreukprocedure van de
+  Europese Commissie.
   Hergebruikt wat er al stond: VectorStore + bge-m3 (van `/chatbot`), rdflib (van
   `/kennisgraaf`), de blokjes van `/maquette`, en de bron/lab-scheiding van `/balo`. De
   CSS-3D-plaat deelt de lessen van `/maquette`: geen `setPointerCapture` in `pointerdown` (dat

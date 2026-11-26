@@ -17,7 +17,6 @@ Let op: `pdftotext` moet beschikbaar zijn (poppler-utils) en de embedding-server
 draaien voor `--index` (`systemctl status leefomgevinglab-embed`).
 """
 import argparse
-import subprocess
 import sys
 from pathlib import Path
 
@@ -47,9 +46,9 @@ def overzicht() -> int:
 
 
 def extract() -> int:
-    """pdf -> tekst met `pdftotext -layout`. De layout-stand behoudt kolommen; dat is nodig
-    omdat sommige rapporten tekstkaders naast de hoofdtekst zetten en die anders door de
-    alinea's heen gevlochten raken."""
+    """pdf -> tekst. Welke lezer er gebruikt wordt hangt af van de opmaak van het rapport; zie
+    `bronnen.extraheer` voor waarom een rapport in twee kolommen een andere lezer nodig heeft
+    dan een rapport in één kolom met tekstkaders ernaast."""
     fouten = 0
     for bron in bronnen_mod.BRONNEN:
         pdf, txt = bronnen_mod.pad(bron, "bestand"), bronnen_mod.pad(bron, "tekst")
@@ -57,8 +56,10 @@ def extract() -> int:
             print(f"  {bron['id']}: pdf ontbreekt, overgeslagen", file=sys.stderr)
             fouten += 1
             continue
-        subprocess.run(["pdftotext", "-layout", str(pdf), str(txt)], check=True)
-        print(f"  {bron['id']}: {bronnen_mod.paginas(bron)} pagina's -> {txt.name}")
+        txt.write_text(bronnen_mod.extraheer(bron))
+        kol = bron.get("kolommen", bronnen_mod.STANDAARD_KOLOMMEN)
+        print(f"  {bron['id']}: {bronnen_mod.paginas(bron)} pagina's -> {txt.name}"
+              f"{' (per kolom uitgelezen)' if kol > 1 else ''}")
     return fouten
 
 

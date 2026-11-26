@@ -26,7 +26,7 @@ import re
 
 from leefomgevinglab.kennisbasis import bronnen as bronnen_mod
 
-#: De ligaturen die `pdftotext` uit deze vier pdf's levert, terug naar losse letters.
+#: De ligaturen die de pdf-lezers uit deze rapporten leveren, terug naar losse letters.
 LIGATUREN = {"ﬁ": "fi", "ﬀ": "ff", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "ﬅ": "ft", "ﬆ": "st"}
 
 #: Tekens die in de extractie als quote kunnen opduiken, allemaal naar de rechte variant.

@@ -328,12 +328,21 @@ def test_een_onbekende_graafvraag_valt_luid_om(graaf):
         kg.stel(graaf, "deze-vraag-bestaat-niet")
 
 
-def test_de_graaf_wijst_het_blokje_aan_dat_de_meeste_rapporten_raakt(graaf):
-    """De uitkomst die dit dossier oplevert: er is één plek in het eindbeeld waar alle vier de
-    rapporten iets over zeggen. Zou dat er geen zijn, dan raken de bronnen elkaar nergens en is
-    de plaat een toevallige verzameling."""
+def test_de_graaf_wijst_het_blokje_aan_waar_de_bronnen_samenkomen(graaf):
+    """De uitkomst die dit dossier oplevert: er is een plek in het eindbeeld waar de meeste
+    rapporten iets over zeggen. Zou die er niet zijn, dan raken de bronnen elkaar nergens en is
+    de plaat een toevallige verzameling.
+
+    **Deze test eiste eerst dat één blokje álle bronnen raakt.** Met vier klopte dat; bij de
+    vijfde bron niet meer, en dat is geen verslechtering — een focusonderzoek over de
+    rijkswateren hoeft niet over elk blokje iets te zeggen. De eis is nu een meerderheid, want
+    dát is wat "de bronnen komen hier samen" betekent. Een strengere eis zou mij dwingen een
+    bevinding te verzinnen die het rapport niet doet."""
     rijen = kg.stel(graaf, "blokjes_meeste_bronnen")
-    assert int(rijen[0]["bronnen"]) == len(br.BRONNEN), rijen[0]
+    top = int(rijen[0]["bronnen"])
+    assert top > len(br.BRONNEN) / 2, (
+        f"het best gedekte blokje raakt maar {top} van de {len(br.BRONNEN)} bronnen; "
+        "dan komen ze nergens samen")
 
 
 # -- De index ---------------------------------------------------------------------------------
@@ -426,3 +435,39 @@ def test_elke_hergebruikte_bouwsteen_wijst_naar_een_bestaande_route():
     for b in ds.BOUWSTENEN:
         assert b["waar"] in routes, b
         assert b["bestond"] and b["hier"]
+
+
+# -- De extractie: welke lezer een pdf nodig heeft ---------------------------------------------
+
+def test_een_bron_in_twee_kolommen_wordt_per_kolom_uitgelezen():
+    """**De val die acht van de twaalf citaten onvindbaar maakte.** `pdftotext -layout` leest
+    regel voor regel over de volle paginabreedte. Bij een rapport in twee kolommen vlecht hij
+    de linker- en rechterkolom door elkaar, dus elke zin van meer dan één regel breekt — terwijl
+    hij gewoon in het document staat.
+
+    Gemeten: met `-layout` was 8 van de 12 Rekenkamer-citaten niet terug te vinden; per kolom
+    uitgelezen alle 12 wel. Een bron die `kolommen: 2` draagt, moet dus niet stilletjes op de
+    standaardlezer terugvallen."""
+    tweekolommen = [b for b in br.BRONNEN if b.get("kolommen", br.STANDAARD_KOLOMMEN) > 1]
+    assert tweekolommen, (
+        "geen enkele bron staat als tweekolommig gemarkeerd -- als dat klopt mag deze test weg, "
+        "maar controleer eerst of er geen markering is weggevallen")
+    for bron in tweekolommen:
+        assert bron["kolommen"] == 2
+
+
+@pytest.mark.skipif(not _tekst_aanwezig(), reason="brondocumenten ontbreken")
+def test_de_kolomlezer_vindt_wat_de_standaardlezer_mist():
+    """Niet de instelling maar het effect: de citaten van een tweekolommig rapport moeten met
+    de gekozen lezer vindbaar zijn. Dit draait op de echte pdf, want precies daar zit het
+    verschil — op een verzonnen bestand is er geen kolomvlechting om in te trappen."""
+    tweekolommen = [b for b in br.BRONNEN if b.get("kolommen", br.STANDAARD_KOLOMMEN) > 1]
+    for bron in tweekolommen:
+        if not br.pad(bron, "bestand").exists():
+            pytest.skip(f"{bron['id']}: pdf niet binnengehaald")
+        tekst = br.extraheer(bron)
+        assert "\f" in tekst, "de extractie hoort pagina's te scheiden"
+        eigen = [b for b in bv.BEVINDINGEN if b["bron"] == bron["id"]]
+        gemist = [b["id"] for b in eigen
+                  if vp.normaliseer(b["citaat"]).lower() not in vp.normaliseer(tekst).lower()]
+        assert not gemist, f"{bron['id']}: citaten niet terug te vinden: {gemist}"

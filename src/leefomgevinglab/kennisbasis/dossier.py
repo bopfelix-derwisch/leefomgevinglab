@@ -22,7 +22,7 @@ from leefomgevinglab.kennisbasis import vindplaats as vindplaats_mod
 DOSSIER = {
     "id": "bevindingen-vth",
     "naam": "Bevindingen VTH",
-    "ondertitel": "Wat vier rapporten in 2026 vaststelden over vergunningverlening, toezicht en "
+    "ondertitel": "Wat vijf rapporten in 2026 vaststelden over vergunningverlening, toezicht en "
                   "handhaving onder de Omgevingswet",
     "vraag": "Waarom weet niemand precies welke vergunningen gelden, en wat betekent dat?",
     "status": "eerste MVP",
@@ -32,10 +32,10 @@ DOSSIER = {
 #: zijn eigen grens niet noemt, wordt gebruikt buiten die grens.
 GESCHIKT = [
     {"ja": True, "wat": "Nalezen wat een rapport letterlijk zegt, met de pagina erbij"},
-    {"ja": True, "wat": "Zien waar vier rapporten hetzelfde zeggen, en waar ze elkaar aanvullen"},
-    {"ja": True, "wat": "Een passage zoeken in 740 chunks over vier documenten"},
-    {"ja": False, "wat": "Een volledig beeld van het VTH-stelsel -- dit zijn vier rapporten, "
-                         "geen literatuuroverzicht"},
+    {"ja": True, "wat": "Zien waar de rapporten hetzelfde zeggen, en waar ze elkaar aanvullen"},
+    {"ja": True, "wat": "Een passage zoeken in alle documenten tegelijk"},
+    {"ja": False, "wat": "Een volledig beeld van het VTH-stelsel -- dit is een handvol "
+                         "rapporten, geen literatuuroverzicht"},
     {"ja": False, "wat": "Een juridisch oordeel; geen van de rapporten is regelgeving"},
     {"ja": False, "wat": "Actuele stand van zaken -- de jongste bron is van oktober 2026"},
 ]
@@ -48,7 +48,7 @@ BOUWSTENEN = [
         "component": "VectorStore + bge-m3 embeddings",
         "waar": "/chatbot",
         "bestond": "voor de IPLO-index van de vergunningen-chatbot",
-        "hier": "dezelfde store en dezelfde embedding-server, nu over vier pdf's in plaats van "
+        "hier": "dezelfde store en dezelfde embedding-server, nu over pdf's in plaats van "
                 "webpagina's -- en per pagina gechunkt, zodat elk fragment een deeplink heeft",
     },
     {
