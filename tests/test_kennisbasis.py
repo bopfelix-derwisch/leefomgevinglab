@@ -471,3 +471,105 @@ def test_de_kolomlezer_vindt_wat_de_standaardlezer_mist():
         gemist = [b["id"] for b in eigen
                   if vp.normaliseer(b["citaat"]).lower() not in vp.normaliseer(tekst).lower()]
         assert not gemist, f"{bron['id']}: citaten niet terug te vinden: {gemist}"
+
+
+# -- Het perspectief: wie leest dit, en wat betekent het voor hém -----------------------------
+#
+# Het dossier modelleerde de afzender (`adressant`: wie moet handelen) en niet de lezer. Deze
+# tests bewaken de kant die dat gat vult, en vooral de eigenschap waarop alles rust: een gevolg
+# is iets anders dan de bevinding herschreven.
+
+def test_elk_gevolg_wijst_naar_een_bestaande_bevinding_en_rol():
+    from leefomgevinglab.kennisbasis import perspectief as pe
+
+    ids = {b["id"] for b in bv.BEVINDINGEN}
+    rollen = {r["id"] for r in pe.ROLLEN}
+    for bevinding, rol, wat in pe.GEVOLGEN:
+        assert bevinding in ids, f"gevolg wijst naar onbekende bevinding: {bevinding}"
+        assert rol in rollen, f"gevolg wijst naar onbekende rol: {rol}"
+        assert wat and len(wat) > 30, (bevinding, rol, "een gevolg van één zin is het minimum")
+
+
+def test_een_gevolg_is_niet_de_bevinding_herschreven():
+    """**Hier staat of valt het model mee.** Een gevolg dat de bevinding parafraseert voegt
+    niets toe en maakt van de rolkeuze een filter zonder inhoud. Het moet de *consequentie*
+    zijn: wat betekent dit feit voor iemand in deze rol.
+
+    Letterlijk vergelijken is te zwak — dan ontsnapt elke parafrase. Deze test kijkt naar de
+    overlap in betekenisvolle woorden: deelt een gevolg bijna zijn hele woordenschat met de
+    bevinding, dan is het hoogstwaarschijnlijk hetzelfde in andere volgorde."""
+    import re
+
+    from leefomgevinglab.kennisbasis import perspectief as pe
+
+    op_id = {b["id"]: b for b in bv.BEVINDINGEN}
+    stopwoorden = {"de", "het", "een", "en", "van", "in", "is", "dat", "die", "er", "te", "op",
+                   "niet", "voor", "met", "aan", "je", "wat", "zijn", "wordt", "worden", "als",
+                   "maar", "ook", "dan", "bij", "om", "naar", "uit", "door", "over", "geen"}
+
+    def woorden(t):
+        return {w for w in re.findall(r"[a-zà-ü]{4,}", t.lower()) if w not in stopwoorden}
+
+    te_gelijk = []
+    for bevinding, rol, wat in pe.GEVOLGEN:
+        b = op_id[bevinding]
+        bron = woorden(b["kop"] + " " + b["wat"])
+        eigen = woorden(wat)
+        if not eigen:
+            continue
+        overlap = len(eigen & bron) / len(eigen)
+        if overlap > 0.6:
+            te_gelijk.append((bevinding, rol, round(overlap, 2)))
+    assert not te_gelijk, (
+        f"deze gevolgen herhalen vooral hun bevinding in plaats van de consequentie te "
+        f"benoemen: {te_gelijk}")
+
+
+def test_dezelfde_bevinding_krijgt_per_rol_een_ander_gevolg():
+    """De reden dat `Gevolg` een eigen object is en geen veld op de bevinding: dezelfde
+    constatering betekent voor een vergunningverlener iets anders dan voor een financier. Zou
+    elke rol hetzelfde krijgen, dan kon het gewoon in de bevinding staan."""
+    from leefomgevinglab.kennisbasis import perspectief as pe
+
+    per_bevinding = {}
+    for bevinding, rol, wat in pe.GEVOLGEN:
+        per_bevinding.setdefault(bevinding, []).append(wat)
+    meervoudig = {b: g for b, g in per_bevinding.items() if len(g) > 1}
+    assert meervoudig, "geen enkele bevinding is vanuit meer dan één rol geduid"
+    for bevinding, gevolgen in meervoudig.items():
+        assert len(set(gevolgen)) == len(gevolgen), (
+            f"{bevinding}: twee rollen krijgen woordelijk hetzelfde gevolg")
+
+
+def test_de_dekking_is_eerlijk_en_niet_opgeblazen():
+    """`dekking()` is wat de pagina toont om niet volledig te lijken. Zij moet dus kloppen met
+    wat er werkelijk geschreven is, en nooit meer beweren dan dat."""
+    from leefomgevinglab.kennisbasis import perspectief as pe
+
+    d = pe.dekking()
+    for rol_id, telling in d.items():
+        werkelijk = sum(1 for _b, r, _g in pe.GEVOLGEN if r == rol_id)
+        assert telling["geduid"] == werkelijk, rol_id
+        assert telling["totaal"] == len(bv.BEVINDINGEN)
+        assert telling["geduid"] <= telling["totaal"]
+
+
+def test_elke_rol_komt_binnen_met_een_vraag():
+    """De vraag is de ingang van de pagina. Een rol zonder vraag is een functietitel, en daar
+    begint niemand een zoektocht mee."""
+    from leefomgevinglab.kennisbasis import perspectief as pe
+
+    assert len(pe.ROLLEN) >= 5
+    ids = [r["id"] for r in pe.ROLLEN]
+    assert len(ids) == len(set(ids))
+    for r in pe.ROLLEN:
+        assert r["vraag"].endswith("?"), r["id"]
+        assert r["wie"] and r["naam"] and r["soort"]
+
+
+def test_het_gevolg_staat_als_lezing_van_dit_lab_in_de_herkomst():
+    """Geen van de rapporten zegt wat zijn bevinding voor een bank betekent. Dat dit een
+    afleiding is moet in de herkomsttabel staan, net als de thema-indeling en de verbanden."""
+    lab = " ".join(h["wat"] + " " + h["bron"] for h in bv.HERKOMST if h["van"] == "lab")
+    assert "gevolg" in lab.lower()
+    assert "rol" in lab.lower()

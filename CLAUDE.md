@@ -794,13 +794,36 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   risicobedrijven)**. De graaf beantwoordt wat de lijst niet kan: `processen/aanvragen` is het
   enige blokje waar **alle vier** de rapporten iets over zeggen, en twee thema's dragen
   aanbevelingen waar de kabinetsreactie niets tegenover zet.
-  **De plaat legt de blokjes van `/maquette` uit**: dezelfde vijf lagen, nu met per blokje de
-  bevindingen die erop van toepassing zijn (22 van de 30 blokjes; de overige 8 staan gestippeld
-  — ook dat is informatie). **Let op twee dingen in die aanknoping.** (1) Een blokje wordt
-  aangeduid als `laag/id`, want `verantwoorden` bestaat twee keer in de maquette (proces én
-  handeling) en een opzoeking op `id` liet er stil één van wegvallen. (2) `onbesproken()` telt
-  alleen de tegels, niet `STROMEN`/`KANTEN`/`ROUTES` uit `_alle_elementen()` — die zijn
-  richtingen en paden, geen plekken, en meetellen halveerde de ogenschijnlijke dekking.
+  **De 3D-plaat is eruit (2026-11-28) en vervangen door een werkbank.** Zij was een *graph
+  view*: mooi, en je vond er niets mee. Nagemeten op de oude pagina — je moest al weten welk van
+  de **30** blokjes je wilde, **8** liepen dood, **7** openden één kaartje na een 3D-interactie,
+  en er waren twee ingangen (een blokje of een thema), geen daarvan een vraag. De stapel staat
+  nog op `/maquette`, waar zij het onderwerp is in plaats van de deur; `kennisbasis.html` linkt
+  erheen en de blokjes blijven als `laag/id` aan elke bevinding hangen.
+  **In de plaats kwam `ingang · lijst · schuivende kaarten`**, het patroon dat in second brains
+  wél werkt: een ingang die vraagt wíe je bent, een lijst die daarop filtert, en kaarten die
+  naast elkaar schuiven (`openKaart`, `spoor`) zodat je een verband kunt volgen zonder je plek
+  te verliezen. Elke bevinding heeft een eigen adres: `?rol=bedrijf&bevinding=ar-geenoptelsom`.
+  **⚠️ En de modelleerfout die eronder zat was groter dan de opmaak.** Het dossier modelleerde
+  de **afzender**: elke bevinding droeg een `adressant` — wie moet handelen, twaalf keer de
+  minister van IenW. Nergens stond wie dit moest *weten*; een vergunningverlener, een bedrijf,
+  een planjurist of een financier kwam in het hele model niet voor. `kennisbasis/perspectief.py`
+  vult dat met drie objecten: **`ROLLEN`** (acht, elk met de vraag waarmee iemand binnenkomt),
+  en vooral **`GEVOLGEN`** — wat een bevinding *voor die rol* betekent. Dat is nadrukkelijk niet
+  de bevinding herschreven: dat de vergunde ruimte niet op te tellen is, betekent voor een
+  vergunningverlener dat hij op een onvolledig beeld besluit, voor een bedrijf dat het niet kan
+  aantonen, en voor een financier dat het risico niet te prijzen is. Nu **61 gevolgen over 8
+  rollen, 33 van de 54 bevindingen geduid**.
+  **Twee waarborgen daarop zijn het vermelden waard.** (1)
+  `test_een_gevolg_is_niet_de_bevinding_herschreven` meet de woordoverlap tussen gevolg en
+  bevinding en slaat boven 60% alarm — letterlijk vergelijken is te zwak, dan ontsnapt elke
+  parafrase. Hij ving meteen twee van mijn eigen regels (0,91 en 0,64); die zijn herschreven,
+  niet de drempel. (2) `dekking()` staat op de pagina met de reden erbij ("de rest is nog niet
+  geschreven; een verzonnen gevolg zou erger zijn dan een leeg vak") — een rolfilter dat 14 van
+  de 54 toont ziet er anders precies zo uit als een volledige rol.
+  **⚠️ Valkuil bij het bewerken van deze pagina:** `let zoek` naast de bestaande
+  `async function zoek()` is een `SyntaxError` die het hele script stillegt — de pagina rendert
+  dan leeg zonder zichtbare fout. De lijstfilter heet daarom `filtertekst`.
   **De RAG-index is per pagina gechunkt** (792 chunks), zodat elke treffer een werkende deeplink
   heeft; dat kan niet met chunks die over een paginagrens lopen. **De duurste valkuil hier is de
   chunkgrootte**, en die wordt niet bepaald door de leesbaarheid maar door de

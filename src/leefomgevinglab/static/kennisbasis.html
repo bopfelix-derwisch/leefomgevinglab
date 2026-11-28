@@ -66,115 +66,114 @@
       margin-top:auto; padding-top:6px; border-top:1px solid var(--border); }
     .bron .waarom { font-size:12px; color:var(--muted); font-style:italic; }
 
-    /* ---- De plaat: vier platen op elkaar, de blokjes erop ---------------------------------
-       Hetzelfde principe als /maquette en met opzet geen WebGL: de blokjes blijven echte
-       knoppen, dus leesbaar, klikbaar en met het toetsenbord te bereiken. */
-    .plaatwerk { display:grid; grid-template-columns:1fr 360px; gap:16px; }
-    @media (max-width:980px) { .plaatwerk { grid-template-columns:1fr; } }
-    .scene { height:560px; perspective:2200px; position:relative; overflow:hidden;
-      border:1px solid var(--border); border-radius:12px; cursor:grab;
-      background:radial-gradient(ellipse at 50% 16%, #16304a 0%, transparent 62%),
-                 linear-gradient(#0b1726,#05080e); }
-    .scene:active { cursor:grabbing; }
-    .scene:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
-    .stapel { position:absolute; left:50%; top:50%; width:0; height:0;
-      transform-style:preserve-3d; transition:transform .55s cubic-bezier(.22,.61,.36,1); }
-    .stapel.sleept { transition:none; }
-    /* Een plaat staat rechtop naar de kijker en draagt haar blokjes als leesbare knoppen; de
-       dikte komt van een strip die onder de plaat weg kantelt (`.dikte`, rotateX(-90deg)). Zo
-       is de stapel een stapel plakken in plaats van een lijst kaarten, zonder dat er ergens
-       tekst op de kop staat. Dat was de eerste opzet -- platen plat met rotateX(90deg) -- en
-       daar bleek elke tegeltekst onleesbaar. */
-    .plaat { position:absolute; width:min(520px, 86vw); min-height:96px;
-      margin:0 0 0 calc(min(520px, 86vw) / -2);
-      left:0; top:0; transform-style:preserve-3d; border-radius:5px;
-      transition:transform .55s cubic-bezier(.22,.61,.36,1), opacity .3s;
-      border:1px solid var(--border); padding:22px 13px 13px; }
-    /* De zichtbare dikte zit aan de **bovenrand**: van bovenaf is dat het vlak dat je ziet.
-       Hij klapt vanaf de onderrand van zijn strook naar achteren weg (`rotateX(90deg)` om
-       `50% 100%`), zodat hij als bovenvlak van de plaat leest. Zat hij aan de onderkant — en
-       dat was de eerste opzet — dan was hij het ónderzijvlak, zichtbaar alleen als je van
-       beneden kijkt, en stak hij er als een flap onderuit. */
-    .plaat .dikte { position:absolute; left:-1px; right:-1px; height:16px; top:0;
-      transform-origin:50% 100%; transform:rotateX(90deg); border:1px solid var(--border);
-      border-bottom:none; border-radius:5px 5px 0 0; }
-    .plaat[data-laag="gebied"] .dikte { background:#0f2016; border-color:#2f5c3c; }
-    .plaat[data-laag="processen"] .dikte { background:#0d1a24; border-color:#2d5570; }
-    .plaat[data-laag="handelingen"] .dikte { background:#1e1809; border-color:#58471b; }
-    .plaat[data-laag="aansluitingen"] .dikte { background:#141c27; border-color:#45566d; }
-    .plaat[data-laag="bodem"] .dikte { background:#171007; border-color:#6b4a24; }
-    .plaat[data-laag="gebied"] { background:linear-gradient(#1b3326cc,#122418cc);
-      border-color:#2f5c3c; }
-    .plaat[data-laag="processen"] { background:linear-gradient(#1a2c3acc,#111f2bcc);
-      border-color:#2d5570; }
-    .plaat[data-laag="handelingen"] { background:linear-gradient(#332a12cc,#241d0ccc);
-      border-color:#58471b; }
-    .plaat[data-laag="aansluitingen"] { background:
-      repeating-linear-gradient(135deg,#1c2634dd 0 7px,#18212edd 7px 14px);
-      border-color:#45566d; }
-    .plaat[data-laag="bodem"] { background:linear-gradient(#2a1d10cc,#1b130acc);
-      border-color:#6b4a24; }
-    .plaat .laagnaam { position:absolute; left:12px; top:7px; font-size:10.5px; font-weight:700;
-      letter-spacing:.08em; text-transform:uppercase; }
-    .plaat[data-laag="gebied"] .laagnaam { color:var(--land); }
-    .plaat[data-laag="processen"] .laagnaam { color:#6fa8cc; }
-    .plaat[data-laag="handelingen"] .laagnaam { color:var(--werk); }
-    .plaat[data-laag="aansluitingen"] .laagnaam { color:var(--steen); }
-    .plaat[data-laag="bodem"] .laagnaam { color:var(--koper); }
+    /* ---- De werkbank: ingang · lijst · schuivende kaarten -----------------------------------
+       Dit verving de 3D-stapel. Die was een graph view: mooi, en je vond er niets mee. Je moest
+       al weten welk van de dertig blokjes je wilde, een kwart ervan liep dood, en zeven
+       blokjes openden één kaartje na een 3D-interactie. De stapel is niet weg — hij staat op
+       /maquette, waar hij hoort: daar is hij het onderwerp, hier was hij de deur.
 
-    .tegels { display:flex; flex-wrap:wrap; gap:7px; align-content:flex-start; }
-    .tegel { font:inherit; font-size:11px; line-height:1.25; text-align:left; cursor:pointer;
-      padding:6px 9px; border-radius:6px; border:1px solid var(--border); color:var(--text);
-      background:#0a1420e6; max-width:150px; position:relative; }
-    .tegel:hover, .tegel:focus-visible { border-color:var(--accent); outline:none; }
-    .tegel[aria-pressed="true"] { border-color:var(--accent); background:#102b22;
-      box-shadow:0 0 0 2px #2ecc8f44; }
-    .tegel.stil { opacity:.38; border-style:dashed; }
-    .tegel .n { display:inline-block; min-width:16px; margin-right:5px; padding:0 4px;
-      border-radius:4px; font-size:10px; font-weight:800; color:#06120d; text-align:center; }
-    .tegel.stil .n { background:transparent; color:var(--dim); font-weight:600; }
+       Wat ervoor in de plaats komt is het patroon dat in second brains wél werkt: een ingang
+       die een vraag stelt (wie ben je), een lijst die daarop filtert, en kaarten die naast
+       elkaar schuiven zodat je een spoor kunt volgen zonder je plek te verliezen. */
+    .drieluik { display:grid; grid-template-columns:230px minmax(0,1fr) minmax(0,1.25fr);
+      gap:14px; align-items:start; }
+    @media (max-width:1100px) { .drieluik { grid-template-columns:200px minmax(0,1fr); } }
+    @media (max-width:780px) { .drieluik { grid-template-columns:1fr; } }
 
-    .knoppen { display:flex; gap:7px; flex-wrap:wrap; margin-top:10px; }
-    .knoppen button, .knoppen a { font:inherit; font-size:11.5px; padding:5px 11px;
-      border-radius:16px; border:1px solid var(--border); background:var(--panel2);
-      color:var(--muted); cursor:pointer; text-decoration:none; }
-    .knoppen button:hover, .knoppen a:hover { color:var(--accent); border-color:var(--accent2); }
-    .knoppen button[aria-pressed="true"] { color:var(--accent); border-color:var(--accent); }
-    .hint { font-size:11.5px; color:var(--dim); margin-top:8px; }
+    .ingang { background:var(--panel); border:1px solid var(--border); border-radius:12px;
+      padding:14px 15px 16px; position:sticky; top:14px; }
+    @media (max-width:780px) { .ingang { position:static; } }
+    .ingang .groep { margin-bottom:16px; }
+    .ingang .groep:last-of-type { margin-bottom:10px; }
+    .glabel { display:block; font-size:10px; letter-spacing:.09em; text-transform:uppercase;
+      color:var(--dim); margin-bottom:7px; }
+    .rollen { display:flex; flex-direction:column; gap:4px; }
+    .rollen button { font:inherit; font-size:12.5px; text-align:left; cursor:pointer;
+      padding:6px 9px; border-radius:7px; border:1px solid transparent; background:transparent;
+      color:var(--muted); display:flex; align-items:baseline; gap:7px; }
+    .rollen button:hover { background:var(--panel2); color:var(--text); }
+    .rollen button[aria-checked="true"] { background:#13304a; color:#eafff6;
+      border-color:var(--accent2); }
+    .rollen button i { font-style:normal; font-size:10.5px; color:var(--dim);
+      margin-left:auto; font-variant-numeric:tabular-nums; }
+    .rollen button[aria-checked="true"] i { color:var(--accent); }
 
-    /* ---- Het paneel naast de plaat -------------------------------------------------------- */
-    .paneel { background:var(--panel); border:1px solid var(--border); border-radius:12px;
-      padding:15px 16px; max-height:560px; overflow-y:auto; }
-    .paneel h4 { font-size:16px; color:#eafff6; margin-bottom:3px; }
-    .paneel .plek { font-size:11px; color:var(--dim); margin-bottom:12px; }
-    .paneel .leeg { font-size:12.5px; color:var(--muted); }
+    .themafilters { display:flex; flex-wrap:wrap; gap:4px; }
+    .themafilters button { font:inherit; font-size:11px; cursor:pointer; padding:3px 8px;
+      border-radius:12px; border:1px solid var(--border); background:var(--panel2);
+      color:var(--muted); }
+    .themafilters button:hover { color:var(--text); }
+    .themafilters button[aria-pressed="true"] { color:#06120d; font-weight:600;
+      border-color:transparent; }
 
-    /* Een bevinding: de weergave donker, het citaat op papier. */
-    .bevinding { border-top:1px solid var(--border); padding:13px 0 11px; }
-    .bevinding:first-of-type { border-top:none; padding-top:2px; }
-    .bevinding .kop { font-size:13.5px; font-weight:700; color:#eafff6; }
-    .bevinding .wat { font-size:12.5px; color:var(--muted); margin-top:4px; }
-    .bevinding .label { display:inline-flex; align-items:center; gap:5px; font-size:10px;
-      letter-spacing:.07em; text-transform:uppercase; color:var(--dim); margin-bottom:4px; }
-    .bevinding .label i { width:8px; height:8px; border-radius:2px; display:inline-block; }
-    .citaat { background:var(--papier); color:var(--papier-ink); border:1px solid var(--papier-rand);
-      border-radius:4px; padding:9px 11px; margin-top:8px; font-size:12.5px; line-height:1.5;
-      font-family:Georgia,'Times New Roman',serif; }
-    .citaat q { quotes:'\201E' '\201D'; }
-    .vind { display:flex; gap:9px; align-items:center; flex-wrap:wrap; margin-top:6px;
-      font-size:11.5px; }
-    .vind a { color:var(--accent); text-decoration:none; border-bottom:1px solid #2ecc8f55; }
-    .vind a:hover { border-bottom-color:var(--accent); }
-    .vind .pag { font-variant-numeric:tabular-nums; color:var(--dim); }
-    .doorkijk { font-size:11.5px; color:var(--dim); margin-top:6px; }
-    .doorkijk a { color:var(--accent2); text-decoration:none; border-bottom:1px dotted #26a69a88; }
+    .ingang input[type=search] { width:100%; font:inherit; font-size:12.5px; padding:7px 10px;
+      border-radius:7px; border:1px solid var(--border); background:var(--panel2);
+      color:var(--text); }
+    .ingang input[type=search]:focus-visible { outline:2px solid var(--accent);
+      outline-offset:-1px; }
+    .dekking { font-size:11px; color:var(--dim); line-height:1.4; margin-top:4px;
+      border-top:1px solid var(--border); padding-top:10px; }
 
-    .labmeting { margin-top:12px; border:1px solid #1f6b4a; border-radius:8px; padding:11px 12px;
-      background:#0a1d16; }
-    .labmeting .label { font-size:10px; letter-spacing:.08em; text-transform:uppercase;
-      color:#7ee0b4; font-weight:700; }
-    .labmeting p { font-size:12.5px; color:var(--text); margin-top:5px; }
-    .labmeting .hoe { font-size:11.5px; color:var(--dim); margin-top:5px; }
+    .lijstkolom { min-width:0; }
+    .lijstkop { display:flex; align-items:baseline; gap:10px; font-size:11px;
+      letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin-bottom:8px; }
+    .lijstkop button { font:inherit; font-size:11px; cursor:pointer; border:none;
+      background:none; color:var(--accent2); letter-spacing:0; text-transform:none; }
+    .bevindinglijst { list-style:none; display:flex; flex-direction:column; gap:7px;
+      max-height:72vh; overflow-y:auto; padding-right:4px; }
+    .bevindinglijst li { min-width:0; }
+    .bevindinglijst button { width:100%; font:inherit; text-align:left; cursor:pointer;
+      background:var(--panel); border:1px solid var(--border); border-left:3px solid var(--l);
+      border-radius:9px; padding:10px 12px; color:var(--text); display:block; }
+    .bevindinglijst button:hover { border-color:var(--accent2);
+      border-left-color:var(--l); }
+    .bevindinglijst button[aria-current="true"] { background:#102b22;
+      box-shadow:0 0 0 1px #2ecc8f55; }
+    .bevindinglijst .kop { font-size:13.5px; font-weight:600; color:#eafff6; display:block; }
+    .bevindinglijst .gev { font-size:12px; color:var(--muted); margin-top:4px; display:block; }
+    .bevindinglijst .herk { font-size:10.5px; color:var(--dim); margin-top:6px; display:block;
+      font-family:ui-monospace,monospace; }
+    .leegmelding { font-size:12.5px; color:var(--muted); padding:14px 2px; }
+
+    /* De schuivende kaarten. Een verwijzing opent ernaast in plaats van de huidige te
+       vervangen, zodat het spoor zichtbaar blijft — het enige stuk interactie uit de
+       second-brain-wereld dat hier echt iets oplost. Op smalle schermen stapelen ze. */
+    .panelen { display:flex; gap:12px; overflow-x:auto; padding-bottom:6px;
+      scroll-snap-type:x proximity; min-height:120px; }
+    @media (max-width:780px) { .panelen { flex-direction:column; overflow-x:visible; } }
+    .kaartpaneel { flex:0 0 min(420px, 86%); scroll-snap-align:start;
+      background:var(--panel); border:1px solid var(--border); border-radius:12px;
+      padding:15px 17px 17px; max-height:72vh; overflow-y:auto; }
+    @media (max-width:780px) { .kaartpaneel { flex:1 1 auto; max-height:none; } }
+    .kaartpaneel .spoor { display:flex; align-items:center; justify-content:space-between;
+      gap:8px; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim);
+      margin-bottom:8px; }
+    .kaartpaneel .spoor button { font:inherit; font-size:14px; line-height:1; cursor:pointer;
+      border:none; background:none; color:var(--dim); padding:0 2px; }
+    .kaartpaneel .spoor button:hover { color:var(--weg); }
+    .kaartpaneel h4 { font-size:16px; color:#eafff6; margin-bottom:5px; }
+    .kaartpaneel .wat { font-size:13px; color:var(--muted); }
+
+    /* Wat dit voor jou betekent: het veld waarvoor deze verbouwing is gedaan. Het staat boven
+       het citaat, want het is de reden dat iemand hier is — het citaat is de verantwoording. */
+    .gevolgblok { margin-top:11px; border-radius:9px; padding:11px 13px;
+      background:#0d2033; border-left:3px solid var(--gebeurt); }
+    .gevolgblok .lbl { display:block; font-size:10px; letter-spacing:.08em;
+      text-transform:uppercase; color:var(--gebeurt); margin-bottom:4px; }
+    .gevolgblok p { font-size:13px; color:#eafff6; }
+    .gevolgblok .ander { margin-top:9px; padding-top:8px; border-top:1px solid #1a3a5c; }
+    .gevolgblok .ander b { display:block; font-size:11.5px; color:var(--muted);
+      font-weight:600; }
+    .gevolgblok .ander p { font-size:12px; color:var(--dim); margin-bottom:6px; }
+
+    .kaartpaneel .verwijzing { display:block; width:100%; text-align:left; font:inherit;
+      font-size:12.5px; cursor:pointer; margin-top:6px; padding:8px 10px; border-radius:8px;
+      border:1px solid var(--border); background:var(--panel2); color:var(--text); }
+    .kaartpaneel .verwijzing:hover { border-color:var(--accent2); }
+    .kaartpaneel .verwijzing em { font-style:normal; font-size:10.5px; color:var(--accent);
+      letter-spacing:.06em; text-transform:uppercase; display:block; margin-bottom:2px; }
+    .kaartpaneel .verwijzing span { color:var(--muted); font-size:11.5px; display:block;
+      margin-top:3px; }
 
     /* ---- Thema's en verbanden ------------------------------------------------------------- */
     .themas { display:grid; grid-template-columns:repeat(auto-fit,minmax(255px,1fr)); gap:12px; }
@@ -274,7 +273,7 @@
       font-size:11.5px; color:var(--dim); }
 
     @media (prefers-reduced-motion:reduce) {
-      .stapel, .plaat { transition:none; }
+      .panelen { scroll-behavior:auto; }
     }
   </style>
 </head>
@@ -316,32 +315,43 @@
       <div class="bronnen" id="bronnen"></div>
     </section>
 
-    <section class="sectie">
-      <h3>De plaat — wat betekenen de blokjes?</h3>
+    <section class="sectie" id="werkbank">
+      <h3>Begin bij jezelf</h3>
       <p class="inleiding">
-        Dit is dezelfde stapel als op <a href="/maquette" style="color:var(--accent2)">de
-        maquette</a>: het gebied bovenop, daaronder de processen, dan wat er met gegevens gebeurt,
-        waar het op past, en de bodem. Daar is een blokje een <i>plek</i> in het eindbeeld. Hier
-        krijgt het een <b>reden</b>: dit is wat er volgens de rapporten vandaag op die plek
-        misgaat. Het getal op een blokje is het aantal bevindingen; een gestippeld blokje is een
-        plek waar geen van de rapporten iets over zegt. Draaien gaat met slepen of met de
-        pijltjestoetsen.
+        Kies met wie je hier staat. De bevindingen die voor die rol iets betekenen komen
+        bovenaan, elk met <b>wat het voor jou betekent</b> — geen samenvatting van het rapport
+        maar de consequentie. Open er een, en volg hem door: elke verwijzing schuift een kolom
+        aan in plaats van je plek over te nemen.
       </p>
-      <div class="plaatwerk">
-        <div>
-          <div class="scene" id="scene" tabindex="0" role="application"
-               aria-label="De stapel lagen met de blokjes; draaien met de pijltjestoetsen">
-            <div class="stapel" id="stapel"></div>
+
+      <div class="drieluik">
+        <!-- 1. de ingang: rol, thema, zoeken -->
+        <aside class="ingang" aria-label="Kies een ingang">
+          <div class="groep">
+            <span class="glabel">Ik ben…</span>
+            <div class="rollen" id="rollen" role="radiogroup" aria-label="Rol"></div>
           </div>
-          <div class="knoppen">
-            <button type="button" data-blik="schuin">Schuin</button>
-            <button type="button" data-blik="voor">Van voren</button>
-            <button type="button" data-blik="opzij">Van opzij</button>
-            <button type="button" id="spreid" aria-pressed="false">Trek uit elkaar</button>
+          <div class="groep">
+            <span class="glabel">Thema</span>
+            <div class="themafilters" id="themafilters"></div>
           </div>
-          <p class="hint" id="hint"></p>
+          <div class="groep">
+            <span class="glabel">Zoek in de bevindingen</span>
+            <input type="search" id="bevindingzoek" placeholder="stof, bron, woord…"
+                   autocomplete="off" aria-label="Zoek in de bevindingen" />
+          </div>
+          <p class="dekking" id="dekking"></p>
+        </aside>
+
+        <!-- 2. de lijst -->
+        <div class="lijstkolom">
+          <div class="lijstkop"><span id="lijstkop">Alle bevindingen</span>
+            <button type="button" id="wisfilter" hidden>↺ wis</button></div>
+          <ol class="bevindinglijst" id="bevindinglijst"></ol>
         </div>
-        <aside class="paneel" id="paneel" aria-live="polite"></aside>
+
+        <!-- 3. de kaarten: elke verwijzing schuift er een aan -->
+        <div class="panelen" id="panelen" aria-live="polite"></div>
       </div>
     </section>
 
@@ -437,236 +447,227 @@
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
     let D = null;              // het hele dossier uit /api/kennisbasis
-    let gekozen = null;        // de sleutel van het gekozen blokje
-    // Kijkhoek. **Let op: het teken is hier het omgekeerde van dat op `/maquette`, en dat is
-    // geen slordigheid maar meetkunde.** Een positieve `rotateX` kantelt de bovenkant van het
-    // element wég van de kijker — je kijkt er dus van bovenaf op. Op `/maquette` liggen de
-    // dekken al plat (ze dragen zelf `rotateX(90deg)`), en daar moet de hoek juist *negatief*
-    // zijn om op het bovenvlak te kijken. Hier staan de platen rechtop, dus is positief van
-    // boven. Met een negatieve hoek keek je tegen de ónderkant van elke plaat aan en stak de
-    // diktestrook er als een flap onderuit — dat was precies de klacht.
-    let ax = 16, ay = -17;
-    let uitgespreid = false;
-    let schaal = 1;            // de stapel past zichzelf in de scène; zie stapelOpElkaar()
+    let rol = null;            // gekozen rol, of null voor "alle bevindingen"
+    let thema = null;          // gekozen thema, of null
+    let filtertekst = "";      // vrije tekst in de lijst (niet `zoek`: dat is al
+                               // de naam van de documentzoekfunctie verderop, en
+                               // `let` naast `function` is een SyntaxError die het
+                               // hele script stillegt)
+    let spoor = [];            // de geopende kaarten, van links naar rechts
 
-    // ---- De plaat ---------------------------------------------------------------------------
+    // ---- De werkbank ------------------------------------------------------------------------
+    //
+    // Drie kolommen: een ingang die vraagt wie je bent, een lijst die daarop filtert, en
+    // kaarten die naast elkaar schuiven. Dit verving de 3D-stapel; zie de opmerking bij
+    // `.drieluik` in de stijl voor waarom.
 
-    // De vijf lagen in de stapelvolgorde van de maquette. De namen komen uit de API; dit is
-    // alleen de volgorde en de hoogte waarop een plaat hangt.
-    const LAAGORDE = ["gebied", "processen", "handelingen", "aansluitingen", "bodem"];
-    const SPREIDING = 46;      // extra afstand als de stapel uit elkaar is getrokken
-    const DIEPTE = 20;         // elke laag ligt iets verder naar achteren: dat geeft de stapel
-    // De tussenruimte moet groter zijn dan de 16px dikte-strip onder een plaat, anders schuift
-    // de volgende plaat eroverheen en verdwijnt de onderste rij blokjes achter de rand.
-    const TUSSEN = 34;
+    const alleBevindingen = () => D.themas.flatMap(t => t.bevindingen);
 
-    function blokjesPerLaag() {
-      // Elk blokje één keer, met zijn bevindingen eraan. Een blokje kan bevindingen uit
-      // meerdere thema's dragen, dus wordt hier verzameld in plaats van per thema getoond.
-      const per = new Map();
-      const zet = (sleutel, naam, laag, waar) => {
-        if (!per.has(sleutel)) per.set(sleutel, { sleutel, naam, laag, waar, bevindingen: [] });
-        return per.get(sleutel);
-      };
-      for (const t of D.themas) {
-        for (const b of t.bevindingen) {
-          zet(b.blokje, b.blokje_naam, b.blokje_laag, b.waar).bevindingen.push(b);
-        }
+    function gevolgVan(bevindingId) {
+      // Het gevolg voor de gekozen rol. Zonder rol is er geen gevolg om te tonen -- dat is
+      // geen gebrek maar de reden om een rol te kiezen.
+      if (!rol) return null;
+      const g = (D.gevolgen[bevindingId] || []).find(x => x.rol === rol);
+      return g ? g.wat : null;
+    }
+
+    function gefilterd() {
+      let lijst = alleBevindingen();
+      if (rol) lijst = lijst.filter(b => gevolgVan(b.id));
+      if (thema) lijst = lijst.filter(b => b.thema === thema);
+      if (filtertekst) {
+        const z = filtertekst.toLowerCase();
+        lijst = lijst.filter(b =>
+          (b.kop + " " + b.wat + " " + b.citaat + " " + b.bron + " " + b.thema_naam +
+           " " + (gevolgVan(b.id) || "")).toLowerCase().includes(z));
       }
-      for (const o of D.onbesproken) zet(o.id, o.naam, o.laag, o.waar);
-      const uit = {};
-      for (const laag of LAAGORDE) uit[laag] = [];
-      for (const b of per.values()) (uit[b.laag] ||= []).push(b);
-      return uit;
+      return lijst;
     }
 
-    function tegelHtml(b) {
-      const n = b.bevindingen.length;
-      // De kleur van het getal is de kleur van het thema dat het vaakst op dit blokje zit —
-      // één blokje kan bevindingen uit meerdere thema's dragen.
-      const tel = {};
-      for (const bv of b.bevindingen) tel[bv.kleur] = (tel[bv.kleur] || 0) + 1;
-      const kleur = Object.entries(tel).sort((a, c) => c[1] - a[1])[0]?.[0] || "transparent";
-      return `<button type="button" class="tegel${n ? "" : " stil"}" data-sleutel="${esc(b.sleutel)}"
-        aria-pressed="${b.sleutel === gekozen}"
-        title="${n ? n + " bevinding(en)" : "geen bevinding in dit dossier"}">
-        <span class="n" style="background:${n ? kleur : "transparent"}">${n || "–"}</span>${esc(b.naam)}</button>`;
+    function tekenIngang() {
+      el("rollen").innerHTML =
+        `<button type="button" role="radio" data-rol="" aria-checked="${!rol}">` +
+        `Geen rol — toon alles<i>${D.telling.bevindingen}</i></button>` +
+        D.rollen.map(r =>
+          `<button type="button" role="radio" data-rol="${esc(r.id)}" ` +
+          `aria-checked="${rol === r.id}" title="${esc(r.vraag)}">` +
+          `${esc(r.naam)}<i>${r.geduid}</i></button>`).join("");
+
+      el("themafilters").innerHTML = D.themas.map(t =>
+        `<button type="button" data-thema="${esc(t.id)}" aria-pressed="${thema === t.id}" ` +
+        `style="${thema === t.id ? `background:${t.kleur}` : ""}" ` +
+        `title="${esc(t.vraag)}">${esc(t.naam)}</button>`).join("");
+
+      const r = rol ? D.rollen.find(x => x.id === rol) : null;
+      el("dekking").innerHTML = r
+        ? `<b style="color:var(--text)">${esc(r.naam)}</b> — ${esc(r.wie)}.<br>` +
+          `Van de ${r.totaal} bevindingen zijn er <b style="color:var(--text)">${r.geduid}</b> ` +
+          `voor deze rol geduid. De rest is nog niet geschreven; een verzonnen gevolg zou ` +
+          `erger zijn dan een leeg vak.`
+        : `${D.perspectief.gevolgen} gevolgen over ${D.perspectief.rollen} rollen. Kies een rol ` +
+          `om te zien wat een bevinding voor díe rol betekent.`;
     }
 
-    function tekenPlaat() {
-      const per = blokjesPerLaag();
-      const namen = {};
-      for (const t of D.themas) {
-        for (const b of t.bevindingen) namen[b.blokje_laag] = b.blokje_laag;
-      }
-      // De platen worden na het plaatsen gemeten en op elkaar gestapeld: een plaat met acht
-      // blokjes is hoger dan een met twee, en een vaste hoogte zou of overlappen of gaten laten.
-      el("stapel").innerHTML = LAAGORDE.map(laag => `<div class="plaat" data-laag="${laag}">
-          <div class="laagnaam">${esc(laag)}</div>
-          <div class="tegels">${(per[laag] || []).map(tegelHtml).join("")}</div>
-          <div class="dikte"></div>
-        </div>`).join("");
-      stapelOpElkaar();
-      draai();
+    function tekenLijst() {
+      const lijst = gefilterd();
+      const open = spoor[spoor.length - 1];
+      el("lijstkop").textContent = rol
+        ? `${lijst.length} voor ${D.rollen.find(x => x.id === rol).naam.toLowerCase()}`
+        : `${lijst.length} bevinding${lijst.length === 1 ? "" : "en"}`;
+      el("wisfilter").hidden = !(rol || thema || filtertekst);
+
+      el("bevindinglijst").innerHTML = lijst.length
+        ? lijst.map(b => {
+            const gev = gevolgVan(b.id);
+            return `<li><button type="button" data-bev="${esc(b.id)}" ` +
+              `style="--l:${b.kleur}" aria-current="${b.id === open}">` +
+              `<span class="kop">${esc(b.kop)}</span>` +
+              (gev ? `<span class="gev">${esc(gev)}</span>`
+                   : `<span class="gev">${esc(b.wat)}</span>`) +
+              `<span class="herk">${esc(bronNaam(b.bron))} · p. ${b.pagina} · ` +
+              `${esc(b.thema_naam.toLowerCase())}</span></button></li>`;
+          }).join("")
+        : `<li class="leegmelding">Niets gevonden. Wis een filter, of kies een andere rol — ` +
+          `een rol toont alleen de bevindingen waarvoor het gevolg geschreven is.</li>`;
     }
 
-    function stapelOpElkaar() {
-      const platen = [...el("stapel").children];
-      const hoogtes = platen.map(p => p.offsetHeight);
-      const totaal = hoogtes.reduce((a, b) => a + b, 0)
-        + (platen.length - 1) * (TUSSEN + (uitgespreid ? SPREIDING : 0));
-      let y = -totaal / 2;
-      platen.forEach((plaat, i) => {
-        plaat.style.transform = `translate3d(0,${y}px,${-i * DIEPTE}px)`;
-        y += hoogtes[i] + TUSSEN + (uitgespreid ? SPREIDING : 0);
-      });
-      // **De stapel past zichzelf in, in plaats van op een vaste hoogte te vertrouwen.** Hoe
-      // hoog hij wordt hangt af van hoeveel blokjes er in een laag zitten en hoe breed het
-      // venster is; met een getuned getal viel de bovenste laag buiten beeld zodra er een
-      // bevinding bijkwam. Gemeten in de browser, niet begroot.
-      // Hoogte én breedte: op een telefoon is de scène smaller dan de 520px van een plaat, en
-      // dan viel de stapel links en rechts buiten beeld terwijl hij verticaal keurig paste.
-      const scene = el("scene");
-      const hoogte = (scene.clientHeight - 74) / Math.max(1, totaal);
-      const breedte = (scene.clientWidth - 28) / (platen[0]?.offsetWidth || 520);
-      schaal = Math.min(1, hoogte, breedte);
-    }
+    const bronNaam = id => (D.bronnen.find(b => b.id === id) || {}).korte_naam || id;
 
-    function draai() {
-      // `scale3d` en niet `scale`: een platte `scale()` verkleint X en Y maar laat Z staan,
-      // waardoor het perspectief gaat overheersen zodra er echt geschaald wordt (op een
-      // telefoon). Dezelfde valkuil als op `/maquette`.
-      const s = schaal.toFixed(3);
-      el("stapel").style.transform =
-        `scale3d(${s}, ${s}, ${s}) rotateX(${ax}deg) rotateY(${ay}deg)`;
-    }
+    // -- De schuivende kaarten ---------------------------------------------------------------
+    // Een verwijzing opent een kolom ernaast in plaats van de huidige te vervangen. Zo blijft
+    // het spoor van bevinding naar bevinding zichtbaar; dat is het enige stuk interactie uit
+    // de second-brain-wereld dat hier echt iets oplost.
 
-    // Drie standen die hier iets toevoegen. **Géén "van boven"**: deze platen staan rechtop,
-    // dus van boven kijk je tegen hun randen en is er niets te lezen. Op /maquette werkt die
-    // stand wel, want daar ligt de bovenste laag als kaart.
-    const BLIKKEN = { schuin: [16, -17], voor: [0, 0], opzij: [6, -52] };
-    for (const knop of document.querySelectorAll("[data-blik]")) {
-      knop.addEventListener("click", () => {
-        [ax, ay] = BLIKKEN[knop.dataset.blik];
-        draai();
-        const u = new URL(location); u.searchParams.set("blik", knop.dataset.blik);
-        history.replaceState(null, "", u);
-      });
-    }
-    el("spreid").addEventListener("click", () => {
-      uitgespreid = !uitgespreid;
-      el("spreid").setAttribute("aria-pressed", String(uitgespreid));
-      el("spreid").textContent = uitgespreid ? "Schuif in elkaar" : "Trek uit elkaar";
-      tekenPlaat();
-    });
-
-    // Slepen met een drempel. **Niet `setPointerCapture` in `pointerdown`**: met een actieve
-    // pointer-capture gaat ook het `click`-event naar het vangende element, en dan reageert geen
-    // enkel blokje meer — zonder foutmelding. Pas vangen als er écht gesleept wordt, en een
-    // pointerdown op iets klikbaars start helemaal geen sleep.
-    const DREMPEL = 4;
-    let bezig = false, sleept = false, vx = 0, vy = 0, bx = 0, by = 0;
-    const scene = el("scene");
-    scene.addEventListener("pointerdown", e => {
-      if (e.target.closest(".tegel")) return;
-      bezig = true; sleept = false;
-      vx = e.clientX; vy = e.clientY; bx = ay; by = ax;
-    });
-    scene.addEventListener("pointermove", e => {
-      if (!bezig) return;
-      const dx = e.clientX - vx, dy = e.clientY - vy;
-      if (!sleept && Math.abs(dx) + Math.abs(dy) < DREMPEL) return;
-      if (!sleept) { sleept = true; el("stapel").classList.add("sleept"); }
-      ay = bx + dx * 0.4;
-      // Naar beneden slepen kijkt verder van bovenaf; positief is hier van boven (zie de
-      // opmerking bij `ax`).
-      ax = Math.max(-14, Math.min(88, by + dy * 0.4));
-      draai();
-    });
-    const stop = () => { bezig = false; el("stapel").classList.remove("sleept"); };
-    scene.addEventListener("pointerup", stop);
-    scene.addEventListener("pointercancel", stop);
-    scene.addEventListener("pointerleave", stop);
-    scene.addEventListener("keydown", e => {
-      const stap = 6;
-      if (e.key === "ArrowLeft") ay -= stap;
-      else if (e.key === "ArrowRight") ay += stap;
-      else if (e.key === "ArrowUp") ax = Math.min(88, ax + stap);
-      else if (e.key === "ArrowDown") ax = Math.max(-14, ax - stap);
-      else return;
-      e.preventDefault(); draai();
-    });
-
-    document.addEventListener("click", e => {
-      const tegel = e.target.closest(".tegel");
-      if (!tegel) return;
-      kies(tegel.dataset.sleutel);
-    });
-
-    function kies(sleutel) {
-      gekozen = sleutel;
-      for (const t of document.querySelectorAll(".tegel")) {
-        t.setAttribute("aria-pressed", String(t.dataset.sleutel === sleutel));
-      }
-      toonPaneel(sleutel);
-      const u = new URL(location); u.searchParams.set("blokje", sleutel);
+    function openKaart(bevindingId, vanafIndex) {
+      // Klik je in de lijst, dan begint het spoor opnieuw. Klik je in een kaart, dan schuift
+      // de nieuwe erachter en vervallen de kaarten die er rechts van stonden.
+      if (vanafIndex === undefined) spoor = [bevindingId];
+      else spoor = [...spoor.slice(0, vanafIndex + 1), bevindingId];
+      tekenPanelen(); tekenLijst();
+      const u = new URL(location);
+      u.searchParams.set("bevinding", bevindingId);
+      if (rol) u.searchParams.set("rol", rol); else u.searchParams.delete("rol");
       history.replaceState(null, "", u);
+      requestAnimationFrame(() => {
+        const laatste = el("panelen").lastElementChild;
+        if (laatste) laatste.scrollIntoView({ behavior: "smooth", inline: "end",
+                                              block: "nearest" });
+      });
     }
 
-    function bevindingHtml(b) {
+    function kaartHtml(b, i) {
       const bron = D.bronnen.find(x => x.id === b.bron);
-      const link = `${bron.url}#page=${b.pagina}`;
-      return `<article class="bevinding">
-        <div class="label"><i style="background:${b.kleur}"></i>${esc(b.soort)} · ${esc(b.thema_naam)}</div>
-        <div class="kop">${esc(b.kop)}</div>
-        <div class="wat">${esc(b.wat)}</div>
+      const eigen = gevolgVan(b.id);
+      const anderen = (D.gevolgen[b.id] || []).filter(g => g.rol !== rol);
+      const links = D.verbanden.filter(v => v.van === b.id || v.naar === b.id);
+      const alle = alleBevindingen();
+
+      return `<article class="kaartpaneel" data-i="${i}">
+        <div class="spoor"><span>${esc(b.thema_naam)} · ${esc(b.soort)}</span>
+          <button type="button" data-sluit="${i}" aria-label="Sluit deze kaart">✕</button></div>
+        <h4>${esc(b.kop)}</h4>
+        <p class="wat">${esc(b.wat)}</p>
+
+        ${eigen ? `<div class="gevolgblok"><span class="lbl">Wat dit voor jou betekent</span>
+          <p>${esc(eigen)}</p>` +
+          (anderen.length ? `<div class="ander">` + anderen.map(g =>
+            `<b>${esc(g.rol_naam)}</b><p>${esc(g.wat)}</p>`).join("") + `</div>` : "") +
+          `</div>`
+         : anderen.length ? `<div class="gevolgblok"><span class="lbl">Wat dit betekent</span>` +
+            anderen.map(g => `<b style="display:block;font-size:11.5px;color:var(--muted)">` +
+              `${esc(g.rol_naam)}</b><p style="font-size:12.5px;margin-bottom:7px">` +
+              `${esc(g.wat)}</p>`).join("") + `</div>`
+         : `<div class="gevolgblok" style="border-left-color:var(--dim);background:#121c26">
+              <span class="lbl" style="color:var(--dim)">Nog niet geduid</span>
+              <p style="color:var(--muted);font-size:12.5px">Voor deze bevinding is nog niet
+              opgeschreven wat zij per rol betekent.</p></div>`}
+
         <div class="citaat"><q>${esc(b.citaat)}</q></div>
         <div class="vind">
-          <a href="${esc(link)}" target="_blank" rel="noopener">${esc(bron.korte_naam)} openen</a>
+          <a href="${esc(bron.url)}#page=${b.pagina}" target="_blank" rel="noopener">
+            ${esc(bron.korte_naam)} openen</a>
           <span class="pag">pagina ${b.pagina}</span>
           <span class="pag">gericht aan ${esc(b.adressant)}</span>
         </div>
+        <div class="doorkijk">Op de maquette: <a href="/maquette?blokje=${esc(b.blokje)}">
+          ${esc(b.blokje_naam)}</a> · in dit lab:
+          <a href="${esc(b.waar)}">${esc(b.waar)}</a></div>
+
+        ${links.length ? `<div style="margin-top:12px">
+          <span class="lbl" style="display:block;font-size:10px;letter-spacing:.08em;
+            text-transform:uppercase;color:var(--dim);margin-bottom:4px">Hangt samen met</span>` +
+          links.map(v => {
+            const anderId = v.van === b.id ? v.naar : v.van;
+            const ander = alle.find(x => x.id === anderId);
+            if (!ander) return "";
+            return `<button type="button" class="verwijzing" data-naar="${esc(anderId)}" ` +
+              `data-vanaf="${i}"><em>${esc(v.relatie.replace("_", " "))}</em>` +
+              `${esc(ander.kop)}<span>${esc(v.wat)}</span></button>`;
+          }).join("") + `</div>` : ""}
       </article>`;
     }
 
-    function toonPaneel(sleutel) {
-      const per = blokjesPerLaag();
-      let blok = null;
-      for (const laag of LAAGORDE) {
-        const g = (per[laag] || []).find(b => b.sleutel === sleutel);
-        if (g) { blok = g; break; }
+    function tekenPanelen() {
+      const alle = alleBevindingen();
+      if (!spoor.length) {
+        el("panelen").innerHTML =
+          `<article class="kaartpaneel"><h4>Kies een bevinding</h4>
+            <p class="wat">Links staan ze op volgorde. Open er een en je ziet wat zij betekent,
+            waar zij staat, en met welke andere bevindingen zij samenhangt — elke verwijzing
+            schuift een kolom aan, zodat je kunt teruglopen waar je vandaan kwam.</p></article>`;
+        return;
       }
-      if (!blok) { el("paneel").innerHTML = beginPaneel(); return; }
-      const themas = [...new Set(blok.bevindingen.map(b => b.thema))];
-      const lab = D.themas.filter(t => themas.includes(t.id)).flatMap(t => t.lablijn);
-      el("paneel").innerHTML = `
-        <h4>${esc(blok.naam)}</h4>
-        <div class="plek">laag ${esc(blok.laag)} · ${blok.bevindingen.length} bevinding(en)
-          · <a href="${esc(blok.waar)}" style="color:var(--accent2)">${esc(blok.waar)}</a></div>
-        ${blok.bevindingen.length
-          ? blok.bevindingen.map(bevindingHtml).join("")
-          : `<p class="leeg">Geen van deze rapporten zegt iets over deze plek. Dat is zelf
-             een bevinding over de kennisbasis: hier is nog geen bron voor. In dit lab draait
-             deze plek wel op echte data —
-             <a href="${esc(blok.waar)}" style="color:var(--accent)">${esc(blok.waar)}</a>.</p>`}
-        ${lab.map(l => `<div class="labmeting">
-          <div class="label">Wat dit lab hier zelf meette</div>
-          <p>${esc(l.wat)}</p>
-          <div class="hoe">${esc(l.hoe)} —
-            <a href="${esc(l.waar)}" style="color:var(--accent2)">${esc(l.waar)}</a></div>
-        </div>`).join("")}`;
-      el("paneel").scrollTop = 0;
+      el("panelen").innerHTML = spoor
+        .map(id => alle.find(b => b.id === id))
+        .filter(Boolean)
+        .map(kaartHtml).join("");
     }
 
-    function beginPaneel() {
-      const t = D.telling;
-      return `<h4>Begin bij een blokje</h4>
-        <div class="plek">${t.blokjes_met_bevinding} van de ${t.blokjes} blokjes dragen een
-          bevinding uit deze rapporten</div>
-        <p class="leeg">Klik een blokje in de plaat. Je ziet dan wat de rapporten over díe plek
-          zeggen, letterlijk, met de pagina erbij — en wat dit lab er zelf op echte data
-          gemeten heeft.</p>`;
-    }
+    // -- Bediening -----------------------------------------------------------------------------
+
+    el("rollen").addEventListener("click", e => {
+      const b = e.target.closest("[data-rol]");
+      if (!b) return;
+      rol = b.dataset.rol || null;
+      tekenIngang(); tekenLijst(); tekenPanelen();
+      const u = new URL(location);
+      if (rol) u.searchParams.set("rol", rol); else u.searchParams.delete("rol");
+      history.replaceState(null, "", u);
+    });
+
+    el("themafilters").addEventListener("click", e => {
+      const b = e.target.closest("[data-thema]");
+      if (!b) return;
+      thema = thema === b.dataset.thema ? null : b.dataset.thema;
+      tekenIngang(); tekenLijst();
+    });
+
+    el("bevindingzoek").addEventListener("input", e => {
+      filtertekst = e.target.value.trim();
+      tekenLijst();
+    });
+
+    el("wisfilter").addEventListener("click", () => {
+      rol = null; thema = null; filtertekst = ""; el("bevindingzoek").value = "";
+      tekenIngang(); tekenLijst(); tekenPanelen();
+      const u = new URL(location);
+      u.searchParams.delete("rol"); history.replaceState(null, "", u);
+    });
+
+    el("bevindinglijst").addEventListener("click", e => {
+      const b = e.target.closest("[data-bev]");
+      if (b) openKaart(b.dataset.bev);
+    });
+
+    el("panelen").addEventListener("click", e => {
+      const naar = e.target.closest("[data-naar]");
+      if (naar) { openKaart(naar.dataset.naar, Number(naar.dataset.vanaf)); return; }
+      const sluit = e.target.closest("[data-sluit]");
+      if (sluit) {
+        spoor = spoor.slice(0, Number(sluit.dataset.sluit));
+        tekenPanelen(); tekenLijst();
+      }
+    });
 
     // ---- De rest van de pagina --------------------------------------------------------------
 
@@ -863,12 +864,6 @@
     }
     el("zoekform").addEventListener("submit", e => { e.preventDefault(); zoek(); });
 
-    let hertekenen;
-    addEventListener("resize", () => {
-      clearTimeout(hertekenen);
-      hertekenen = setTimeout(() => { if (D) { stapelOpElkaar(); draai(); } }, 150);
-    });
-
     // ---- Opstarten ---------------------------------------------------------------------------
 
     (async () => {
@@ -877,18 +872,18 @@
       el("titel").textContent = `${D.dossier.naam} — kennisbasis leefomgeving`;
       el("ondertitel").textContent = D.dossier.ondertitel;
       el("status").textContent = D.dossier.status;
-      el("hint").textContent = `${D.telling.blokjes_onbesproken} van de ${D.telling.blokjes} `
-        + `blokjes staan gestippeld: daarover zeggen deze rapporten niets.`;
       document.title = `LeefomgevingLab — ${D.dossier.naam}`;
       toonGezond(); toonBronnen(); toonThemas(); toonVerbanden();
       toonGraafvragen(); toonTabellen(); toonVoorbeelden();
 
+      // Een rol en een bevinding zijn allebei deelbaar: ?rol=bedrijf&bevinding=ar-geenoptelsom
+      // opent precies dat. Zonder adres per bevinding is "kijk hier eens naar" een routebeschrijving.
       const p = new URLSearchParams(location.search);
-      if (BLIKKEN[p.get("blik")]) [ax, ay] = BLIKKEN[p.get("blik")];
-      tekenPlaat();
-      const start = p.get("blokje");
-      if (start && document.querySelector(`.tegel[data-sleutel="${start}"]`)) kies(start);
-      else el("paneel").innerHTML = beginPaneel();
+      const gewenst = p.get("rol");
+      if (gewenst && D.rollen.some(r => r.id === gewenst)) rol = gewenst;
+      const start = p.get("bevinding");
+      if (start && alleBevindingen().some(b => b.id === start)) spoor = [start];
+      tekenIngang(); tekenLijst(); tekenPanelen();
 
       el("voet").textContent = `Kennisbasis leefomgeving · dossier ${D.dossier.naam} · `
         + `${D.telling.bevindingen} bevindingen uit ${D.bronnen.length} openbare rapporten, `

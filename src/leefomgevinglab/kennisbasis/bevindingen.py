@@ -954,6 +954,13 @@ HERKOMST = [
     },
     {
         "van": "lab",
+        "wat": "Wat een bevinding voor een rol betekent (het gevolg)",
+        "bron": "Volledig van dit lab. Geen van de rapporten zegt wat zijn bevinding voor een "
+                "bedrijf, een planjurist of een financier betekent; dat is afgeleid uit de "
+                "bevinding zelf en staat per gevolg naast de bevinding waaruit het volgt.",
+    },
+    {
+        "van": "lab",
         "wat": "De lablijn: wat hier op echte data gemeten is",
         "bron": "Metingen van dit lab op publieke bronnen, elk met een eigen pagina waar de "
                 "afleiding staat. Zij bevestigen geen rapport en worden door geen rapport "

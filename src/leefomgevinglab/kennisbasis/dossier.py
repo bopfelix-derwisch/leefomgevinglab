@@ -15,6 +15,7 @@ from leefomgevinglab.kennisbasis import bevindingen as bevindingen_mod
 from leefomgevinglab.kennisbasis import bronnen as bronnen_mod
 from leefomgevinglab.kennisbasis import graaf as graaf_mod
 from leefomgevinglab.kennisbasis import index as index_mod
+from leefomgevinglab.kennisbasis import perspectief as perspectief_mod
 from leefomgevinglab.kennisbasis import vindplaats as vindplaats_mod
 
 #: Het dossier. Eén onderwerp, bewust klein gehouden: dit is de eerste van wat meer dossiers
@@ -107,6 +108,12 @@ def dossier() -> dict:
         "dossier": DOSSIER,
         "bronnen": bronnen_mod.overzicht(),
         "themas": bevindingen_mod.per_thema(),
+        # De lezerskant: wie leest dit, en wat betekent een bevinding voor hém. Zie
+        # `perspectief.py` — zonder dit modelleert het dossier alleen de afzender.
+        "rollen": perspectief_mod.rollen(),
+        "gevolgen": {b["id"]: perspectief_mod.gevolgen_bij(b["id"])
+                     for b in bevindingen_mod.BEVINDINGEN},
+        "perspectief": perspectief_mod.telling(),
         "verbanden": bevindingen_mod.verbanden(),
         "onbesproken": bevindingen_mod.onbesproken(),
         "herkomst": bevindingen_mod.HERKOMST,
