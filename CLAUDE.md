@@ -22,6 +22,25 @@ Dan: `core/config.yaml`
 
 ---
 
+## Pushen mag hier zelfstandig
+
+**Afwijking van de machine-brede regel.** `~/.claude/CLAUDE.md` zegt "committen mag zelfstandig,
+pushen nooit" — voor dít project heeft Bob dat op 2026-11-28 opgeheven: *"Push en doe dat
+voortaan altijd hier."* Pushen naar `origin/master` hoeft dus niet meer per keer gevraagd te
+worden.
+
+Wat daarmee **niet** vervalt, want dat was de reden achter die regel en niet de regel zelf:
+- Eerst de suite groen (en live geverifieerd waar dat kan), dan pas pushen.
+- Alleen wat bij de taak hoort; geen ongerelateerde untracked bestanden meenemen.
+- Nooit op `master` beginnen met werk — eerst een branch, dan mergen.
+- De drie bestanden die nooit mee mogen: de twee `LeefomgevingLab architectuuropzet v0_*.md`
+  en `notebooks/meting_vs_norm.png`.
+- `core/location_private.yaml` blijft buiten elke commit.
+
+Voor de andere projecten op orin3 geldt de machine-brede regel onverkort.
+
+---
+
 ## Repo-locatie
 
 | Repo | Pad | Remote |
