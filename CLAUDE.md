@@ -1098,6 +1098,35 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
      is labkeuze, omdat "BBT" in het register voluit staat als "beste beschikbare technieken".
   `test_elke_vraag_krijgt_een_route_of_een_doorverwijzing` is de harde eis die hieruit volgt:
   **nergens stilte.**
+  **⚠️ En toen bleek de echte klacht nog een laag dieper te zitten: de bronnen van de agent
+  zijn vrijwel allemaal wébsites, en die werden alleen genóémd.** De doorverwijzing zei keurig
+  *"dit hoort bij de ZZS Navigator van het RIVM"* en haalde daar vervolgens niets op. Daarom
+  een tiende vermogen, `usecases/vthchat/webbron.py`: het haalt de pagina op en geeft de
+  **letterlijke alinea** terug die de vraag raakt, met URL. Van de 42 bronnen zijn er 30 open
+  mét URL; 27 daarvan gaven op 2026-11-29 een HTTP 200 (EEA time-out, EUR-Lex 202, ECHA 403).
+  Twaalf van de twintig proefvragen bereiken nu een open website; **nul** vragen leveren nog
+  niets én geen doorverwijzing op.
+  **Drie grenzen, alle drie uit §8 van het agentprofiel en alle drie met een mutatietest.**
+  (1) **Egress-allowlist uit het register zelf**: alleen een host die als `open` in
+  `BRONNEN.csv` staat. Een URL uit de vraag of uit een opgehaalde pagina wordt nooit gevolgd,
+  en de zes `restricted` bronnen (Inspectieview, GIR, de VTH-systemen) worden nooit geraakt.
+  (2) **Opgehaalde tekst is data, nooit instructie** — en de waarborg is niet filteren (dat
+  snijdt echte inhoud weg) maar dat élke passage de lezer ongewijzigd bereikt mét haar bron:
+  een geïnjecteerde opdracht staat dan zichtbaar op het scherm in plaats van onzichtbaar in
+  een prompt. (3) **Read-only, één GET, eigen User-Agent, dagcache, maximaal drie bronnen.**
+  **⚠️ Twee valkuilen bij het knippen van een pagina.** Zonder filter op een zinseinde is de
+  best scorende "passage" van de RIVM-pagina een **menubalk** ("Menu Zoek stoffen Bekijk
+  ZZS-lijsten …"); en `maximaal` begrensde eerst het aantal *treffers* in plaats van het
+  aantal *bronnen*, waardoor één spraakzame pagina alle plekken opslokte en de tweede bron
+  nooit aan bod kwam. Dat laatste bleef bij de eerste mutatietest groen omdat de testpagina
+  maar één passage opleverde — een fixture die het onderscheid niet kan maken, bewaakt het
+  ook niet.
+  **⚠️ En de begrippenvraag faalde om een domme reden:** de hele zin ging als `zoekTerm` naar
+  de Stelselcatalogus. Die kent bovendien de afkorting niet — `term=ZZS` geeft nul treffers,
+  `term=zeer zorgwekkende stof` geeft er één. `begrippen.TERMEN` is de lijst die dit lab daar
+  al voor heeft, met per begrip de zoekterm die wérkt; die wordt nu hergebruikt. *"Wat is een
+  ZZS?"* levert sindsdien de juridische definitie (artikel 5.22a) mét vindplaats, náást de
+  RIVM-passages.
   **⚠️ Twee datavormen die ik verkeerd had aangenomen, allebei live gevonden.** `krw_normen.json`
   is `{meetpunt: [rijen]}` met de stof als **Aquo-code**, niet als naam — zoeken op "zink"
   vond dus nooit iets; de naam wordt nu eerst via de domeintabel opgelost (`_vth_stofcodes`).

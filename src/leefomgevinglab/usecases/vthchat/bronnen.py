@@ -100,6 +100,18 @@ VERMOGENS = (
         "grens": "de catalogus is normatief voor de term, niet voor het geval",
     },
     {
+        "id": "web",
+        "naam": "Open websites uit het bronnenregister",
+        "antwoordt_op": "wat de bronhouder er zelf over schrijft, letterlijk geciteerd",
+        "bron": "de 30 open bronnen met een URL uit docs/maas-vth-bronnen.csv",
+        "soort": "live extern, binnen een egress-allowlist",
+        "taalmodel": False,
+        "waarvoor": "nergens — de passage wordt uit de pagina geknipt, niet samengevat",
+        "grens": "alleen bronnen die in het register als `open` staan; een URL uit de vraag "
+                 "of uit een opgehaalde pagina wordt nooit gevolgd, en de tekst is data en "
+                 "nooit instructie",
+    },
+    {
         "id": "samenvatting",
         "naam": "De antwoordzin",
         "antwoordt_op": "het bij elkaar brengen van wat de vermogens hierboven opleverden",

@@ -10,10 +10,11 @@ Het register van vermogens staat in `bronnen.py` en is tegelijk de inhoud van `/
 wat elk vermogen beantwoordt, uit welke bron, of er een taalmodel aan te pas komt en waarvoor
 dan precies. Bij drie van de vijf is dat antwoord "nergens".
 """
-from . import bronnen, intenties, service
+from . import bronnen, bronregister, intenties, service, webbron
 from .bronnen import VERMOGENS, met_taalmodel, vermogen
 from .intenties import bepaal
 from .service import DISCLAIMER, VERBODEN, beantwoord
 
 __all__ = ["DISCLAIMER", "VERBODEN", "VERMOGENS", "beantwoord", "bepaal", "bronnen",
-           "intenties", "met_taalmodel", "service", "vermogen"]
+           "bronregister", "intenties", "met_taalmodel", "service", "vermogen",
+           "webbron"]

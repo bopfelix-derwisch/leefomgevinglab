@@ -988,11 +988,45 @@ def api_vth_chat(req: VthChatVraag):
                 "aantal": len(passages)}
 
     def haal_begrip(vraag: str, vestiging):
-        treffers = _stelselcatalogus().zoek(vraag)
-        return {"treffers": [{"tekst": f"{t.get('term')}: {t.get('definitie')}",
-                              "vindplaats": t.get("vindplaats")
-                              or "Stelselcatalogus Omgevingswet"} for t in treffers[:4]],
-                "aantal": len(treffers)}
+        """De Stelselcatalogus, bevraagd met een **term** en niet met de hele vraag.
+
+        **Dit was de reden dat "wat is een ZZS" niets opleverde.** De hele zin ging als
+        `zoekTerm` naar de catalogus, en daar matcht niets op. Bovendien kent de catalogus de
+        afkorting niet: `term=ZZS` geeft nul treffers, `term=zeer zorgwekkende stof` geeft er
+        één. `begrippen.TERMEN` is de lijst die dit lab daar al voor heeft, met per begrip de
+        zoekterm die werkelijk werkt — die wordt hier hergebruikt in plaats van een tweede,
+        afdrijvende lijst.
+        """
+        plat = (vraag or "").lower()
+        zoektermen = []
+        for t in begrippen_mod.TERMEN:
+            for haak in (t["id"].replace("_", " "), t["term"].lower(), t["zoekterm"].lower()):
+                if len(haak) >= 3 and re.search(r"\b" + re.escape(haak) + r"\b", plat):
+                    zoektermen.append(t["zoekterm"])
+                    break
+        if not zoektermen:
+            # Geen bekend begrip: val terug op de vraag zonder vraagwoorden, want een hele zin
+            # als zoekterm levert gegarandeerd niets.
+            kaal = re.sub(r"^(wat|wie|waar)\s+(is|zijn|betekent|betekenen)\s+(een|de|het)?\s*",
+                          "", plat).strip(" ?.")
+            zoektermen = [kaal] if 3 <= len(kaal) <= 60 else []
+        if not zoektermen:
+            return {"reden": "geen term in deze vraag om de Stelselcatalogus mee te bevragen"}
+        treffers = []
+        for term in dict.fromkeys(zoektermen):
+            try:
+                for t in _stelselcatalogus().zoek(term)[:3]:
+                    treffers.append({
+                        "tekst": f"{t.get('term')}: {t.get('definitie')}",
+                        "vindplaats": t.get("vindplaats")
+                        or "Stelselcatalogus Omgevingswet"})
+            except ConnectorError as exc:
+                return {"reden": f"de Stelselcatalogus antwoordde niet ({exc})"}
+        return {"treffers": treffers[:4], "aantal": len(treffers),
+                "gezocht_op": list(dict.fromkeys(zoektermen)),
+                "reden": None if treffers else
+                         f"de Stelselcatalogus kent geen begrip "
+                         f"{', '.join(dict.fromkeys(zoektermen))!r}"}
 
     def haal_meting(vraag: str, vestiging):
         """De verdichte WKP-meetset: mediaan en maximum per meetpunt en stof."""
@@ -1087,9 +1121,21 @@ def api_vth_chat(req: VthChatVraag):
                              for r in regelingen[:6]],
                 "aantal": len(regelingen)}
 
+    def haal_web(vraag: str, kandidaten):
+        """De open websites uit het bronnenregister, binnen de egress-allowlist.
+
+        `kandidaten` komt uit de doorverwijzing en is dus al op relevantie gerangschikt;
+        `webbron.raadpleeg` controleert daarnaast zélf of elke URL in het register staat --
+        een tweede slot op dezelfde deur, omdat dit de enige plek in dit lab is waar een
+        vrije website wordt opgehaald.
+        """
+        cache = _config.get("leefomgevinglab", {}).get("cache_dir", "/tmp/llab_cache")
+        return vthchat_mod.webbron.raadpleeg(vraag, kandidaten, _vth_bronregister(), cache)
+
     return vthchat_mod.beantwoord(
         req.vraag, namen=namen,
         halers={"vergunning": haal_vergunning if per_id else None, "graaf": haal_graaf,
+                "web": haal_web,
                 "kennisbasis": haal_kennisbasis, "begrip": haal_begrip,
                 "meting": haal_meting, "norm": haal_norm, "stof": haal_stof,
                 "regels": haal_regels},

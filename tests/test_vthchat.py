@@ -179,11 +179,24 @@ def test_de_taalregel_is_dezelfde_als_die_van_toezicht():
     assert set(service_mod.VERBODEN) == set(toezicht_uitleg._VERBODEN)
 
 
-def test_de_module_doet_zelf_geen_netwerk():
+def test_alleen_webbron_mag_het_net_op_en_dan_nog_injecteerbaar():
+    """**Deze test is bijgesteld, niet verzwakt.** Hij eiste eerst dat geen enkele module van
+    dit package netwerk doet; sinds `webbron` de open websites uit het register ophaalt is dat
+    niet meer waar, en een test die dan maar wordt geschrapt bewaakt niets.
+
+    De grens die wél klopt: de orkestratie blijft netwerkvrij — anders kan geen test haar
+    toetsen zonder vier bronnen tegelijk op te hebben — en `webbron` raakt het net uitsluitend
+    via `_standaard_ophalen`, zodat een aanroeper die functie altijd kan vervangen.
+    """
     import pathlib
     basis = pathlib.Path(service_mod.__file__).parent
     for pad in sorted(basis.glob("*.py")):
         tekst = pad.read_text(encoding="utf-8")
+        if pad.name == "webbron.py":
+            assert tekst.count("httpx.") == 1, "precies één plek waar het net wordt geraakt"
+            assert "def _standaard_ophalen" in tekst
+            assert "ophalen or _standaard_ophalen" in tekst, "altijd te vervangen"
+            continue
         assert "httpx" not in tekst, pad.name
         assert "requests" not in tekst, pad.name
 
@@ -295,3 +308,28 @@ def test_elke_vraag_krijgt_een_route_of_een_doorverwijzing():
         if not d["blokken"] and not d["doorverwijzing"]:
             stil.append(v)
     assert not stil, "deze vragen leveren niets en verwijzen nergens heen: " + "; ".join(stil)
+
+
+def test_de_meeste_proefvragen_bereiken_een_open_website_uit_het_register():
+    """**De klacht die het webvermogen opleverde:** de bronnen van de agent zijn vrijwel
+    allemaal websites, en die werden alleen genoemd, niet bevraagd. Gemeten: twaalf van de
+    twintig proefvragen raken nu minstens één open bron uit het register."""
+    reg = bronregister_mod.laad(BRONNEN)
+    leeg = {k: (lambda v, w: {"treffers": []}) for k in
+            ("vergunning", "graaf", "kennisbasis", "begrip", "meting", "norm", "stof",
+             "regels", "web")}
+    met_web = [v for v in PROEFVRAGEN
+               if any(b["vermogen"] == "web" for b in
+                      vthchat.beantwoord(v, namen=NAMEN, bronregister=reg,
+                                         halers=leeg)["blokken"])]
+    assert len(met_web) >= 10, (
+        f"maar {len(met_web)} van de {len(PROEFVRAGEN)} vragen bereiken een open website")
+
+
+def test_zonder_bronregister_vuurt_het_webvermogen_niet():
+    """Geen register betekent geen allowlist, en zonder allowlist mag er niets opgehaald
+    worden. Dat moet uit de code volgen en niet uit het toeval dat er geen kandidaten zijn."""
+    d = vthchat.beantwoord("Hoe werkt de immissietoets?", bronregister=[],
+                           halers={"web": lambda v, k: {"treffers": [{"tekst": "x",
+                                                                      "vindplaats": "y"}]}})
+    assert not any(b["vermogen"] == "web" for b in d["blokken"])

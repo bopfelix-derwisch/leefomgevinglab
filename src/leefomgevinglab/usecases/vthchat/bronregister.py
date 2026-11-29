@@ -79,7 +79,9 @@ def _termen(rij: dict) -> set[str]:
     """De onderscheidende woorden van één bron, uit haar eigen kolommen."""
     ruw = " ".join(str(rij.get(k) or "")
                    for k in ("bron", "informatie", "ontsluiting", "houder"))
-    woorden = {w for w in re.split(r"[^\w]+", _normaliseer(ruw)) if len(w) >= 4}
+    # Drie letters en niet vier: de bron die "ZZS Navigator" heet verloor anders haar eigen
+    # kenmerkende woord, en de vraag "wat is een ZZS" vond daardoor de RIVM-navigator niet.
+    woorden = {w for w in re.split(r"[^\w]+", _normaliseer(ruw)) if len(w) >= 3}
     return woorden - _STOPWOORDEN
 
 

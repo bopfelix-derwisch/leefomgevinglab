@@ -124,8 +124,20 @@ def beantwoord(vraag: str, *, namen=None, halers=None, bronregister=None, llm=No
     alle_halers.update(halers or {})
     halers = alle_halers
 
+    # **Het webvermogen hangt niet aan een trefwoord maar aan de doorverwijzing.** Welke
+    # open bron bij deze vraag hoort is al bepaald door het bronnenregister; een eigen
+    # trefwoordenlijst ernaast zou daarvan afdrijven. Het vuurt dus precies wanneer er een
+    # open bron te raadplegen valt.
+    kandidaten = [b for b in doorverwijzing(vraag, bronregister or [], maximaal=6)
+                  if (b.get("toegang") or "").startswith("open") and b.get("url")]
+    intenties = list(routering["intenties"])
+    if kandidaten and "web" in (halers or {}):
+        intenties.append({"vermogen": "web",
+                          "waarom": "het bronnenregister wijst " + ", ".join(
+                              b["id"] for b in kandidaten[:3]) + " aan als open bron hierover"})
+
     blokken: list[dict] = []
-    for intentie in routering["intenties"]:
+    for intentie in intenties:
         vid = intentie["vermogen"]
         haler = halers.get(vid)
         if haler is None:
@@ -133,7 +145,7 @@ def beantwoord(vraag: str, *, namen=None, halers=None, bronregister=None, llm=No
                                  reden="dit vermogen is in deze omgeving niet bekabeld"))
             continue
         try:
-            uit = haler(vraag, vestiging)
+            uit = (haler(vraag, kandidaten) if vid == "web" else haler(vraag, vestiging))
         except Exception as exc:  # noqa: BLE001 — een vermogen mag de chat nooit laten vallen
             blokken.append(_blok(vid, intentie["waarom"], "fout",
                                  reden=f"de bron antwoordde niet ({type(exc).__name__})"))
@@ -173,7 +185,7 @@ def beantwoord(vraag: str, *, namen=None, halers=None, bronregister=None, llm=No
         "doorverwijzing": verwijzingen if not iets_gevonden else [],
         "bronregister_geladen": bool(bronregister),
         "antwoord_herkomst": herkomst,
-        "routering": routering["intenties"],
+        "routering": intenties,
         "vestiging": {"id": vestiging[0], "naam": vestiging[1]} if vestiging else None,
         "blokken": blokken,
         "geen_route": GEEN_INTENTIE if not routering["intenties"] else None,
