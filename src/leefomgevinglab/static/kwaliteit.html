@@ -65,7 +65,9 @@
       border-bottom: 1px solid var(--border); }
     .kaartje.heeft .kop { color: var(--accent); }
     .kaartje.mist .kop { color: var(--warn); }
-    .veldrij { display: grid; grid-template-columns: 112px 1fr; gap: 10px; padding: 7px 12px;
+    /* 152px en niet 112: "bewerkingsmethode" past niet in de smallere kolom en brak dan
+       midden in het woord ("bewerkingsmet / hode"). */
+    .veldrij { display: grid; grid-template-columns: 152px 1fr; gap: 10px; padding: 7px 12px;
       border-bottom: 1px solid #112a42; font-size: 12.5px; }
     .veldrij:last-child { border-bottom: none; }
     /* "geldigheidsperiode" is breder dan de labelkolom van 112px en liep over de tekst
@@ -177,6 +179,10 @@
     @media (max-width: 620px) {
       ul.aspects li { display: block; }
       ul.aspects li .tag { margin-right: 8px; }
+      /* Een labelkolom van 152px laat op een telefoon nog 160px over voor de tekst — dat
+         leest als een krantenkolom van drie woorden breed. Daar gaat het label op zijn
+         eigen regel. */
+      .veldrij { grid-template-columns: 1fr; gap: 3px; }
     }
 
     footer { padding: 26px 0 48px; color: var(--dim); font-size: 12px; }
@@ -419,18 +425,30 @@
     const metCode = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 
     function beeldVelden(d) {
-      const heeft = d.velden.map(v =>
-        `<div class="veldrij"><b>${esc(v.naam)}</b><span>${esc(v.wat)}` +
-        `<span class="vb">${esc(v.voorbeeld)}</span></span></div>`).join("");
+      // Twee groepen uit één lijst: wat dit lab las, en wat het liet liggen. De scheiding staat
+      // als `laat_liggen` in de bron, zodat zij niet op twee plekken uit elkaar kan lopen.
+      const rij = v => `<div class="veldrij"><b>${esc(v.naam)}</b><span>${esc(v.wat)}` +
+        `<span class="vb">${esc(v.voorbeeld)}</span></span></div>`;
+      const gebruikt = d.velden.filter(v => !v.laat_liggen);
+      const gemist = d.velden.filter(v => v.laat_liggen);
       const mist = d.gaten.map(g =>
         `<div class="veldrij"><b>${esc(g.veld)}</b><span>${esc(g.kost)}` +
         `<span class="gevolg">${esc(g.gevolg)}</span></span></div>`).join("");
-      return `<div class="wd"><h4>1 · Een vergunningvoorschrift is vijf velden</h4>
+      return `<div class="wd"><h4>1 · Wat een vergunningvoorschrift draagt — en wat wij ervan vroegen</h4>
         <p class="duiding">${esc(d.uitleg.velden)}</p>
         <div class="velden">
-          <div class="kaartje heeft"><div class="kop">wat de bron levert — ${d.velden.length} velden</div>
-            ${heeft}</div>
-          <div class="kaartje mist gaten"><div class="kop">wat ontbreekt — en wat dat kost</div>
+          <div class="kaartje heeft"><div class="kop">wat dit lab las — ${gebruikt.length} velden</div>
+            ${gebruikt.map(rij).join("")}</div>
+          <div class="kaartje mist"><div class="kop">wat het liet liggen — ${gemist.length} velden</div>
+            ${gemist.map(rij).join("")}</div>
+        </div>
+        <p class="bijschrift">De voorschriftentabel heeft ${nl(d.register.velden_in_bron)}
+          kolommen. Dit lab vroeg er ${nl(d.register.velden_opgevraagd_voorheen)} op en vraagt
+          er nu ${nl(d.register.velden_opgevraagd)}. Onder de niet-opgevraagde zaten precies de
+          gegevens waarvan het elders schreef dat de bron ze niet kent. Gecorrigeerd op
+          2026-11-29.</p>
+        <div class="velden" style="margin-top:14px">
+          <div class="kaartje mist gaten"><div class="kop">wat er ná die correctie nog ontbreekt</div>
             ${mist}</div>
         </div>
         <p class="bijschrift">${nl(d.register.voorschriften)} voorschriften over

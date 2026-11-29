@@ -32,7 +32,23 @@ BASIS = ("https://services-eu1.arcgis.com/S0XTphM6W3v0bENW/arcgis/rest/services/
 _VESTIGING_VELDEN = ("Kenmerk,Statutaire_naam,Plaats,Locatieomschrijving,URL,"
                      "Locatiecode,Vestigingsnummer_KvK")
 _VOORSCHRIFT_VELDEN = ("Kenmerk,Parameter,Waarde,Eenheid,Besluitdatum,Bemonsteringswijze,"
-                       "meetpunt_X_Coordinaat,meetpunt_Y_Coordinaat,Locatiecode")
+                       "meetpunt_X_Coordinaat,meetpunt_Y_Coordinaat,Locatiecode,"
+                       "Hoedanigheid,Bewerkingsmethode,Begin_datum_geldig,Eind_datum_geldig,"
+                       "Geldig_van,tot,Zaaknummer,URL")
+
+#: Hoeveel kolommen de voorschriftentabel werkelijk heeft, en hoeveel dit lab er tot
+#: 2026-11-29 opvroeg. Het eerste getal is een eigenschap van de bron en staat hier als
+#: constante omdat de laagdefinitie ophalen een extra verzoek kost; `tests/test_atlas_live.py`
+#: rekent het na op de echte FeatureServer, zodat het niet stil kan verouderen.
+VOORSCHRIFT_KOLOMMEN_IN_BRON = 33
+VOORSCHRIFT_VELDEN_VOORHEEN = 9
+
+#: Maandafkortingen zoals de bron ze in haar tekstvelden zet ("01-Jun-2025"). Met opzet een
+#: eigen tabel en geen `strptime("%d-%b-%Y")`: `%b` leest de **locale** van de draaiende
+#: machine, dus dezelfde code zou op een Nederlandstalige host stil `None` teruggeven voor
+#: precies die 162 rijen die de geldigheidsduur dragen.
+_MAANDEN = {m: i for i, m in enumerate(
+    ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
 
 BRON = {"naam": "Atlas voor een Schone Maas", "url": "https://atlas-smwk.hub.arcgis.com/",
         "houder": "Schone Maaswaterketen"}
@@ -45,6 +61,28 @@ def _datum(ms) -> str | None:
     try:
         return datetime.fromtimestamp(float(ms) / 1000.0, tz=timezone.utc).strftime("%Y-%m-%d")
     except (TypeError, ValueError, OSError):
+        return None
+
+
+def _tekstdatum(s) -> str | None:
+    """`Eind_datum_geldig` en `tot` zijn **tekst** ("01-Jun-2025"), niet `esriFieldTypeDate`.
+
+    Twee velden van hetzelfde type datum in dezelfde tabel, de een als epoch en de ander als
+    Engelstalige string — daarom twee lezers. Wat niet aan dit patroon voldoet komt als `None`
+    terug in plaats van als ruwe tekst, zodat verderop nooit een string met een datum wordt
+    vergeleken.
+    """
+    if not s:
+        return None
+    deel = str(s).strip().split("-")
+    if len(deel) != 3:
+        return None
+    maand = _MAANDEN.get(deel[1][:3].lower())
+    if maand is None:
+        return None
+    try:
+        return f"{int(deel[2]):04d}-{maand:02d}-{int(deel[0]):02d}"
+    except ValueError:
         return None
 
 
@@ -138,6 +176,20 @@ class SmwkAtlasConnector(BaseConnector):
                     "parameter": a.get("Parameter"), "waarde": a.get("Waarde"),
                     "eenheid": a.get("Eenheid"), "bemonstering": a.get("Bemonsteringswijze"),
                     "rd": [a.get("meetpunt_X_Coordinaat"), a.get("meetpunt_Y_Coordinaat")],
+                    # Vijf velden die de bron wél levert en dit lab tot 2026-11-29 niet opvroeg.
+                    # De twee geldigheidsparen staan op verschillend niveau en zijn dus geen
+                    # duplicaat van elkaar: `Begin_datum_geldig`/`Eind_datum_geldig` horen bij
+                    # dit voorschrift, `Geldig_van`/`tot` bij de vergunning eromheen. Op 81
+                    # rijen lopen ze uiteen -- Sitech schrijft per stof een aanscherping in de
+                    # tijd, binnen een vergunning die tot eind 2027 loopt.
+                    "hoedanigheid": (a.get("Hoedanigheid") or "").strip() or None,
+                    "bewerkingsmethode": (a.get("Bewerkingsmethode") or "").strip() or None,
+                    "geldig_van": _datum(a.get("Begin_datum_geldig")),
+                    "geldig_tot": _tekstdatum(a.get("Eind_datum_geldig")),
+                    "vergunning_geldig_van": _datum(a.get("Geldig_van")),
+                    "vergunning_geldig_tot": _tekstdatum(a.get("tot")),
+                    "zaaknummer": (a.get("Zaaknummer") or "").strip() or None,
+                    "url": (a.get("URL") or "").strip() or None,
                 })
                 post["besluitdatum"] = post["besluitdatum"] or _datum(a.get("Besluitdatum"))
 

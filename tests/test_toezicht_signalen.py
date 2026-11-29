@@ -4,6 +4,8 @@ Deze module test alle tien regels: de zeven die aan de vergunning zelf genoeg he
 de drie die meetdata en stroomrichting nodig hebben, via `context` aangeleverd (taak 2):
 `geen_onafhankelijke_meting`, `norm_overschreden_bovenstrooms`, `stof_buiten_register`.
 """
+from datetime import date
+
 import pytest
 
 from leefomgevinglab.usecases.toezicht import signalen
@@ -27,7 +29,8 @@ from leefomgevinglab.usecases.toezicht import signalen
 # - stof_buiten_register: PFOA staat in `overschrijdingen` maar niet in `register_codes`.
 # - vergunning_niet_te_vinden: `kenmerk` ontbreekt.
 # - niet_regime_zuiver: de twee Zink-voorschriften dragen een `bemonstering`.
-# - geen_geldigheidsduur: er zijn voorschriften, en de Atlas kent nergens een geldigheidsperiode.
+# - geen_geldigheidsduur: geen van deze voorschriften draagt een `geldig_tot`.
+# - verlopen_voorschrift: "Zwevende stof" draagt een `geldig_tot` dat vóór de peildatum ligt.
 VESTIGING_MET_ALLES = {
     "naam": "Volledig signaaldossier (test)",
     "url": "https://example.org/vergunning",
@@ -39,7 +42,8 @@ VESTIGING_MET_ALLES = {
         {"parameter": "Zink", "waarde": 2.0, "eenheid": "milligram per liter", "aquo": "Zn",
          "bemonstering": "Steekmonster"},
         {"parameter": "Zwevende stof", "waarde": 30.0, "eenheid": "milligram per liter",
-         "aquo": "ZS", "aquo_status": "Vervallen"},
+         "aquo": "ZS", "aquo_status": "Vervallen",
+         "geldig_van": "2015-01-01", "geldig_tot": "2025-06-01"},
         {"parameter": "Onbekend sulfiet-mengsel", "waarde": 1.0, "eenheid": "milligram per liter",
          "aquo": None},
         {"parameter": "Zuurgraad", "waarde": 7.0, "eenheid": "dimensieloos", "aquo": "pH"},
@@ -58,6 +62,9 @@ CONTEXT_MET_ALLES = {
          "gemeten": 5.0, "norm": 3.0, "eenheid": "ug/l"},
     ],
     "register_codes": {"Zn", "ZS"},
+    # Vastgezet, niet `date.today()`: anders verschuift de uitkomst van deze fixture met de
+    # kalender zodra een grenswaarde verloopt.
+    "peildatum": date(2026, 11, 29),
 }
 
 
@@ -159,7 +166,8 @@ def test_een_grenswaarde_van_nul_geeft_geen_zerodivisionerror():
 def test_een_vervallen_aquo_code_geeft_een_signaal():
     v = {"voorschriften": [
         {"parameter": "Zwevende stof", "waarde": 30.0, "eenheid": "milligram per liter",
-         "aquo": "ZS", "aquo_status": "Vervallen"},
+         "aquo": "ZS", "aquo_status": "Vervallen",
+         "geldig_van": "2015-01-01", "geldig_tot": "2025-06-01"},
         {"parameter": "Zink", "waarde": 0.5, "eenheid": "milligram per liter", "aquo": "Zn"}]}
     uit = signalen.regel_vervallen_code(v, {})
     assert len(uit) == 1
@@ -296,8 +304,50 @@ def test_geen_geldigheidsduur_geeft_precies_een_signaal_per_dossier():
     uit = signalen.regel_geen_geldigheidsduur(v, {})
     assert len(uit) == 1, "één signaal voor het hele dossier, niet één per voorschrift"
     s = uit[0]
-    assert s["signaal"] == "geen geldigheidsduur"
+    assert s["signaal"] == "geen einddatum"
     assert s["zwaarte"] == "laag"
+    assert s["omvang"] == 2
+
+
+def test_geen_geldigheidsduur_zwijgt_als_elk_voorschrift_een_einddatum_draagt():
+    """**De regel stond op een onjuiste aanname** en vuurde registerbreed met de motivering dat
+    de Atlas geen geldigheidsperiode kent. Die velden bestaan wél; de regel moet dus kunnen
+    zwijgen, anders bewaakt zij niets meer dan haar eigen bestaan."""
+    v = {"voorschriften": [
+        {"parameter": "Zink", "waarde": 0.5, "eenheid": "milligram per liter",
+         "geldig_van": "2020-01-01", "geldig_tot": "2030-01-01"}]}
+    assert signalen.regel_geen_geldigheidsduur(v, {}) == []
+
+
+def test_een_verlopen_grenswaarde_is_een_bevinding_met_bewijs():
+    v = {"voorschriften": [
+        {"parameter": "Zink", "waarde": 0.5, "eenheid": "milligram per liter",
+         "geldig_van": "2015-01-01", "geldig_tot": "2025-06-01"},
+        {"parameter": "Lood", "waarde": 0.1, "eenheid": "milligram per liter",
+         "geldig_van": "2015-01-01", "geldig_tot": "2030-01-01"}]}
+    uit = signalen.regel_verlopen_voorschrift(v, {"peildatum": date(2026, 11, 29)})
+    assert len(uit) == 1
+    assert uit[0]["signaal"] == "verlopen grenswaarde"
+    assert uit[0]["omvang"] == 1
+    assert uit[0]["bewijs"][0]["parameter"] == "Zink"
+    assert not signalen.is_voorbehoud("verlopen_voorschrift"), "dit is een bevinding"
+
+
+def test_een_vestiging_waarvan_alles_verlopen_is_zegt_dat_in_de_kop():
+    """Drie van de 69 vergunningen in het echte register dragen geen enkele geldende eis meer.
+    Dat is iets anders dan "één verlopen grenswaarde" en hoort dus anders te lezen."""
+    v = {"voorschriften": [
+        {"parameter": "Zink", "waarde": 0.5, "eenheid": "milligram per liter",
+         "geldig_tot": "2025-06-01"}]}
+    uit = signalen.regel_verlopen_voorschrift(v, {"peildatum": date(2026, 11, 29)})
+    assert uit[0]["signaal"] == "alle grenswaarden zijn verlopen"
+
+
+def test_een_voorschrift_zonder_einddatum_is_niet_verlopen():
+    """`onbekend` mag niet als `verlopen` gaan tellen: 620 van de 782 rijen dragen geen
+    einddatum, dus die verwisseling zou vrijwel het hele register wegstrepen."""
+    v = {"voorschriften": [{"parameter": "Zink", "waarde": 0.5, "eenheid": "milligram per liter"}]}
+    assert signalen.regel_verlopen_voorschrift(v, {"peildatum": date(2026, 11, 29)}) == []
 
 
 def test_geen_voorschriften_geeft_geen_geldigheidssignaal():
@@ -361,8 +411,8 @@ def test_signalen_verzamelt_alle_regels_en_rangschikt_op_zwaarte_dan_omvang():
 
 
 def test_signalen_geeft_alleen_het_geldigheidsvoorbehoud_voor_een_schone_vestiging():
-    """Alle andere regels zwijgen; `geen_geldigheidsduur` vuurt altijd zodra er voorschriften
-    zijn, want de Atlas kent nergens een geldigheidsperiode per voorschrift."""
+    """Alle andere regels zwijgen; `geen_geldigheidsduur` vuurt hier omdat geen van deze twee
+    voorschriften een einddatum draagt."""
     v = {"naam": "Schoon", "url": "https://example.org", "kenmerk": "K1",
          "besluitdatum": "2020-01-01", "voorschriften": [
              {"parameter": "Zink", "waarde": 0.5, "eenheid": "milligram per liter",
@@ -370,7 +420,7 @@ def test_signalen_geeft_alleen_het_geldigheidsvoorbehoud_voor_een_schone_vestigi
              {"parameter": "Debiet", "waarde": 10.0, "eenheid": "kubieke meter per uur"}]}
     uit = signalen.signalen(v, {})
     assert len(uit) == 1
-    assert uit[0]["signaal"] == "geen geldigheidsduur"
+    assert uit[0]["signaal"] == "geen einddatum"
     assert uit[0]["zwaarte"] == "laag"
 
 
@@ -576,7 +626,7 @@ def test_stof_buiten_register_telt_dezelfde_stof_op_twee_meetpunten_als_een():
     assert len(uit[0]["bewijs"]) == 2
 
 
-def test_de_fixture_met_alles_laat_alle_tien_regels_vuren():
+def test_de_fixture_met_alles_laat_elke_regel_vuren():
     """Voorwaarde voor de taalregel-test hieronder: zonder dit zou die test een subset van de
     regels kunnen dekken zonder dat iemand het merkt."""
     regel_ids = {s["regel"] for s in signalen.signalen(VESTIGING_MET_ALLES, CONTEXT_MET_ALLES)}
@@ -592,29 +642,29 @@ def test_elke_regel_heeft_precies_een_laag():
         assert regel.laag in ("papier", "werkelijkheid"), regel.id
 
 
-def test_de_twee_lagen_dekken_samen_de_tien_regels():
+def test_de_twee_lagen_dekken_samen_alle_regels():
     """De splitsing uit het plan (2026-11-14-wasstraat-en-toezicht-splitsen.md, §"De splitsing,
     gemeten en niet bedacht"): 7 regels papier, 3 regels werkelijkheid, geen overlap en samen
-    precies de tien regels uit `DREMPELS`."""
+    precies de regels uit `DREMPELS`. Papier is er sinds `verlopen_voorschrift` een meer."""
     papier = {r.id for r in signalen.REGELS if r.laag == "papier"}
     werkelijkheid = {r.id for r in signalen.REGELS if r.laag == "werkelijkheid"}
     assert papier & werkelijkheid == set()
     assert papier | werkelijkheid == set(signalen.DREMPELS)
     assert werkelijkheid == {"geen_onafhankelijke_meting", "norm_overschreden_bovenstrooms",
                               "stof_buiten_register"}
-    assert len(papier) == 7 and len(werkelijkheid) == 3
+    assert len(papier) == 8 and len(werkelijkheid) == 3
 
 
 # -- De tweede as: voorbehoud of bevinding (fixronde eindreview, must-fix 5+6) -----------------
 
-def test_de_twee_sentinelregels_zijn_een_voorbehoud_en_de_andere_acht_niet():
+def test_de_twee_sentinelregels_zijn_een_voorbehoud_en_de_andere_negen_niet():
     """`is_voorbehoud` is afgeleid uit de drempel in `DREMPELS`, niet uit een lijst regel-id's --
     precies de les die dit project duur heeft betaald bij `Regel.laag`. De twee van vandaag zijn
     `niet_regime_zuiver` (vuurt juist omdat het regime er staat) en `geen_geldigheidsduur` (een
     tekort van de Atlas dat voor het hele register geldt)."""
     voorbehouden = {r for r in signalen.DREMPELS if signalen.is_voorbehoud(r)}
     assert voorbehouden == {"niet_regime_zuiver", "geen_geldigheidsduur"}
-    assert len(set(signalen.DREMPELS) - voorbehouden) == 8
+    assert len(set(signalen.DREMPELS) - voorbehouden) == 9
 
 
 def test_een_voorbehoudregel_weegt_altijd_laag_en_omgekeerd():

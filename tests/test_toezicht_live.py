@@ -545,7 +545,12 @@ def test_op_orde_is_bereikbaar_op_het_echte_register(register):
     tak bereikbaar is.
 
     Gemeten op 2026-11-15, mét de Aquo-domeintabel geladen: **4 van de 69** vergunningen houden
-    nul papierbevindingen over (HOECHSTNB, RMP, ANKERSM, MEELFW). Zonder die tabel zijn het 16 --
+    nul papierbevindingen over. Op 2026-11-29 zijn het er nog steeds vier, maar vier ándere
+    (DLB2005/9319, RWS-2015/34641, RWS-2016/1220, RWS-2016/48175) -- de Atlas is live, dus
+    *welke* vergunningen schoon zijn drijft mee met de bron. Nagemeten dat die verschuiving
+    **niet** van de geldigheidsfilter komt: met en zonder `geldig_van`/`geldig_tot` levert
+    dezelfde vier op. Daarom pint deze test de bereikbaarheid en niet de namen.
+    Zonder die tabel zijn het 16 --
     `vervallen_code` vuurt dan nergens, want elke code lijkt geldig. Die 55 treffers zijn het
     verschil tussen de twee getallen, en dat is precies waarom deze test de tabel eist in plaats
     van zonder verder te gaan.

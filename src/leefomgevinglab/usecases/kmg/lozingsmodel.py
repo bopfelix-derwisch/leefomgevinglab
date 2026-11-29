@@ -10,19 +10,25 @@ doet twee dingen die uit elkaar gehouden moeten worden:
    oefening. Een model dat alleen de velden vastlegt, maakt een onvolledige vergunning er netjes
    uitziend; een model dat de zekerheid meevoert, maakt zichtbaar wat er mist.
 
-**Wat de bron wel en niet geeft.** Een Atlas-voorschrift heeft vijf velden: `parameter`, `waarde`,
-`eenheid`, `bemonstering`, `rd`. Daarmee is de grondslag er wél — `bemonstering` onderscheidt een
-etmaalgemiddelde van een steekmonster, en dat is precies wat bepaalt welke grenswaarde geldt als
-er meerdere zijn. Maar twee dingen ontbreken volledig:
+**⚠️ Wat de bron geeft — en wat dit lab tot 2026-11-29 ten onrechte 'ontbrekend' noemde.** Hier
+stond dat een Atlas-voorschrift vijf velden heeft en dat hoedanigheid én geldigheidsperiode
+volledig ontbreken. Allebei onwaar. De voorschriftentabel draagt **33 velden**; de connector
+vroeg er negen op. `Hoedanigheid` is gevuld in **780 van de 782** rijen, `Begin_datum_geldig` in
+771 en `Eind_datum_geldig` in 162. "De bron kent het niet" was in werkelijkheid "wij vroegen het
+niet", en dat is een verschil dat dit model juist hoort te laten zien.
 
-* **De hoedanigheid.** Geen van de 49 parameternamen in het Maasstroomgebied zegt of het om de
-  totale of de opgeloste fractie gaat. De meetkant heeft dat veld wel, en voor zink is het bepalend:
-  de KRW-norm geldt op de opgeloste fractie. Keuze van dit lab, vastgelegd in `HOEDANIGHEID_AANNAME`:
-  een effluentvoorschrift wordt gelezen als de **totale** fractie, want zo wordt er in de praktijk
-  op gehandhaafd — maar die lezing is een aanname en reist als zodanig mee.
-* **De geldigheidsperiode.** Er is geen begin- en einddatum per voorschrift, alleen een
-  besluitdatum per vergunning. Een vervallen voorschrift is dus niet van een geldend te
-  onderscheiden.
+Wat er ná die correctie overblijft, is kleiner maar echt:
+
+* **De hoedanigheid staat er, maar zegt voor zink niets.** Van de 35 zinkvoorschriften dragen er
+  32 `Niet van toepassing` en 3 `t.o.v. maatgevende afvoer`; precies één rij in de hele tabel
+  zegt `na filtratie (opgeloste fractie)`. De waarde komt dus uit de bron (`NVT` is een echte
+  Aquo-hoedanigheid, dezelfde die de meetkant voert), maar de lézing ervan als *totale* fractie
+  blijft een aanname van dit lab — zie `HOEDANIGHEID_AANNAME`, dat nu alleen nog geldt voor de
+  twee rijen zonder waarde.
+* **De geldigheidsperiode staat er, maar is meestal open.** 620 van de 782 rijen dragen geen
+  einddatum, dus "geldt nog" is daar aangenomen en niet vastgesteld. Waar zij er wél staat is
+  zij hard: 116 rijen waren op 2026-11-29 verlopen en telden tot die dag mee in de vergunde
+  vracht. Zie `usecases/voorschrift_geldigheid`.
 
 **De parameterreferentie komt uit Aquo zelf.** `scripts/16` leest de **Aquo-domeintabel
 Parameter** — aquo.nl publiceert elke domeintabel als CSV — en houdt daaruit 5630 geldige codes
@@ -49,6 +55,20 @@ HOEDANIGHEID_AANNAME = {
     "zekerheid": "aangenomen",
     "herkomst": ("de bron noemt geen hoedanigheid; een effluentvoorschrift wordt hier gelezen als "
                  "de totale fractie, omdat daar in de praktijk op gehandhaafd wordt"),
+}
+
+#: De hoedanigheden zoals de Atlas ze schrijft, naar de Aquo-code die de meetkant ook voert.
+#: Alleen wat eenduidig te vertalen is staat hier; de rest komt mét haar brontekst en zónder
+#: code door, want een verzonnen code zou de vergelijking met een meting schijnbaar mogelijk
+#: maken. `t.o.v. maatgevende afvoer` is met opzet niet gemapt: dat is geen fractie maar een
+#: rekenconditie, en hem op `NVT` zetten zou hem vergelijkbaar maken met een totaalmeting.
+HOEDANIGHEID_CODES = {
+    "niet van toepassing": "NVT",
+    "na filtratie (opgeloste fractie)": "nf",
+    "uitgedrukt in stikstof": "N",
+    "uitgedrukt als stikstof": "N",
+    "uitgedrukt in fosfor": "P",
+    "uitgedrukt als fosfor": "P",
 }
 
 # Eenheden zoals de Atlas ze schrijft, naar een code en een dimensie. De dimensie bepaalt wat je
@@ -113,6 +133,47 @@ def _veld(waarde, zekerheid: str, herkomst: str = "", **extra) -> dict:
     return {"waarde": waarde, "zekerheid": zekerheid, "herkomst": herkomst, **extra}
 
 
+def _hoedanigheid(voorschrift: dict) -> dict:
+    """De hoedanigheid zoals de bron haar geeft, met de code waar die eenduidig is.
+
+    Drie uitkomsten, en het onderscheid ertussen is de hele reden dat dit veld bestaat:
+    de bron geeft een hoedanigheid die naar een Aquo-code te vertalen is (dan `uit de bron`),
+    de bron geeft er een die dat niet is (dan óók `uit de bron`, maar zonder code — de tekst
+    reist mee zodat niemand haar voor `NVT` aanziet), of de bron geeft er geen (dan pas de
+    aanname die dit lab eerder op álle voorschriften toepaste).
+    """
+    ruw = (voorschrift.get("hoedanigheid") or "").strip()
+    if not ruw:
+        return _veld(HOEDANIGHEID_AANNAME["code"], HOEDANIGHEID_AANNAME["zekerheid"],
+                     HOEDANIGHEID_AANNAME["herkomst"], naam_bron=None)
+    code = HOEDANIGHEID_CODES.get(ruw.lower())
+    if code:
+        return _veld(code, "uit de bron", f"de bron noemt '{ruw}'", naam_bron=ruw)
+    return _veld(None, "uit de bron",
+                 f"de bron noemt '{ruw}'; daar hoort geen Aquo-hoedanigheid bij, dus is deze "
+                 "grenswaarde niet zonder meer met een meting te vergelijken", naam_bron=ruw)
+
+
+def _geldigheid(voorschrift: dict) -> dict:
+    """Van wanneer tot wanneer dit voorschrift geldt.
+
+    `ontbreekt` betekent hier echt ontbreken (11 van de 782 rijen dragen geen enkele datum).
+    Staat er een begindatum maar geen einddatum, dan is de periode open: dat is `aangenomen`,
+    niet `uit de bron` — de bron zegt niet dat het voorschrift onbeperkt geldt, zij zegt er
+    niets over.
+    """
+    van, tot = voorschrift.get("geldig_van"), voorschrift.get("geldig_tot")
+    if van and tot:
+        return _veld([van, tot], "uit de bron", f"geldig van {van} tot en met {tot}")
+    if van:
+        return _veld([van, None], "aangenomen",
+                     f"de bron geeft een begindatum ({van}) maar geen einddatum; dat het "
+                     "voorschrift nog geldt is hier aangenomen")
+    if tot:
+        return _veld([None, tot], "uit de bron", f"geldig tot en met {tot}; begindatum ontbreekt")
+    return _veld(None, "ontbreekt", "de bron geeft geen begin- en geen einddatum")
+
+
 def dataficeer(voorschrift: dict, referentie: dict) -> dict:
     """Eén Atlas-voorschrift naar het voorgestelde model, met de zekerheid per veld.
 
@@ -161,19 +222,14 @@ def dataficeer(voorschrift: dict, referentie: dict) -> dict:
 
     velden = {
         "parameter": parameter,
-        "hoedanigheid": _veld(HOEDANIGHEID_AANNAME["code"], HOEDANIGHEID_AANNAME["zekerheid"],
-                              HOEDANIGHEID_AANNAME["herkomst"]),
+        "hoedanigheid": _hoedanigheid(voorschrift),
         "eenheid": eenheid,
         "waarde": (_veld(voorschrift.get("waarde"), "uit de bron", "grenswaarde uit het voorschrift")
                    if voorschrift.get("waarde") is not None
                    else _veld(None, "ontbreekt", "de bron geeft geen waarde")),
         "grondslag": grondslag,
         "lozingspunt": lozingspunt,
-        # Niet in de Atlas aanwezig. Expliciet opnemen in plaats van weglaten: dit is een van de
-        # velden waarvoor het informatiemodel juist bestaat.
-        "geldigheid": _veld(None, "ontbreekt",
-                            "de bron kent geen geldigheidsperiode per voorschrift, alleen een "
-                            "besluitdatum per vergunning"),
+        "geldigheid": _geldigheid(voorschrift),
     }
 
     ontbreekt = sorted(k for k, v in velden.items() if v["zekerheid"] == "ontbreekt")

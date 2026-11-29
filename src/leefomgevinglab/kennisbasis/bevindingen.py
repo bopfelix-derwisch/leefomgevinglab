@@ -832,13 +832,16 @@ VERBANDEN = [
 LABLIJN = [
     {
         "thema": "zicht",
-        "wat": "In het enige publieke vergunningenregister dat dit lab live kan bevragen -- de "
-               "Atlas voor een Schone Maas -- draagt geen enkel voorschrift een "
-               "geldigheidsperiode. De vraag 'is deze vergunning actueel' is er niet te stellen, "
-               "laat staan te beantwoorden.",
+        "wat": "Dit lab hield een jaar lang vol dat het enige publieke vergunningenregister dat "
+               "het live kan bevragen -- de Atlas voor een Schone Maas -- geen "
+               "geldigheidsperiode per voorschrift kent. Onwaar: de bron draagt begin- en "
+               "einddatum, de connector vroeg ze niet op. 116 van de 782 voorschriften waren "
+               "verlopen en telden toch mee in de vergunde vracht; drie vergunningen dragen "
+               "geen enkele geldende eis meer. 'Wij vroegen het niet' is hier het verschil "
+               "tussen een tekort in het stelsel en een tekort in de eigen lezing ervan.",
         "waar": "/toezicht",
-        "hoe": "Tien deterministische signaalregels over 69 vergunde vestigingen; de regel over "
-               "de geldigheidsduur vuurt registerbreed.",
+        "hoe": "Elf deterministische signaalregels over 69 vergunde vestigingen; gevonden door "
+               "de velddefinitie van de brontabel naast de eigen query te leggen.",
     },
     {
         "thema": "zicht",
@@ -852,7 +855,7 @@ LABLIJN = [
         "thema": "samenhang",
         "wat": "De optelsom die volgens de Rekenkamer niet te maken is, maakt dit lab wél — op "
                "één publiek register, voor één stroomgebied. Over negen meetpunten verklaart "
-               "het vergunde deel 0 tot 28,5% van wat er gemeten wordt. Dat weerlegt niets: het "
+               "het vergunde deel 0 tot 21,5% van wat er gemeten wordt. Dat weerlegt niets: het "
                "laat zien hoe ver je komt met wat openbaar is, en waar het ophoudt.",
         "waar": "/maaskaart",
         "hoe": "Vergunde vrachten uit de Atlas voor een Schone Maas, opgeteld per waterlichaam "
@@ -876,7 +879,7 @@ LABLIJN = [
     },
     {
         "thema": "achteraf",
-        "wat": "Het vergunde deel verklaart 0 tot 28,5% van wat er in de rivier gemeten wordt; "
+        "wat": "Het vergunde deel verklaart 0 tot 21,5% van wat er in de rivier gemeten wordt; "
                "voor PFOA nergens iets, want die stof staat niet in het register. Wie alleen "
                "naar vergunningen kijkt, kijkt hoogstens naar een kwart van het probleem.",
         "waar": "/kmg",

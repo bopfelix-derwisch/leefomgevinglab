@@ -68,7 +68,7 @@ def _is_papierbevinding(regel_id: str) -> bool:
 
     **Eindreview, must-fix 5+6.** Hier stond eerder alleen `not _is_werkelijkheid(...)`, en
     daardoor telden twee sentinelregels mee die op bijna elke vergunning in het register vuren:
-    `geen_geldigheidsduur` op 69 van de 69 (de Atlas kent geen geldigheidsperiode per voorschrift)
+    `geen_geldigheidsduur` op bijna het hele register (620 van de 782 rijen dragen geen einddatum)
     en `niet_regime_zuiver` op 68 van de 69 (de regel vuurt juist als het regime er staat). Het
     minimum over het hele register was daarmee 1 en `op_orde` was onbereikbaar — de True-tak op
     `toezicht.html` was dode code. Erger: een inspecteur die "13 open" tegen "5 open" legde, las

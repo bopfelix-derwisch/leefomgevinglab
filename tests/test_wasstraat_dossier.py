@@ -76,8 +76,10 @@ def test_de_reparatiecatalogus_dekt_precies_de_papierbevindingen():
     De twee sentinelregels stonden hier eerder wél in, met een reparatie die de
     vergunningverlener niet kan of niet hoeft uit te voeren: `niet_regime_zuiver` vroeg om het
     bemonsteringsregime te vermelden terwijl de regel juist alleen vuurt als het er staat, en
-    `geen_geldigheidsduur` vroeg om een geldigheidsperiode die de Atlas per voorschrift niet
-    kent (69 van de 69 kregen die instructie). Zie must-fix 5+6 van de eindreview."""
+    `geen_geldigheidsduur` vroeg om een geldigheidsperiode "die de Atlas niet kent" (69 van de
+    69 kregen die instructie). Zie must-fix 5+6 van de eindreview. Die tweede motivering bleek
+    op 2026-11-29 zelf onjuist -- de bron kent die velden wél -- maar de regel blijft een
+    voorbehoud: 620 van de 782 rijen dragen geen einddatum."""
     assert set(wasstraat_dossier._REPARATIE_PER_REGEL) == _BEVINDING_REGELS
     assert set(wasstraat_dossier._REPARATIE_PER_REGEL).isdisjoint(_VOORBEHOUD_REGELS)
 
@@ -86,7 +88,7 @@ def test_de_voorbehoudcatalogus_dekt_precies_de_sentinelregels():
     assert set(wasstraat_dossier._VOORBEHOUD_PER_REGEL) == _VOORBEHOUD_REGELS
 
 
-def test_de_twee_catalogi_dekken_samen_de_zeven_papierregels_zonder_overlap():
+def test_de_twee_catalogi_dekken_samen_alle_papierregels_zonder_overlap():
     """Elke papierregel landt ergens -- als bevinding mét reparatie, of als voorbehoud mét
     uitleg. Geen regel valt stil tussen de twee."""
     reparaties = set(wasstraat_dossier._REPARATIE_PER_REGEL)
@@ -101,7 +103,7 @@ def test_de_sentinelregels_landen_als_voorbehoud_en_niet_als_bevinding():
     volledig = _volledig_dossier()
     d = wasstraat_dossier.papier_dossier(volledig)
     tekst = " ".join(d["voorbehouden"])
-    for kop in ("bemonsteringsregime", "geldigheidsperiode"):
+    for kop in ("bemonsteringsregime", "einddatum"):
         assert kop in tekst, kop
     assert all(s["regel"] not in _VOORBEHOUD_REGELS for s in d["signalen"])
 

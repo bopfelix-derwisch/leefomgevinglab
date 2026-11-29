@@ -30,8 +30,10 @@ extra scherp: het signaal zegt dat deze vestiging bovenstrooms ligt van een over
 dat zij haar veroorzaakt -- precies het voorbehoud dat `kmg.toerekening` voor dezelfde
 toerekening al voert (`VOORBEHOUD`, `is_bovenstrooms`).
 """
+from datetime import date
 from typing import Callable, NamedTuple
 
+from leefomgevinglab.usecases import voorschrift_geldigheid as geldigheid
 from leefomgevinglab.usecases.kmg import toerekening
 
 # Een voorschrift met een van deze eenheden is een concentratiegrens. Zonder een debietvoorschrift
@@ -131,7 +133,8 @@ DREMPELS = {
     "stof_buiten_register":       (1, "aantal gemeten stoffen zonder enig voorschrift"),
     "vergunning_niet_te_vinden":  (3, "aantal ontbrekende identificerende velden"),
     "niet_regime_zuiver":         (ALTIJD_LAAG, "altijd laag; dit is een voorbehoud, geen bevinding"),
-    "geen_geldigheidsduur":       (ALTIJD_LAAG, "altijd laag; geldt voor het hele register"),
+    "geen_geldigheidsduur":       (ALTIJD_LAAG, "altijd laag; aantal voorschriften zonder einddatum"),
+    "verlopen_voorschrift":       (1, "aantal voorschriften waarvan de einddatum is gepasseerd"),
 }
 
 
@@ -411,15 +414,45 @@ def regel_niet_regime_zuiver(vestiging: dict, context: dict) -> list[dict]:
 
 
 def regel_geen_geldigheidsduur(vestiging: dict, context: dict) -> list[dict]:
-    """Geen geldigheidsduur -- de Atlas kent geen geldigheidsperiode per voorschrift, alleen een
-    besluitdatum per vergunning (zie `kmg.lozingsmodel`). Dat geldt voor het hele dossier in één
-    keer, dus precies één signaal per vestiging, nooit één per voorschrift. Ook deze regel weegt
-    altijd `laag` via de drempel-99-sentinel in `zwaarte()`; `omvang` draagt hier gewoon de
-    echte telling, hoeveel voorschriften het betreft."""
-    voorschriften = vestiging.get("voorschriften") or []
-    if not voorschriften:
+    """Geen einddatum -- dit voorschrift is niet van een vervallen voorschrift te onderscheiden.
+
+    **⚠️ Deze regel stond tot 2026-11-29 op een onjuiste aanname.** Zij vuurde op élke vestiging
+    met de motivering dat de Atlas geen geldigheidsperiode per voorschrift kent. Dat was niet
+    waar: de bron draagt `Begin_datum_geldig` en `Eind_datum_geldig`, de connector vroeg ze
+    alleen niet op. De regel telt nu de voorschriften die **werkelijk** geen einddatum dragen,
+    en zwijgt bij een vestiging waar ze allemaal een einddatum hebben.
+
+    Blijft een voorbehoud en geen bevinding: 620 van de 782 rijen missen die datum, dus dit is
+    nog steeds een eigenschap van de bron en niet iets wat deze vergunninghouder kan oplossen.
+    """
+    zonder = [v for v in (vestiging.get("voorschriften") or []) if not v.get("geldig_tot")]
+    if not zonder:
         return []
-    return [_signaal("geen_geldigheidsduur", "geen geldigheidsduur", len(voorschriften), [])]
+    return [_signaal("geen_geldigheidsduur", "geen einddatum", len(zonder), [])]
+
+
+def regel_verlopen_voorschrift(vestiging: dict, context: dict) -> list[dict]:
+    """Verlopen grenswaarde -- de einddatum in de bron ligt vóór de peildatum.
+
+    Dit is wél een bevinding, en de scherpste die uit de geldigheidsvelden volgt: een vestiging
+    die in het register staat met uitsluitend verlopen eisen heeft daar geen enkele geldende
+    grenswaarde meer. Op het echte Maasregister zijn dat er drie, waaronder een
+    rioolwaterzuivering waarvan de laatste eis op 2022-01-01 afliep.
+
+    De peildatum komt uit `context` en valt terug op vandaag. Een regel die stil met de kalender
+    meeschuift maakt elke uitkomst onreproduceerbaar; de aanroeper mag hem dus vastzetten.
+    """
+    peil = context.get("peildatum") or date.today()
+    verlopen = [v for v in (vestiging.get("voorschriften") or [])
+                if geldigheid.status(v, peil) == geldigheid.VERLOPEN]
+    if not verlopen:
+        return []
+    bewijs = [{"parameter": v.get("parameter"), "waarde": v.get("waarde"),
+               "eenheid": v.get("eenheid"), "geldig_tot": v.get("geldig_tot")}
+              for v in verlopen[:5]]
+    alles = len(verlopen) == len(vestiging.get("voorschriften") or [])
+    kop = ("alle grenswaarden zijn verlopen" if alles else "verlopen grenswaarde")
+    return [_signaal("verlopen_voorschrift", kop, len(verlopen), bewijs)]
 
 
 REGELS: list[Regel] = [
@@ -441,6 +474,8 @@ REGELS: list[Regel] = [
           regel_vergunning_niet_te_vinden),
     Regel("niet_regime_zuiver", "toets niet regime-zuiver", "niet_regime_zuiver",
           regel_niet_regime_zuiver),
+    Regel("verlopen_voorschrift", "verlopen grenswaarde", "verlopen_voorschrift",
+          regel_verlopen_voorschrift),
     Regel("geen_geldigheidsduur", "geen geldigheidsduur", "geen_geldigheidsduur",
           regel_geen_geldigheidsduur),
 ]

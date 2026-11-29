@@ -49,13 +49,18 @@ def test_de_vier_zekerheden_komen_uit_het_model_zelf(w):
 
 
 def test_elk_veld_zegt_welke_zekerheid_het_hoogstens_kan_halen(w):
-    """**Dit is de kern van dit model, en het staat nergens anders uitgelegd.** Twee velden kunnen
-    per bron nooit 'uit de bron' zijn: de hoedanigheid is altijd een aanname en de
-    geldigheidsperiode ontbreekt altijd. Een model dat alleen velden vastlegt, laat een
-    onvolledige vergunning er netjes uitzien."""
+    """**Dit is de kern van dit model, en het staat nergens anders uitgelegd.**
+
+    Hier stond tot 2026-11-29 dat twee velden per bron nooit 'uit de bron' konden zijn: de
+    hoedanigheid zou altijd een aanname zijn en de geldigheidsperiode altijd ontbreken. Allebei
+    onwaar — de Atlas draagt beide velden, de connector vroeg ze niet op. De test pint nu de
+    gecorrigeerde positie, zodat de oude bewering niet terug kan sluipen."""
     velden = {v["veld"]: v for v in w["informatiemodel"]["velden"]}
-    assert velden["hoedanigheid"]["hoogste_zekerheid"] == "aangenomen"
-    assert velden["geldigheid"]["hoogste_zekerheid"] == "ontbreekt"
+    assert velden["hoedanigheid"]["hoogste_zekerheid"] == "uit de bron"
+    assert velden["geldigheid"]["hoogste_zekerheid"] == "uit de bron"
+    for veld in ("hoedanigheid", "geldigheid"):
+        assert "niet op" in velden[veld]["waarom"] or "bestaat" in velden[veld]["waarom"], (
+            f"{veld} hoort te zeggen dat de bron het veld wél draagt")
     assert velden["waarde"]["hoogste_zekerheid"] == "uit de bron"
     for v in velden.values():
         assert v["hoogste_zekerheid"] in lozingsmodel.ZEKERHEDEN

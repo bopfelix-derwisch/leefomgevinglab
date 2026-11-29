@@ -86,8 +86,8 @@ LEDEN = [
     {"id": "wasstraat", "pad": "/wasstraat", "label": "Wasstraat",
      "titel": "Papierdossier voor de vergunningverlener",
      "samenvatting": "Niet waar je moet gaan kijken, maar wat er aan de vergunning zelf moet "
-                     "rechtkomen: zeven deterministische regels die toetsen of het papier "
-                     "tegen zichzelf klopt — vijf met per bevinding de reparatie die eruit "
+                     "rechtkomen: acht deterministische regels die toetsen of het papier "
+                     "tegen zichzelf klopt — zes met per bevinding de reparatie die eruit "
                      "volgt, twee als voorbehoud dat voor het hele register geldt — plus de "
                      "pijplijn en de runlog die laten zien hoe het dossier tot stand kwam.",
      "live": ["Atlas voor een Schone Maas", "Aquo-domeintabel Parameter",

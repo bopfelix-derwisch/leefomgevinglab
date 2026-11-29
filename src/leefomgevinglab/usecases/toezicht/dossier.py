@@ -154,10 +154,13 @@ _HERKOMST_PER_REGEL = {
     "vergunning_niet_te_vinden": ("geen", ONTBREEKT),
     # (b) geen koppeling geprobeerd: eigen voorschrift, een voorbehoud over vergelijkbaarheid.
     "niet_regime_zuiver": ("geen", UIT_DE_BRON),
-    # (b) geen koppeling geprobeerd: geldt per definitie voor het hele dossier; bewijs is bewust
-    # leeg (zie `signalen.py`), dus de generieke lege-bewijs-regel hieronder bepaalt de
-    # zekerheid toch al op `ontbreekt`.
+    # (b) geen koppeling geprobeerd: het bewijs is de afwezigheid van een einddatum, dus bewust
+    # leeg (zie `signalen.py`), en de generieke lege-bewijs-regel hieronder bepaalt de zekerheid
+    # toch al op `ontbreekt`.
     "geen_geldigheidsduur": ("geen", ONTBREEKT),
+    # (b) geen koppeling geprobeerd: de einddatum staat letterlijk in de bron, en de
+    # vergelijking met de peildatum is rekenwerk op dat ene veld.
+    "verlopen_voorschrift": ("geen", UIT_DE_BRON),
 }
 # Volledigheid van deze tabel (elke regel in `signalen.DREMPELS` heeft een herkomst, en elke
 # grondslag komt uit `maaskaart.GRONDSLAG`) is een test in `tests/test_toezicht_dossier.py`,
@@ -190,7 +193,10 @@ _WAT_TE_DOEN_PER_REGEL = {
     "niet_regime_zuiver":
         "Vraag welk bemonsteringsregime bij deze vergelijking is gebruikt.",
     "geen_geldigheidsduur":
-        "Vraag of deze vergunning nog van kracht is.",
+        "Vraag tot wanneer dit voorschrift bedoeld is te gelden.",
+    "verlopen_voorschrift":
+        "Vraag welke grenswaarde sinds die datum geldt, en of er een vervangend besluit is dat "
+        "nog niet in dit register staat.",
 }
 
 
@@ -296,8 +302,11 @@ _BEWERING_PER_REGEL: dict[str, tuple[str, str]] = {
     # weer de vervoegingsfout zijn die deze ronde repareert -- "het enige voorschrift" is hier de
     # natuurlijke enkelvoudsvorm, zonder dat het getal 1 zichtbaar hoeft te zijn.
     "geen_geldigheidsduur": (
-        "Het enige voorschrift van deze vestiging draagt geen geldigheidsperiode.",
-        "Geen van de {n} voorschriften van deze vestiging draagt een geldigheidsperiode."),
+        "Het enige voorschrift van deze vestiging draagt geen einddatum.",
+        "{n} voorschriften van deze vestiging dragen geen einddatum."),
+    "verlopen_voorschrift": (
+        "{n} voorschrift van deze vestiging is volgens de bron verlopen.",
+        "{n} voorschriften van deze vestiging zijn volgens de bron verlopen."),
 }
 
 

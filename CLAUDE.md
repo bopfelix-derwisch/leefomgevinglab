@@ -406,9 +406,12 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   **Het informatiemodel lozingsvoorschriften** (`usecases/kmg/lozingsmodel.py`) codificeert elk
   Atlas-voorschrift en voert per veld een **zekerheid** mee: uit de bron, afgeleid, aangenomen of
   ontbrekend. Dat tweede is het punt — een model dat alleen velden vastlegt maakt een onvolledige
-  vergunning er netjes uitzien. Uitkomst over de negen meetpunten: **85% bruikbaar, nul volledig**.
-  Die nul is de bevinding: geen enkel voorschrift draagt een geldigheidsperiode, en bij alle is de
-  hoedanigheid een aanname (`HOEDANIGHEID_AANNAME`, effluent gelezen als totale fractie).
+  vergunning er netjes uitzien. Uitkomst over de negen meetpunten: **84,8% bruikbaar of beter,
+  waarvan 5454 van de 7038 volledig**. **⚠️ Hier stond tot 2026-11-29 "85% bruikbaar, nul
+  volledig", met als bevinding dat geen enkel voorschrift een geldigheidsperiode draagt en dat de
+  hoedanigheid altijd een aanname is. Beide onwaar** — zie de eigen rubriek hieronder: de
+  connector vroeg negen van de 33 kolommen op. `HOEDANIGHEID_AANNAME` geldt nu alleen nog voor de
+  twee rijen zonder waarde.
   De parameterreferentie is de **Aquo-domeintabel Parameter**, op te halen als CSV van
   `https://www.aquo.nl/images/aquo/a/a3/Parameter.csv` — aquo.nl is een wiki en publiceert elke
   domeintabel zo. 5630 geldige codes; de 1479 vervallen worden overgeslagen. Dat is gemeten tegen
@@ -437,8 +440,9 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   onbekende hoedanigheid géén toerekening oplevert in plaats van een stille vergelijking van twee
   verschillende grootheden.
   **Wat eruit komt is de boodschap:** het vergunde deel van een gemeten waarde loopt van **0%** tot
-  **28,5%** — 28,5% zink bij Brakel, 24,6% bij de Haringvlietsluis, 0,1% stikstof bij Eijsden
-  ponton. Ruim zeventig procent blijft op élk meetpunt onverklaard. PFOA staat overal op nul: die
+  **21,5%** — 21,5% zink bij Brakel, 18,6% bij de Haringvlietsluis, 0,1% stikstof bij Eijsden
+  ponton. (Vóór de geldigheidsfilter van 2026-11-29 stond daar 28,5%: verlopen voorschriften
+  telden mee.) Ruim zeventig procent blijft op élk meetpunt onverklaard. PFOA staat overal op nul: die
   stof komt in het register niet voor.
   **⚠️ Hier stond tot 2026-11-29 "0% tot 14%", en dat was al een tijd onwaar.** Dat getal komt
   uit de tijd dat `toerekening` alleen binnen 50 km keek; sinds de toerekening op het
@@ -495,22 +499,30 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
 - ✅ **Wasstraat & toezicht — één regelset, twee lezers (`/wasstraat` + `/toezicht`):** hetzelfde
   Maas-register, maar met de vraag van de **toezichthouder** in plaats van die van de
   vergunningverlener: niet "wat kan hier nog" maar **"waar moet ik gaan kijken"**. Een gat in de
-  data is hier zélf een signaal, geen beperking. Tien **deterministische** signaalregels
+  data is hier zélf een signaal, geen beperking. Elf **deterministische** signaalregels
   (`usecases/toezicht/signalen.py`), elk een gewone functie met een eigen test — **géén taalmodel
   in de signaalbepaling**, want een signaal dat een model "zag" is niet navraagbaar. Het model legt
   alleen uit, en **zwijgt zonder benoemde vindplaats**.
-  **De tien regels staan op twee assen, en die twee zijn níet hetzelfde — houd ze apart:**
+  **De elf regels staan op twee assen, en die twee zijn níet hetzelfde — houd ze apart:**
   * **`Regel.laag`** (één `frozenset` in `signalen.py`, nergens een tweede lijst) scheidt
-    **papier** (7) van **werkelijkheid** (3): heeft deze regel meetdata of stroomrichting nodig?
+    **papier** (8) van **werkelijkheid** (3): heeft deze regel meetdata of stroomrichting nodig?
     Dat bepaalt op wélke pagina zij landt — `/wasstraat` voor de vergunningverlener,
     `/toezicht` voor de toezichthouder. Beide filtermodules (`wasstraat.dossier._is_papier`,
     `toezicht.weergave._is_werkelijkheid`) lezen die ene eigenschap.
   * **`signalen.is_voorbehoud`** (afgeleid uit drempel ≥ 99 in `DREMPELS`) scheidt binnen het
-    papier de **bevinding** (5) van het **voorbehoud** (2). `niet_regime_zuiver` en
+    papier de **bevinding** (6) van het **voorbehoud** (2). `niet_regime_zuiver` en
     `geen_geldigheidsduur` zijn geen bevinding: de eerste vuurt op **68 van de 69**
     vergunningen (hij vuurt juist alléén als het regime er staat, dus "vermeld het regime" was
-    een onuitvoerbare opdracht), de tweede op **69 van de 69** omdat de Atlas geen
-    geldigheidsperiode per voorschrift kent — een tekort in de bron, niet in de vergunning.
+    een onuitvoerbare opdracht), de tweede op bijna het hele register omdat **620 van de 782**
+    rijen geen einddatum dragen — een tekort in de dekking van de bron, niet in de vergunning.
+    **⚠️ De motivering onder die tweede was tot 2026-11-29 zelf onjuist:** zij luidde dat de
+    Atlas géén geldigheidsperiode per voorschrift kent, en de regel vuurde daarom op 69 van de
+    69 zonder iets te meten. De bron kent die velden wél; de regel telt nu de voorschriften die
+    werkelijk geen einddatum dragen en kán dus zwijgen. Uit diezelfde correctie kwam de achtste
+    papierregel, **`verlopen_voorschrift`**, en dat is wél een bevinding: de einddatum in de
+    bron ligt vóór de peildatum. Op het echte register vuurt hij bij **zes** vestigingen,
+    waarvan er **drie** (Solvay, Johnson Matthey en een RWZI van Waterschapsbedrijf Limburg)
+    geen enkele geldende eis meer dragen.
     Stonden ze als bevinding in de lijst, dan was het minimum aantal papiersignalen 1 en was
     `wasstraat.op_orde` **dode code**. Nu zijn ze een voorbehoud en haalt **4 van de 69**
     vergunningen nul bevindingen. **Let op bij dat getal:** zonder de Aquo-domeintabel zijn het
@@ -713,10 +725,14 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   **Het informatiemodel** (`kmg/lozingsmodel.py`, memo op `/watermodel`) wordt gepresenteerd op
   wat het bijzonder maakt: niet welke velden het vastlegt maar dat elk veld een **zekerheid**
   meevoert. `onderwater.VELDEN_ZEKERHEID` geeft per veld de **hoogste zekerheid die het kan
-  halen**, met de reden — en twee velden kunnen per bron nooit "uit de bron" zijn: de
-  **hoedanigheid** is altijd `aangenomen` (geen parameternaam in het Maasstroomgebied zegt totaal
-  of opgelost, en voor zink is dat bepalend) en de **geldigheidsperiode** `ontbreekt` altijd (geen
-  begin/einddatum per voorschrift). Een test toetst elke `hoogste_zekerheid` tegen
+  halen**, met de reden. **⚠️ Hier stond tot 2026-11-29 dat twee velden per bron nooit "uit de
+  bron" kunnen zijn — de hoedanigheid zou altijd `aangenomen` zijn en de geldigheidsperiode
+  altijd `ontbreken`. Allebei onwaar**: de Atlas draagt beide velden, de connector vroeg ze niet
+  op (zie de rubriek over de 33 kolommen). Allebei staan nu op `uit de bron`, en
+  `tests/test_onderwater_waterdossier.py` pint die gecorrigeerde positie zodat de oude bewering
+  niet terug kan sluipen. Wat blijft: de hoedanigheid zégt voor zink niets (32 van de 35
+  zinkregels "Niet van toepassing"), en waar de einddatum ontbreekt blijft "geldt nog" een
+  aanname. Een test toetst elke `hoogste_zekerheid` tegen
   `lozingsmodel.ZEKERHEDEN`, zodat hier geen waarde kan staan die het model niet kent; de vier
   zekerheden en alle tellingen komen uit de constanten.
   **"De kennisgraaf" bestaat niet — er zijn twee grafen met een ander doel**, en ze verwisselen
@@ -743,14 +759,14 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   — hoe een **bovenstroomse vergunning doorwerkt**, dat de **indirecte lozingen ontbreken**, en
   de **datakwaliteit van de vergunningen zelf** — en dat is geen opsomming maar een keten: je
   moet zien waar onderweg iets wegvalt. Vandaar vier tekeningen in plaats van alinea's.
-  **De structuur van de vergunning is de ingang.** Een voorschrift in de Atlas is precies vijf
-  velden (`parameter`, `waarde`, `eenheid`, `bemonstering`, een coördinaat) en wat eráán ontbreekt
-  bepaalt vrijwel elke beperking van dit dossier: geen geldigheidsperiode, geen hoedanigheid, geen
-  CAS-nummer, geen debiet, geen waterlichaam, geen relatie tot andere vergunningen. Naast elk gat
-  staat wat het kost, en dat gevolg is steeds een beperking die elders in dit lab al gemeten is.
-  **De trechter**: 782 ruw → 621 na ontdubbelen → 103 binnen de crosswalk → **38 waaruit een
-  vracht volgt** (14 rechtstreeks vergund, 24 uit concentratie × debiet — dat laatste kan alleen
-  bij de 28 van de 69 vestigingen met een debiet-voorschrift).
+  **De structuur van de vergunning is de ingang** — en die bleek anders dan dit lab dacht. Het
+  eerste beeld zet nu naast elkaar wat de connector lás (vijf velden) en wat zij **liet liggen**
+  (hoedanigheid, geldigheidsduur, bewerkingsmethode, de link naar het besluit). Wat ná die
+  correctie nog werkelijk ontbreekt staat eronder: een einddatum bij 620 van de 782, een
+  hoedanigheid die bij zink niets zegt, een werkende documentlink, geen CAS-nummer, geen debiet,
+  geen waterlichaam, geen relatie tot andere vergunningen.
+  **De trechter**: 782 ruw → 621 na ontdubbelen → **512 geldig op de peildatum** → 87 binnen de
+  crosswalk → **28 waaruit een vracht volgt**.
   **⚠️ Hetzelfde register telt 621 én 650 voorschriften, en allebei klopt.** `toezicht`
   ontdubbelt mét het bemonsteringsregime in de sleutel (650, 132 duplicaten), de vrachtkant
   zonder (621, 161 duplicaten) — want twee eisen voor dezelfde stof met een ander regime zijn
@@ -926,6 +942,61 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   hierboven: deze platen staan rechtop, die dekken liggen plat. Stond dit verkeerd (en dat was
   zo tot 2026-11-22), dan keek je tegen de onderkant van elke plaat en stak de diktestrook er
   als een flap onderuit. De strook hoort daarom aan de **bovenrand**.
+- **⚠️⚠️ De duurste bevinding van dit hele lab: wij vroegen negen van de 33 kolommen op.**
+  Aanleiding was een losse vraag van Bob (2026-11-29) — *"kan je geen vergunningen als pdf uit de
+  API krijgen?"* — en het antwoord daarop is op zichzelf klein: ja, de Atlas draagt een
+  `URL`-veld, bij 61 van de 69 vestigingen en 744 van de 782 voorschriften, maar **alle 61 unieke
+  links geven HTTP 404**. De documenten stonden op `riwa-maas.org/wp-content/uploads/2021/03/…`
+  en die site is herbouwd; er is ook geen WordPress-media-API meer om ze mee terug te vinden.
+  Wat er bij het nakijken onder vandaan kwam is veel groter. **`FeatureServer/2` heeft 33
+  kolommen en `_VOORSCHRIFT_VELDEN` vroeg er negen op.** Onder de niet-opgevraagde zaten
+  `Hoedanigheid` (gevuld in **780 van de 782** rijen), `Begin_datum_geldig` (771),
+  `Eind_datum_geldig` (162) en `Bewerkingsmethode` (778) — precies de gegevens waarvan dit lab op
+  **vijf** plekken schreef dat de bron ze niet kent: `kmg/lozingsmodel.py`, `onderwater.py`,
+  `eindbeeld.py`, de dia's van `/waterverhaal` en de lablijn in de kennisbasis. Een tekort van de
+  eigen query stond een jaar lang gepubliceerd als een tekort van het stelsel.
+  **Wat er inhoudelijk uit volgt, in volgorde van hoe duur het was:**
+  1. **116 voorschriften waren verlopen en telden mee in de vergunde vracht.** Drie vergunningen
+     dragen geen enkele geldende eis meer: Solvay (57 regels tot 2025-06-01), Johnson Matthey
+     (51 tot 2025-03-01) en een RWZI van Waterschapsbedrijf Limburg (tot 2022-01-01). Hun vracht
+     is daarmee niet nul maar **onbekend** — `atlas_register` markeert dat als
+     `volledig_verlopen`, want 0 leest als "hier mag niets" terwijl het "dit register weet het
+     niet meer" is.
+  2. **"Meerdere grenswaarden voor dezelfde stof" is vaak geen ambiguïteit maar een
+     aanscherping in de tijd.** Sitech (`2019-Z4532`) schrijft ampa 120 µg/l tot eind 2021,
+     85 in 2022 en **10** vanaf 2023. `atlas_register` nam daar het maximum van — de ruimste én
+     oudste waarde, hier een factor twaalf te hoog. Met geldigheid blijft er per peildatum één
+     over en is het maximum weer wat het hoort te zijn: de bovengrens van wat vandaag mag.
+  3. **De gepubliceerde kernbevinding schoof van 28,5% naar 21,5%**, en alleen zink bewoog
+     (Brakel 28,5 → 21,5; Haringvlietsluis 24,6 → 18,6). Dezelfde dag was die zin al van 14%
+     naar 28,5% gecorrigeerd; dat twee correcties op één dag nodig waren, komt doordat geen test
+     haar raakte. `tests/test_kernbevinding.py` doet dat nu wél.
+  4. **"85% bruikbaar, nul volledig" was een artefact.** Het aandeel bruikbaar-of-beter bewoog
+     niet (84,8%), maar **5454 van de 7038** blijken volledig in plaats van nul.
+  **Twee nieuwe stukken machinerie.** `usecases/voorschrift_geldigheid.py` geeft per voorschrift
+  vier statussen — `geldig` / `verlopen` / `nog_niet` / `onbekend` — en `onbekend` is er met opzet
+  één van: 620 van de 782 rijen dragen geen einddatum, dus "geldt nog" is daar een aanname en
+  geen vaststelling. Die vier tellen mee via `TELT_MEE`, niet via een verborgen `if`. En
+  `signalen.regel_verlopen_voorschrift` is de achtste papierregel.
+  **Twee valkuilen in de bron zelf.** (1) `Eind_datum_geldig` en `tot` zijn **tekst**
+  ("01-Jun-2025") terwijl `Begin_datum_geldig` en `Geldig_van` echte `esriFieldTypeDate` zijn —
+  twee datumvelden van hetzelfde soort in één tabel, in twee formaten. Lees die tekstdatum
+  **niet** met `strptime("%d-%b-%Y")`: `%b` volgt de locale van de machine, dus op een
+  Nederlandstalige host zou precies die 162 rijen stil `None` opleveren. `smwk_atlas._MAANDEN`
+  is daarom een eigen tabel. (2) De twee datumparen staan op **verschillend niveau** en zijn geen
+  duplicaat: `Begin_datum_geldig`/`Eind_datum_geldig` horen bij het voorschrift,
+  `Geldig_van`/`tot` bij de vergunning eromheen. Op 81 rijen lopen ze uiteen, en dan is de
+  nauwste de juiste — een vergunning die tot eind 2027 loopt zegt niets over een grenswaarde die
+  eind 2021 is vervangen.
+  **Twee live tests bewaken dit**, want een fixture kan het per definitie niet:
+  `test_de_voorschriftentabel_heeft_nog_steeds_33_kolommen` legt de constante naast de echte
+  laagdefinitie, en `test_de_vergunningdocumenten_zijn_nog_steeds_onbereikbaar` is met opzet
+  omgekeerd geformuleerd — komen de pdf's terug, dan **faalt** hij, en dat is precies wat we
+  willen weten.
+  **De les, en die is algemener dan deze bron:** dit lab controleert zorgvuldig of een getal uit
+  de data komt, en controleerde niet of de *vraag* aan de bron volledig was. "De bron kent het
+  niet" is een bewering over de bron, en hoort dus net zo hard tegen de bron getoetst te worden
+  als een getal — met de velddefinitie ernaast, niet met de eigen querystring.
 - **Valkuilen bij de waterbronnen:** het geometrieattribuut heet bij de RWS KRW-service `shape` en bij PDOK bestuurlijke gebieden `geom`; die laatste **negeert `cql_filter`** — gebruik een bbox. `owl_naam` is in alle 54 KRW-vlakken leeg, de naam staat in `naam`. **`gemdiepte` is in alle 54 vlakken én 35 lijnen exact `-9999`** (geverifieerd 2026-09-23) — nooit een echte meting, dus `waterprofiel.profiel()` filtert die sentinel naar `None`. Waterschapsgrenzen zijn alléén als WMS en atom-download ontsloten, niet als WFS. `owlcat` kent live vijf waarden, niet vier: naast rivier/meer/kust/overgangswater bestaat categorie 5 (territoriaal water: Eems/Maas/Rijn/Schelde, watertype K0). Wat vandaag niet bestaat staat als `nieuw`/`wijzigt` gemarkeerd: STOP/TPOD kent géén toepassingsprofiel voor een vergunningbesluit, het REV wordt nu via een eigen IMEV-aanleverketen gevuld, en Data.OD is nog een initiatief van DCMR + OD De Vallei.
 
 ---

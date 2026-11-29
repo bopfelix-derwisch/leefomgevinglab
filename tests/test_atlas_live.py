@@ -75,3 +75,51 @@ def test_rwzib_en_rwzil_krijgen_een_stikstofmelding_in_plaats_van_stilzwijgend_n
         heeft_onbepaald = "stikstof totaal" in stoffen_onbepaald
         assert heeft_vracht or heeft_onbepaald, (
             f"{locatiecode} draagt geen enkele stikstofmelding — nog steeds stilzwijgend 0")
+
+
+def test_de_voorschriftentabel_heeft_nog_steeds_33_kolommen():
+    """**De duurste bevinding van deze bron: wij vroegen negen van de 33 kolommen op.**
+
+    Hoedanigheid, de twee geldigheidsparen en de bewerkingsmethode stonden er al die tijd in,
+    terwijl dit lab op vier pagina's schreef dat de bron ze niet kent. `/kwaliteit` toont nu
+    "33 kolommen, wij vragen er N op" — en dat eerste getal is een constante, dus hij hoort
+    tegen de echte laagdefinitie gelegd te worden in plaats van geloofd.
+    """
+    import httpx
+
+    from leefomgevinglab.connectors import smwk_atlas
+    r = httpx.get(f"{smwk_atlas.BASIS}/2", params={"f": "json"}, timeout=30)
+    r.raise_for_status()
+    velden = {f["name"] for f in r.json()["fields"]}
+    assert len(velden) == smwk_atlas.VOORSCHRIFT_KOLOMMEN_IN_BRON, sorted(velden)
+    gevraagd = set(smwk_atlas._VOORSCHRIFT_VELDEN.split(","))
+    assert gevraagd <= velden, f"opgevraagd maar niet in de bron: {sorted(gevraagd - velden)}"
+    for naam in ("Hoedanigheid", "Begin_datum_geldig", "Eind_datum_geldig", "Bewerkingsmethode"):
+        assert naam in gevraagd, f"{naam} hoort sinds 2026-11-29 te worden opgevraagd"
+
+
+def test_de_vergunningdocumenten_zijn_nog_steeds_onbereikbaar():
+    """De Atlas geeft bij 744 van de 782 voorschriften een link naar de vergunning-pdf, en alle
+    61 unieke links gaven op 2026-11-29 een HTTP 404: de documenten stonden bij RIWA-Maas en die
+    site is herbouwd.
+
+    Deze test is met opzet omgekeerd geformuleerd. Komen ze terug, dan **faalt** hij, en dat is
+    precies wat we willen weten: dan kan `/kwaliteit` het dode-linkverhaal intrekken en kan het
+    lab de vergunningteksten zelf gaan lezen.
+    """
+    import httpx
+
+    from leefomgevinglab.connectors.smwk_atlas import SmwkAtlasConnector
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        posten = SmwkAtlasConnector(cache_dir=d).vergunningen_bij_punt(170000.0, 390000.0, 250000)
+    urls = sorted({p["url"] for p in posten if p.get("url")})
+    assert urls, "de bron hoort een URL per vestiging te leveren"
+    bereikbaar = []
+    for u in urls[:8]:
+        try:
+            if httpx.get(u, timeout=20, follow_redirects=True).status_code == 200:
+                bereikbaar.append(u)
+        except httpx.HTTPError:
+            pass
+    assert not bereikbaar, f"de documenten zijn terug: {bereikbaar} — werk /kwaliteit bij"

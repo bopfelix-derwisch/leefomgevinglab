@@ -27,6 +27,10 @@ De vier beelden die de pagina tekent:
 from leefomgevinglab.usecases.gebruiksruimte import atlas_register as atlas_register_mod
 from leefomgevinglab.usecases.kmg import service as kmg_service
 from leefomgevinglab.usecases.kmg import toerekening as toerekening_mod
+from datetime import date as _date
+
+from leefomgevinglab.connectors import smwk_atlas
+from leefomgevinglab.usecases import voorschrift_geldigheid as geldigheid_mod
 from leefomgevinglab.usecases.maaskaart import _is_zuivering
 from leefomgevinglab.usecases.toezicht import register as toezicht_register_mod
 
@@ -36,7 +40,13 @@ from leefomgevinglab.usecases.toezicht import register as toezicht_register_mod
 MIDDEN = (170000.0, 390000.0)
 STRAAL_M = 250000
 
-#: De vijf velden die een voorschrift in dit register werkelijk draagt, en wat je eraan hebt.
+#: De velden die een voorschrift in dit register draagt, en wat je eraan hebt.
+#:
+#: **⚠️ Hier stond tot 2026-11-29 "de vijf velden", en dat was een uitspraak over onze eigen
+#: query.** De voorschriftentabel van de Atlas heeft er **33**; de connector vroeg er negen op.
+#: Drie van de ontbrekende negen droegen precies de gegevens waarvan dit lab elders beweerde
+#: dat de bron ze niet kent. De eerste vijf hieronder zijn wat het lab gebruikte, de laatste
+#: vier wat het liet liggen.
 VELDEN = [
     {"naam": "parameter", "wat": "de stof of grootheid, als Nederlandse naam",
      "voorbeeld": "zink"},
@@ -46,19 +56,34 @@ VELDEN = [
      "voorbeeld": "Verzamelmonster gedurende 24 uur"},
     {"naam": "coördinaat", "wat": "waar het meetpunt van het voorschrift ligt",
      "voorbeeld": "178.500, 309.200"},
+    {"naam": "hoedanigheid", "wat": "in welke vorm de stof begrensd is — pas sinds 2026-11-29 "
+     "opgevraagd", "voorbeeld": "Niet van toepassing", "laat_liggen": True},
+    {"naam": "geldig van / tot", "wat": "vanaf en tot wanneer deze grenswaarde geldt — pas "
+     "sinds 2026-11-29 opgevraagd", "voorbeeld": "2023-01-01 .. 2027-12-31", "laat_liggen": True},
+    {"naam": "bewerkingsmethode", "wat": "of het getal een maximum, een jaarvracht of een "
+     "voortschrijdend gemiddelde is", "voorbeeld": "Maximum waarde", "laat_liggen": True},
+    {"naam": "url", "wat": "een link naar het vergunningdocument zelf",
+     "voorbeeld": "riwa-maas.org/…/Lawter-Maastricht-RWS-2015_38632.pdf", "laat_liggen": True},
 ]
 
 #: Wat een voorschrift **niet** draagt, en wat dat kost. Dit is de kern van de uitleg: elk gat
 #: hieronder veroorzaakt verderop een stap in de trechter of een voorbehoud op de kaart.
 GATEN = [
-    {"veld": "geldigheidsperiode", "kost": "Je kunt niet zien of een voorschrift nog geldt. "
-     "Actualiteit — precies waar de inspectie en de Rekenkamer over vallen — is in dit "
-     "register geen vraag die je kúnt stellen.",
-     "gevolg": "Signaal 'geen geldigheidsduur' vuurt op élke vergunning in het register."},
-    {"veld": "hoedanigheid", "kost": "Totaal of opgelost? Bij zink scheelt dat een factor "
-     "twee à drie, en de KRW-norm geldt juist voor de opgeloste fractie.",
-     "gevolg": "Het lab neemt 'totaal' aan en markeert dat als aanname — een meting van de "
-               "opgeloste fractie wordt daarom níet toegerekend."},
+    {"veld": "einddatum bij 620 van de 782", "kost": "Waar zij ontbreekt is 'dit voorschrift "
+     "geldt nog' een aanname. Waar zij er wél staat is zij hard: 116 voorschriften waren op "
+     "de peildatum verlopen.",
+     "gevolg": "Drie vergunningen dragen geen enkele geldende eis meer — hun vracht is niet "
+               "nul maar onbekend."},
+    {"veld": "hoedanigheid die niets zegt", "kost": "Het veld is gevuld in 780 van de 782 "
+     "rijen, maar zegt bij zink 32 van de 35 keer 'Niet van toepassing'. Totaal of opgelost "
+     "blijft dus onbeantwoord, en de KRW-norm geldt juist voor de opgeloste fractie.",
+     "gevolg": "Het lab leest 'Niet van toepassing' als de totale fractie en markeert dat als "
+               "aanname — een meting van de opgeloste fractie wordt níet toegerekend."},
+    {"veld": "een werkende link naar het besluit", "kost": "De bron geeft bij 744 van de 782 "
+     "voorschriften een URL naar de vergunning-pdf. Alle 61 unieke links geven HTTP 404: de "
+     "documenten stonden bij RIWA-Maas en die site is herbouwd.",
+     "gevolg": "Het veld belooft bronmateriaal dat niet op te halen is; de pagina toont de link "
+               "daarom als dood in plaats van als bron."},
     {"veld": "stofidentificatie", "kost": "Alleen een Nederlandse naam, geen CAS-nummer en "
      "geen Aquo-code. Koppelen aan een meting is dus naamvergelijking.",
      "gevolg": "De Aquo-domeintabel brengt 84% thuis; 'Zwevende stof' — de meest voorkomende "
@@ -78,10 +103,12 @@ GATEN = [
 #: De woorden bij de vier beelden. De getallen komen uit `uitleg()`.
 UITLEG = {
     "velden": (
-        "Een vergunningvoorschrift is in dit register vijf velden. Dat is geen vereenvoudiging "
-        "van de kaart — het is alles wat de bron publiceert. Wat eruit volgt is te berekenen; "
-        "wat er niet in staat moet worden afgeleid, aangenomen of weggelaten, en dáár ontstaat "
-        "vrijwel elke beperking van dit dossier."),
+        "Dit lab las een vergunningvoorschrift jarenlang als vijf velden, en schreef op dat de "
+        "rest 'niet in de bron staat'. De tabel heeft er 33. Drie van de negen die wij lieten "
+        "liggen — hoedanigheid, geldigheidsduur, bewerkingsmethode — droegen precies wat wij "
+        "elders als ontbrekend presenteerden. Het grootste gat in dit dossier zat dus een tijd "
+        "lang in de vraag, niet in het antwoord. Wat ná die correctie overblijft is kleiner, "
+        "maar echt, en staat hiernaast."),
     "trechter": (
         "Van alle voorschriften blijft maar een deel over waaruit een vracht per jaar te "
         "berekenen valt. Elke stap hieronder is een gat uit de tabel hierboven dat zich wreekt. "
@@ -124,13 +151,15 @@ def _atlas(cache_dir: str):
     return SmwkAtlasConnector(cache_dir=cache_dir).vergunningen_bij_punt(*MIDDEN, STRAAL_M)
 
 
-def uitleg(cache_dir: str, _posten=None) -> dict:
+def uitleg(cache_dir: str, _posten=None, peildatum: _date | None = None) -> dict:
     """De vier beelden, met hun getallen uit het echte register.
 
     `_posten` is er voor de test: zo is de afleiding te controleren zonder de Atlas te
     bevragen. Valt de bron weg, dan komt er een antwoord met `beschikbaar: False` en de reden —
     een uitlegpagina die stilletjes nullen toont is erger dan een die zegt dat zij niets weet.
+    `peildatum` bepaalt welke voorschriften gelden; standaard vandaag.
     """
+    peil = peildatum or _date.today()
     try:
         posten = _posten if _posten is not None else _atlas(cache_dir)
     except Exception as exc:                      # noqa: BLE001 — bron mag wegvallen
@@ -149,12 +178,14 @@ def uitleg(cache_dir: str, _posten=None) -> dict:
     met_regime = [v for p in posten
                   for v in toezicht_register_mod.dedupliceer_voorschriften(p)["voorschriften"]]
 
+    geldig_nu = [v for v in ontdubbeld if geldigheid_mod.geldt_op(v, peil)]
+
     # De trechter: dezelfde telling die `atlas_register._post` bijhoudt, over het hele register.
     telling = {"vracht_direct": 0, "vracht_uit_concentratie": 0, "onbepaald": 0,
                "buiten_crosswalk": 0, "meerdere_grenswaarden": 0}
     met_debiet = 0
     for p in posten:
-        rij = atlas_register_mod._post(p, telling)
+        rij = atlas_register_mod._post(p, telling, peil)
         if rij.get("debiet_m3_per_uur") is not None:
             met_debiet += 1
 
@@ -184,6 +215,12 @@ def uitleg(cache_dir: str, _posten=None) -> dict:
             "voorschriften": len(ontdubbeld),
             "dubbel": len(ruw) - len(ontdubbeld),
             "voorschriften_met_regime": len(met_regime),
+            "geldig_op_peildatum": len(geldig_nu),
+            "met_url": sum(1 for v in ruw if v.get("url")),
+            "unieke_urls": len({v["url"] for v in ruw if v.get("url")}),
+            "velden_in_bron": smwk_atlas.VOORSCHRIFT_KOLOMMEN_IN_BRON,
+            "velden_opgevraagd": len(smwk_atlas._VOORSCHRIFT_VELDEN.split(",")),
+            "velden_opgevraagd_voorheen": smwk_atlas.VOORSCHRIFT_VELDEN_VOORHEEN,
             "parameters": len({v.get("parameter") for v in ontdubbeld if v.get("parameter")}),
             "met_debiet": met_debiet,
         },
@@ -198,7 +235,10 @@ def uitleg(cache_dir: str, _posten=None) -> dict:
              "wat": "alle voorschriften zoals de bron ze levert"},
             {"stap": "na ontdubbelen", "n": len(ontdubbeld),
              "wat": f"{len(ruw) - len(ontdubbeld)} rijen zijn letterlijke herhalingen"},
-            {"stap": "stof die dit lab volgt", "n": len(ontdubbeld) - telling["buiten_crosswalk"],
+            {"stap": "geldig op de peildatum", "n": len(geldig_nu),
+             "wat": f"{len(ontdubbeld) - len(geldig_nu)} vallen af: de einddatum in de bron is "
+                    "gepasseerd of de begindatum ligt nog in de toekomst"},
+            {"stap": "stof die dit lab volgt", "n": len(geldig_nu) - telling["buiten_crosswalk"],
              "wat": f"{telling['buiten_crosswalk']} vallen buiten de crosswalk — geen fout maar "
                     "de keuze om drie stoffen te volgen"},
             {"stap": "vracht af te leiden",
@@ -223,6 +263,18 @@ def uitleg(cache_dir: str, _posten=None) -> dict:
             "zuiveringen": len(zuiveringen),
             "voorschriften": len(zuiv_vs),
             "parameters": zuiv_parameters,
+        },
+        # De geldigheid als eigen blok: 'geldig' betekent hier grotendeels 'geen einddatum',
+        # en dat onderscheid wegpoetsen zou de aanname onzichtbaar maken.
+        "geldigheid": {
+            "peildatum": peil.isoformat(),
+            "telling": geldigheid_mod.telling(ruw, peil),
+            "reden": geldigheid_mod.REDEN,
+            "volledig_verlopen": sorted(
+                {(p.get("naam") or "") for p in posten
+                 if (p.get("voorschriften") or [])
+                 and all(geldigheid_mod.status(v, peil) == geldigheid_mod.VERLOPEN
+                         for v in p["voorschriften"])}),
         },
         "uitleg": UITLEG,
         "herkomst": HERKOMST,

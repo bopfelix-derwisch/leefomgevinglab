@@ -30,6 +30,9 @@ die ooit voor die stof zijn opgeschreven. Waar dat maximum uit meerdere, onderli
 grenswaarden komt, blijft dat zichtbaar via `meerdere_grenswaarden` — op de post en in de
 telling — in plaats van stilzwijgend te worden gladgestreken.
 """
+from datetime import date
+
+from .. import voorschrift_geldigheid as geldigheid
 from .gebied import vracht_kg_jaar
 
 # De labparameters waar de rekensom mee werkt; alles daarbuiten telt niet mee in de som.
@@ -129,8 +132,21 @@ def _debiet_onherkende_eenheden(voorschriften: list[dict]) -> list[str]:
                    and _DEBIET.get(_norm(v.get("eenheid"))) is None and v.get("eenheid")})
 
 
-def _post(post: dict, telling: dict) -> dict:
-    voors = _dedupe(post.get("voorschriften") or [])
+def _post(post: dict, telling: dict, peildatum: date | None = None) -> dict:
+    """Eén registerpost met haar vracht per stof, op peildatum `peildatum` (standaard vandaag).
+
+    **Voorschriften die op die datum niet gelden tellen niet mee** — niet in de vracht en niet
+    in het debiet. Tot 2026-11-29 deed dit lab dat wel, omdat de connector de geldigheidsvelden
+    niet opvroeg; zie `voorschrift_geldigheid`. Het effect is niet alleen dat verlopen eisen
+    wegvallen, maar vooral dat een stof met een aanscherping in de tijd nog één geldende
+    grenswaarde overhoudt in plaats van een reeks waaruit het maximum werd genomen.
+    """
+    peil = peildatum or date.today()
+    alle = _dedupe(post.get("voorschriften") or [])
+    voors, buiten = geldigheid.splits(alle, peil)
+    for v in buiten:
+        st = geldigheid.status(v, peil)
+        telling[f"niet_geldig_{st}"] = telling.get(f"niet_geldig_{st}", 0) + 1
     debiet = _debiet_m3_per_uur(voors)
     debiet_onherkend = _debiet_onherkende_eenheden(voors) if debiet is None else []
     kandidaten: dict[str, list[float]] = {}
@@ -190,15 +206,45 @@ def _post(post: dict, telling: dict) -> dict:
             "besluitdatum": post.get("besluitdatum"),
             "locatie": post.get("locatie"), "url": post.get("url"),
             "debiet_m3_per_uur": debiet, "vrachten": vrachten,
-            "meerdere_grenswaarden": meerdere_grenswaarden, "onbepaald": onbepaald}
+            "meerdere_grenswaarden": meerdere_grenswaarden, "onbepaald": onbepaald,
+            # Wat er op de peildatum buiten viel, met de reden erbij: een verlopen eis die
+            # stilzwijgend verdwijnt is net zo misleidend als een verlopen eis die meetelt.
+            "peildatum": peil.isoformat(),
+            # **Alle** voorschriften verlopen is iets anders dan geen vracht. Solvay
+            # (RWS-2015/27865, 57 regels tot 2025-06-01) en Johnson Matthey (RWS-2015/10061,
+            # 51 regels tot 2025-03-01) staan nog in het register maar dragen geen enkele
+            # geldende eis meer. Hun vracht als 0 presenteren leest als "hier mag niets",
+            # terwijl het "dit register weet het niet meer" is -- of het bedrijf vandaag onder
+            # een vernieuwde vergunning loost, is hieruit niet op te maken.
+            "volledig_verlopen": bool(alle) and not voors
+            and all(geldigheid.status(v, peil) == geldigheid.VERLOPEN for v in alle),
+            "laatste_einddatum": max((v.get("geldig_tot") for v in alle
+                                      if v.get("geldig_tot")), default=None),
+            "buiten_geldigheid": [
+                {"parameter": v.get("parameter"), "waarde": v.get("waarde"),
+                 "eenheid": v.get("eenheid"), "geldig_van": v.get("geldig_van"),
+                 "geldig_tot": v.get("geldig_tot"),
+                 "status": geldigheid.status(v, peil),
+                 "reden": geldigheid.REDEN[geldigheid.status(v, peil)]}
+                for v in buiten],
+            "geldigheid": geldigheid.telling(alle, peil)}
 
 
-def naar_register(posten: list[dict]) -> dict:
-    """De Atlas-posten als register, in het formaat dat `ruimte.bereken()` verwacht."""
+def naar_register(posten: list[dict], peildatum: date | None = None) -> dict:
+    """De Atlas-posten als register, in het formaat dat `ruimte.bereken()` verwacht.
+
+    `peildatum` bepaalt welke voorschriften gelden; standaard vandaag. Hij is een parameter en
+    geen constante omdat een test anders met de kalender mee zou verschuiven: de zes
+    vergunningen met een einddatum kruipen vanzelf van 'geldig' naar 'verlopen'.
+    """
     telling = {"vestigingen": len(posten), "vracht_direct": 0, "vracht_uit_concentratie": 0,
-               "onbepaald": 0, "buiten_crosswalk": 0, "meerdere_grenswaarden": 0}
-    register = [_post(p, telling) for p in posten]
+               "onbepaald": 0, "buiten_crosswalk": 0, "meerdere_grenswaarden": 0,
+               "niet_geldig_verlopen": 0, "niet_geldig_nog_niet": 0}
+    peil = peildatum or date.today()
+    register = [_post(p, telling, peil) for p in posten]
+    telling["volledig_verlopen"] = sum(1 for p in register if p["volledig_verlopen"])
     return {"register": register, "telling": telling, "echt": True,
+            "peildatum": peil.isoformat(),
             "bevinding": CROSSWALK_BEVINDING,
             "bron": {"naam": "Atlas voor een Schone Maas",
                      "url": "https://atlas-smwk.hub.arcgis.com/",

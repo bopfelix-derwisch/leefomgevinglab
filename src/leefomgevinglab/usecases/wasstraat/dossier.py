@@ -56,6 +56,10 @@ _REPARATIE_PER_REGEL: dict[str, str] = {
     "vergunning_niet_te_vinden":
         "Vul het ontbrekende identificerende veld aan -- url, kenmerk of besluitdatum -- zodat "
         "deze vergunning op haar eigen document is terug te vinden.",
+    "verlopen_voorschrift":
+        "Actualiseer deze grenswaarde of leg vast welk besluit haar heeft vervangen: zolang de "
+        "einddatum in het register is gepasseerd en er niets voor in de plaats staat, is er "
+        "voor deze stof geen toetsbare grens meer.",
 }
 
 # Per sentinelregel (`signalen.is_voorbehoud`): waarom haar uitkomst een **voorbehoud** is en
@@ -70,8 +74,11 @@ _REPARATIE_PER_REGEL: dict[str, str] = {
 #     v.get("bemonstering")`). Op 68 van de 69 vergunningen opende de lezer de vergunning, zag
 #     het regime staan, en concludeerde dat de wasstraat niet klopt.
 #   - `geen_geldigheidsduur` zei "voeg een geldigheidsperiode toe" terwijl het tekort in de Atlas
-#     zit: die bron kent geen geldigheidsperiode per voorschrift. 69 van de 69 kregen die
-#     instructie.
+#     zou zitten: die bron zou geen geldigheidsperiode per voorschrift kennen. 69 van de 69
+#     kregen die instructie. **Die motivering was zelf onjuist** (2026-11-29): de bron draagt
+#     `Begin_datum_geldig` en `Eind_datum_geldig`, de connector vroeg ze niet op. De regel telt
+#     nu de voorschriften die werkelijk geen einddatum dragen en blijft een voorbehoud, omdat
+#     dat er nog altijd 620 van de 782 zijn.
 # Omdat beide op vrijwel elke vergunning vuren, bestond de bodem van `aantal_open` op `/toezicht`
 # uit twee register-brede constanten en kon `wasstraat.op_orde` nooit waar zijn (gemeten: minimum
 # 1 papiersignaal over alle 69). Ze landen daarom nu in het voorbehouden-blok, wat de regels zelf
@@ -83,9 +90,9 @@ _VOORBEHOUD_PER_REGEL: dict[str, str] = {
         "in het watersysteem meldt haar eigen regime niet. Aan het papier valt hier niets te "
         "repareren.",
     "geen_geldigheidsduur":
-        "Dit tekort zit in de bron, niet in deze vergunning: de Atlas voor een Schone Maas voert "
-        "geen geldigheidsperiode per voorschrift, alleen een besluitdatum per vergunning. Het "
-        "geldt daarmee voor elke vergunning in het register in één keer.",
+        "Dit zegt iets over de dekking van de bron, niet over deze vergunning: 620 van de 782 "
+        "rijen in de Atlas dragen geen einddatum, dus dat dit voorschrift nog geldt is hier "
+        "aangenomen en niet vastgesteld.",
 }
 
 # Per taak-id uit `tasks.yaml`: één zin die uitlegt wat die stap doet, voor wie de keten wil

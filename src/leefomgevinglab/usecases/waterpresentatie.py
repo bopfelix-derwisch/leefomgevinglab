@@ -39,13 +39,18 @@ DUUR_S = 900
 # momentopname: de pagina moet ook werken als dat bestand er niet is, en een presentatie hoort niet
 # halverwege een zin stil te vallen. De test houdt ze tegen de momentopname aan.
 CIJFERS = {
+    # ⚠️ Deze vijf verschoven op 2026-11-29, en niet omdat het register veranderde. De
+    # connector vroeg negen van de 33 kolommen van de Atlas op; hoedanigheid en de twee
+    # geldigheidsparen zaten er niet bij. "Nul volledig" was dus een eigenschap van onze query,
+    # niet van de bron. Het aandeel bruikbaar-of-beter bleef exact gelijk (84,8%); wat
+    # verschoof is dat verreweg de meeste daarvan **volledig** blijken.
     "voorschriften_totaal": 7038,
-    "voorschriften_bruikbaar": 5967,
+    "voorschriften_bruikbaar": 513,
     "voorschriften_bruikbaar_pct": 84.8,
-    "voorschriften_volledig": 0,
-    "voorschriften_zonder_geldigheid": 7038,
+    "voorschriften_volledig": 5454,
+    "voorschriften_zonder_geldigheid": 99,
     "meetpunten": 9,
-    "aandeel_max_pct": 28.5,
+    "aandeel_max_pct": 21.5,
     "aandeel_nul": 6,
     "aandeel_gevallen": 22,
     "register_maas": 69,
@@ -167,27 +172,27 @@ DIAS = [
         "DSO Ozon, regelingen op punt (Belfeld boven)", "/kmg", 30),
 
     _dia(
-        6, "Mag", "De vergunningen: een voorschrift is tekst, geen grootheid",
+        6, "Mag", "De vergunningen: wij vroegen negen van de 33 kolommen op",
         ["Landelijk bestaat er geen register van wie wat waar loost",
          "Voor de Maas wél: de Atlas voor een Schone Maas — 69 vergunningen, live bevraagbaar",
-         "Soms staat er een vracht in, vaker een concentratie plus een debiet,",
-         "en vaak iets wat zich niet laat omrekenen"],
+         "Dit lab schreef een jaar lang dat hoedanigheid en geldigheidsduur ontbreken",
+         "Ze stonden er; onze query vroeg ze niet op"],
         {"soort": "balken", "balken": [
-            {"label": "voorschrift-treffers over 9 meetpunten", "waarde": 2550, "max": 2550,
-             "kleur": "mag", "bij": "live uit de Atlas"},
-            {"label": "bruikbaar na het informatiemodel", "waarde": 2163, "max": 2550,
-             "kleur": "mag", "bij": "84,8 procent"},
-            {"label": "volledig", "waarde": 0, "max": 2550, "kleur": "weg",
-             "bij": "geen enkele draagt een geldigheidsperiode"},
+            {"label": "kolommen in de voorschriftentabel", "waarde": 33, "max": 33,
+             "kleur": "mag", "bij": "wat de bron publiceert"},
+            {"label": "kolommen die dit lab opvroeg", "waarde": 9, "max": 33,
+             "kleur": "weg", "bij": "tot 29 november 2026"},
+            {"label": "voorschriften die daarna volledig blijken",
+             "waarde": CIJFERS["voorschriften_volledig"], "max": CIJFERS["voorschriften_totaal"],
+             "kleur": "mag", "bij": "eerder stond hier nul"},
         ]},
-        "Laag twee: de vergunningen. En hier begint het schuren. Landelijk bestaat er geen register "
-        "van wie wat waar loost. Voor het Maasstroomgebied bestaat het wél — de Atlas voor "
-        "een Schone Maas, een regionaal initiatief, negenenzestig vergunningen, ruimtelijk "
-        "bevraagbaar. Over negen meetpunten levert dat tweeduizend vijfhonderdvijftig "
-        "voorschrift-treffers op. Daarvan zijn er tweeduizend honderddrieënzestig bruikbaar, "
-        "bijna vijfentachtig procent. Maar vólledig is er geen één. Nul van "
-        "tweeduizend vijfhonderdvijftig. Geen enkel voorschrift draagt een geldigheidsperiode, dus "
-        "een vervallen voorschrift is niet van een geldend te onderscheiden.",
+        "Laag twee: de vergunningen. Voor het Maasstroomgebied bestaat er wél een register — de "
+        "Atlas voor een Schone Maas. En hier staat de pijnlijkste les van dit project. Op deze "
+        "plek stond: geen enkel voorschrift is volledig, want geen enkel voorschrift draagt een "
+        "geldigheidsperiode. Dat klopte niet. De tabel heeft drieëndertig kolommen en wij "
+        "vroegen er negen op. Zodra je de rest opvraagt is ruim driekwart wél volledig, en "
+        "blijken honderdzestien voorschriften verlopen die al die tijd meetelden. Wij hielden "
+        "een tekort van onszelf voor een tekort van het stelsel.",
         "Atlas voor een Schone Maas (live) · informatiemodel lozingsvoorschriften",
         "/watermodel", 30),
 
@@ -255,7 +260,7 @@ DIAS = [
     _dia(
         10, "Het resultaat", "Het register verklaart hoogstens een kwart",
         ["Per stof en meetpunt: welk deel van de gemeten waarde is vergund?",
-         "Hoogste uitkomst: 28,5 procent (zink bij Brakel)",
+         "Hoogste uitkomst: 21,5 procent (zink bij Brakel)",
          "De enige nullen die overblijven zijn PFOA — die stof staat in géén vergunning",
          "Keizersveer stond op 0 procent zolang wij in een cirkel van 50 km zochten"],
         {"soort": "rivier", "punten": [
@@ -263,15 +268,15 @@ DIAS = [
             {"naam": "Stevensweert", "pct": 0.0, "wl": "Grensmaas"},
             {"naam": "Belfeld boven", "pct": 14.4, "wl": "Zandmaas"},
             {"naam": "Heel (innamewerk)", "pct": 15.9, "wl": "Zandmaas"},
-            {"naam": "Brakel", "pct": 28.5, "wl": "Beneden Maas"},
+            {"naam": "Brakel", "pct": 21.5, "wl": "Beneden Maas"},
             {"naam": "Keizersveer", "pct": 13.3, "wl": "Bergsche Maas"},
             {"naam": "Bovensluis", "pct": 15.4, "wl": "Haringvliet-oost"},
-            {"naam": "Haringvlietsluis", "pct": 24.6, "wl": "Haringvliet-west"},
+            {"naam": "Haringvlietsluis", "pct": 18.6, "wl": "Haringvliet-west"},
         ]},
         "Nu de uitkomst. We rekenen per stof en per meetpunt uit welk deel van de gemeten waarde "
         "toe te rekenen is aan vergunningen bovenstrooms. Uitdrukkelijk een bovengrens, nooit een "
-        "vaststelling — wij zeggen niet wie iets veroorzaakt. De hoogste uitkomst is achtentwintig "
-        "komma vijf procent, voor zink bij Brakel. De enige nullen die overblijven zijn PFOA, en "
+        "vaststelling — wij zeggen niet wie iets veroorzaakt. De hoogste uitkomst is "
+        "eenentwintig komma vijf procent, voor zink bij Brakel. De enige nullen die overblijven zijn PFOA, en "
         "die stof staat in geen enkele vergunning. Eén getal is leerzamer dan de rest: Keizersveer "
         "stond tot deze week op nul. Niet omdat daar niets bovenstrooms ligt, maar omdat wij "
         "zochten in een cirkel van vijftig kilometer, en de Maas is tweehonderd kilometer lang. "
@@ -300,25 +305,25 @@ DIAS = [
         "Atlas voor een Schone Maas (live) · STOWA 2025-46", "/waterverhaal", 35),
 
     _dia(
-        12, "De diagnose", "Drie keer hetzelfde ontbrekende veld",
+        12, "De diagnose", "Drie keer hetzelfde onbruikbare veld",
         ["De stofnaam die geen code is — „zink” moet letterlijk matchen",
-         "De hoedanigheid die in geen enkel voorschrift staat — totaal of opgelost?",
+         "De hoedanigheid die gevuld is en niets zegt — 695 van de 782 keer „Niet van toepassing”",
          "Het bedrijf zonder gedeelde sleutel — koppelen gaat op naam en afstand",
          "Elke keer bestaat het veld. Elke keer is het leeg of onvertaald."],
         {"soort": "stappen", "stappen": [
             {"nr": "1", "naam": "Stof", "sub": "naam in plaats van Aquo-code → opgelost met de domeintabel", "actief": True},
-            {"nr": "2", "naam": "Hoedanigheid", "sub": "veld bestaat, wordt nooit ingevuld", "actief": False},
+            {"nr": "2", "naam": "Hoedanigheid", "sub": "veld bestaat én is gevuld, maar zegt bij zink niets", "actief": False},
             {"nr": "3", "naam": "Inrichting", "sub": "KvK-nummer gevuld in 69 van 69, maar E-PRTR heeft een eigen nummer", "actief": False},
         ]},
-        "Een stap terug: het is drie keer hetzelfde probleem op een ander niveau. Eén, de "
-        "stof — de koppeling draaide op de Nederlandse stofnaam, „zink” moest "
-        "letterlijk gelijk zijn aan „zink”. Twee, de hoedanigheid: dat veld bestaat in de "
-        "standaard, maar is in geen enkel voorschrift ingevuld. Drie, het bedrijf: een vergunning "
-        "en een milieujaarverslag gaan over dezelfde fabriek, en wij koppelen ze op nabijheid plus "
-        "naamgelijkenis. Interessant detail — het KvK-nummer in de vergunning is wél "
-        "gevuld, negenenzestig van negenenzestig. Alleen draagt de melding een eigen "
-        "inrichtingsnummer, en er is geen vertaling tussen die twee. Dat is één "
-        "kruistabel, geen stelselwijziging.",
+        "Een stap terug: drie keer hetzelfde probleem op een ander niveau. Eén, de stof — de "
+        "koppeling draaide op de Nederlandse naam, „zink” moest letterlijk gelijk zijn aan "
+        "„zink”. Twee, de hoedanigheid: dat veld bestaat én is gevuld, maar zegt bij zink "
+        "tweeëndertig van de vijfendertig keer „Niet van toepassing” — voor totaal-of-opgelost "
+        "levert het niets op. Drie, het bedrijf: vergunning en milieujaarverslag gaan over "
+        "dezelfde fabriek, en wij koppelen ze op nabijheid en naamgelijkenis. Het KvK-nummer is "
+        "wél gevuld, negenenzestig van negenenzestig — maar de melding draagt een eigen "
+        "inrichtingsnummer, en daartussen bestaat geen vertaling. Eén kruistabel, geen "
+        "stelselwijziging.",
         "koppeling.py · lozingsmodel.py", "/watermodel", 35),
 
     _dia(
@@ -590,8 +595,9 @@ DIAS = [
         24, "Voor datamensen", "Wat dit project aantoont — en wat ik u zou aanraden",
         ["Vier lagen, vier bronhouders, vier informatiemodellen — en nergens een gebrek aan data",
          "Wat telkens ontbreekt is een sleutel of een relatie, niet een gegeven",
-         f"Een veld dat in de standaard staat maar nooit wordt ingevuld, is geen veld: "
-         f"0 van {_nl(CIJFERS['voorschriften_totaal'])} voorschriften is volledig",
+         f"Vraag eerst álle kolommen op voordat je concludeert dat een veld ontbreekt: hier "
+         f"bleek {_nl(CIJFERS['voorschriften_volledig'])} van "
+         f"{_nl(CIJFERS['voorschriften_totaal'])} voorschriften wél volledig",
          "Twee registraties over hetzelfde object zonder gedeelde sleutel zijn twee registraties "
          "over niets",
          "Geen van de oplossingen vraagt een nieuw stelsel — een veld, een kruistabel, een relatie"],

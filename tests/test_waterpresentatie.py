@@ -90,16 +90,26 @@ def test_de_voorschriftentelling_klopt_met_de_momentopname(poc):
     volledig = sum(p["model"]["volledig"] for p in poc["punten"])
     assert wp.CIJFERS["voorschriften_totaal"] == totaal
     assert wp.CIJFERS["voorschriften_bruikbaar"] == bruikbaar
-    assert wp.CIJFERS["voorschriften_volledig"] == volledig == 0
+    assert wp.CIJFERS["voorschriften_volledig"] == volledig
+    # "Bruikbaar" in de presentatie betekent bruikbaar-of-beter: dat aandeel bewoog niet toen de
+    # ontbrekende kolommen erbij kwamen (84,8%), maar verschoof wél van 'bruikbaar' naar
+    # 'volledig'. De twee klassen apart optellen zou het percentage laten kelderen zonder dat er
+    # iets aan het register veranderde.
     assert wp.CIJFERS["voorschriften_bruikbaar_pct"] == pytest.approx(
-        round(100 * bruikbaar / totaal, 1))
+        round(100 * (bruikbaar + volledig) / totaal, 1))
 
 
-def test_nul_volledig_is_geen_tikfout_maar_de_bevinding(poc):
-    """Geen enkel voorschrift draagt een geldigheidsperiode; dat is wat 'volledig = 0' betekent."""
+def test_nul_volledig_was_onze_eigen_query_en_niet_de_bron(poc):
+    """**Hier stond het omgekeerde, en dat was de duurste fout van dit dossier.**
+
+    De oude test eiste `zonder_geldigheid == totaal`: geen enkel voorschrift zou een
+    geldigheidsperiode dragen. Dat was waar over onze query (negen van de 33 kolommen) en
+    onwaar over de bron. Nu draagt vrijwel elk voorschrift een begindatum, en pint deze test
+    dat de presentatie niet terugvalt op de oude bewering."""
     assert wp.CIJFERS["voorschriften_zonder_geldigheid"] == sum(
         p["model"]["zonder_geldigheid"] for p in poc["punten"])
-    assert wp.CIJFERS["voorschriften_zonder_geldigheid"] == wp.CIJFERS["voorschriften_totaal"]
+    assert wp.CIJFERS["voorschriften_zonder_geldigheid"] < wp.CIJFERS["voorschriften_totaal"] / 10
+    assert wp.CIJFERS["voorschriften_volledig"] > 0, "'nul volledig' is weerlegd, niet hersteld"
 
 
 def test_het_aandeel_dat_het_register_verklaart_klopt_met_de_momentopname(poc):

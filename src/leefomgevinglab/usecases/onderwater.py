@@ -452,10 +452,11 @@ VELDEN_ZEKERHEID = [
     {"veld": "parameter", "hoogste_zekerheid": "afgeleid",
      "waarom": "de bron geeft een naam; de Aquo-code eronder is een koppeling op die naam, dus "
                "afgeleid en niet gelezen"},
-    {"veld": "hoedanigheid", "hoogste_zekerheid": "aangenomen",
-     "waarom": "geen enkele parameternaam in het Maasstroomgebied zegt of het om de totale of "
-               "de opgeloste fractie gaat. Voor zink is dat bepalend, want de KRW-norm geldt op "
-               "de opgeloste fractie"},
+    {"veld": "hoedanigheid", "hoogste_zekerheid": "uit de bron",
+     "waarom": "de bron draagt dit veld wél en vult het vrijwel overal — dat het hier eerder "
+               "als 'aangenomen' stond, kwam doordat de connector het niet opvroeg. Voor zink "
+               "helpt het alsnog niet: vrijwel elke zinkregel zegt 'Niet van toepassing', "
+               "terwijl de KRW-norm op de opgeloste fractie geldt"},
     {"veld": "eenheid", "hoogste_zekerheid": "uit de bron",
      "waarom": "staat er letterlijk, inclusief een schrijffout die als zodanig genoteerd is"},
     {"veld": "waarde", "hoogste_zekerheid": "uit de bron",
@@ -466,10 +467,10 @@ VELDEN_ZEKERHEID = [
                "geldt als er meerdere zijn"},
     {"veld": "lozingspunt", "hoogste_zekerheid": "uit de bron",
      "waarom": "de coördinaat van het voorschrift"},
-    {"veld": "geldigheid", "hoogste_zekerheid": "ontbreekt",
-     "waarom": "er is geen begin- en einddatum per voorschrift, alleen een besluitdatum per "
-               "vergunning. Een vervallen voorschrift is dus niet van een geldend te "
-               "onderscheiden"},
+    {"veld": "geldigheid", "hoogste_zekerheid": "uit de bron",
+     "waarom": "ook dit veld bestaat: vrijwel elke rij draagt een begindatum, een minderheid "
+               "ook een einddatum. Waar die einddatum ontbreekt blijft 'geldt nog' een aanname; "
+               "waar zij er staat is zij hard, en een deel van het register is verlopen"},
 ]
 
 #: Wat elke zekerheid betekent. De reeks zelf komt uit `lozingsmodel.ZEKERHEDEN`.

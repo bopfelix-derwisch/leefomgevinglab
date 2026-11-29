@@ -250,10 +250,12 @@ def velden() -> list[dict]:
         {"veld": "Vergunde vracht per lozer", "vandaag": "deels",
          "hoe": "Atlas voor een Schone Maas; 85% van de voorschriften is te codificeren",
          "gat": "codes"},
-        {"veld": "Vergunde waarde: totaal of opgelost?", "vandaag": "nee",
-         "hoe": "staat in geen enkel voorschrift", "gat": "hoedanigheid"},
-        {"veld": "Geldt dit voorschrift nog?", "vandaag": "nee",
-         "hoe": "geen enkel voorschrift draagt een geldigheidsperiode", "gat": "geldigheid"},
+        {"veld": "Vergunde waarde: totaal of opgelost?", "vandaag": "deels",
+         "hoe": "het veld is gevuld in 780 van de 782 rijen, maar zegt bij zink 32 van de 35 "
+                "keer 'Niet van toepassing'", "gat": "hoedanigheid"},
+        {"veld": "Geldt dit voorschrift nog?", "vandaag": "deels",
+         "hoe": "162 van de 782 voorschriften dragen een einddatum; bij de rest is 'geldt nog' "
+                "een aanname", "gat": "geldigheid"},
         {"veld": "Gemelde vracht naast de vergunde", "vandaag": "deels",
          "hoe": "E-PRTR, gekoppeld op naam en afstand — 1 van 22 lukt", "gat": "identificatie"},
         {"veld": "Wie loost er op de zuivering?", "vandaag": "nee",

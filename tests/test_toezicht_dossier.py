@@ -570,7 +570,7 @@ def test_het_rapport_heeft_een_blad_per_signaal_en_neemt_de_bronrijen_mee(tmp_pa
     assert pad.exists()
 
     wb = load_workbook(str(pad))
-    assert len(wb.sheetnames) == len(d["signalen"]) == 11
+    assert len(wb.sheetnames) == len(d["signalen"]) == 12
     assert len(set(wb.sheetnames)) == len(wb.sheetnames), "signaal 1 komt twee keer voor"
     for naam in wb.sheetnames:
         assert len(naam) <= 31
