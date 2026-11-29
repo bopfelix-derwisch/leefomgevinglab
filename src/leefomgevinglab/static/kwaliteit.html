@@ -42,6 +42,119 @@
 
     section { padding: 28px 0; border-bottom: 1px solid var(--border); }
     section:last-of-type { border-bottom: none; }
+    /* ---- Het waterdossier: vier beelden in plaats van een lap tekst ------------------------
+       Dit dossier liet zich niet in alinea's uitleggen. Hoe een bovenstroomse vergunning
+       doorwerkt, waar de indirecte lozingen blijven en wat de datakwaliteit is, zijn geen
+       opsommingen maar een keten: je moet zien waar onderweg iets wegvalt. Vandaar vier
+       tekeningen, elk met zijn getallen rechtstreeks uit het register. */
+    .wd { background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px 20px 20px; margin-bottom: 14px; }
+    .wd > h4 { font-size: 16px; color: #eafff6; margin-bottom: 4px; }
+    .wd > .duiding { font-size: 13.5px; color: var(--muted); max-width: 84ch;
+      margin-bottom: 14px; }
+    .wd > .duiding b { color: var(--text); }
+    .wd .bijschrift { font-size: 12px; color: var(--dim); margin-top: 10px; max-width: 86ch; }
+
+    /* 1 · de vergunning in vijf velden, met de gaten ernaast */
+    .velden { display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+      align-items: start; }
+    @media (max-width: 900px) { .velden { grid-template-columns: 1fr; } }
+    .kaartje { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .kaartje .kop { background: var(--panel2); padding: 8px 12px; font-size: 11px;
+      letter-spacing: .08em; text-transform: uppercase; color: var(--dim);
+      border-bottom: 1px solid var(--border); }
+    .kaartje.heeft .kop { color: var(--accent); }
+    .kaartje.mist .kop { color: var(--warn); }
+    .veldrij { display: grid; grid-template-columns: 112px 1fr; gap: 10px; padding: 7px 12px;
+      border-bottom: 1px solid #112a42; font-size: 12.5px; }
+    .veldrij:last-child { border-bottom: none; }
+    /* "geldigheidsperiode" is breder dan de labelkolom van 112px en liep over de tekst
+       ernaast heen: "geldigheidsperiodekunt niet zien of een voorschrift nog geldt". */
+    .veldrij b { color: var(--text); font-weight: 600; overflow-wrap: break-word; }
+    .veldrij .vb { font-family: ui-monospace, monospace; font-size: 11.5px;
+      color: var(--accent2); display: block; margin-top: 2px; }
+    .veldrij span { color: var(--muted); }
+    /* `kmg/toerekening.STROOMVOLGORDE` is breder dan een telefoonkolom en brak nergens:
+       de naam liep de kaart uit. Een modulenaam mag midden in het woord afbreken. */
+    .veldrij span code { font-family: ui-monospace, monospace; font-size: 11.5px;
+      color: var(--accent2); overflow-wrap: anywhere; }
+    .kaartje.mist .veldrij b { color: var(--warn); }
+    /* Alleen een ontbrekend véld is doorgestreept. De herkomsttabel gebruikt dezelfde gele
+       kop maar is geen opsomming van gaten -- daar zou een doorhaling "dit geldt niet" zeggen
+       in plaats van "dit is een keuze van dit lab". */
+    .kaartje.mist.gaten .veldrij b { text-decoration: line-through;
+      text-decoration-color: #ffb74d66; }
+    .veldrij .gevolg { display: block; margin-top: 3px; color: var(--dim); font-size: 11.5px;
+      border-left: 2px solid var(--border); padding-left: 8px; }
+
+    /* 2 · de trechter van voorschrift naar vracht */
+    .trechter { display: flex; flex-direction: column; gap: 6px; }
+    .tstap { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; }
+    .tstap .naam { font-size: 12.5px; color: var(--text); text-align: right; }
+    .tstap .balk { position: relative; height: 30px; background: var(--panel2);
+      border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .tstap .balk i { display: block; height: 100%;
+      background: linear-gradient(90deg, #1d6d8f, #2ecc8f); }
+    .tstap .balk em { position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+      font-style: normal; font-size: 12.5px; font-weight: 700; color: #04121c;
+      font-variant-numeric: tabular-nums; }
+    .tstap .balk em.buiten { left: auto; right: 10px; color: var(--text); }
+    .tstap .waarom { grid-column: 2; font-size: 11.5px; color: var(--dim); margin-top: -2px; }
+
+    /* 3 · de stroom: waterlichamen op volgorde, met het meetpunt erin */
+    .stroom { display: flex; flex-wrap: wrap; gap: 0; align-items: stretch; margin: 4px 0 8px; }
+    /* Elke tegel draagt haar eigen rechterrand en trekt de volgende er met -1px overheen.
+       Met `border-right: none` + een rand op :last-child alleen eindigde een rij die op een
+       smal scherm afbreekt open aan de rechterkant -- en dat is juist de kant waar de stroom
+       verder gaat. */
+    .wl { flex: 1 1 86px; min-width: 86px; border: 1px solid var(--border);
+      margin-right: -1px; padding: 9px 8px 8px; background: var(--panel2); position: relative;
+      opacity: .55; }
+    .wl.boven, .wl.punt { opacity: 1; }
+    .wl:last-child { margin-right: 0; border-radius: 0 7px 7px 0; }
+    .wl:first-child { border-radius: 7px 0 0 7px; }
+    .wl.boven { background: #17496e; border-color: #4a9ccc; }
+    .wl.boven b { color: #dbefff; }
+    .wl.punt { background: #0d3b2c; border-color: var(--accent); }
+    .wl b { display: block; font-size: 11px; color: var(--text); line-height: 1.25;
+      margin-bottom: 3px; }
+    /* Blok, niet inline: naast elkaar lazen de code en het debiet als één woord
+       ("NL91BOM230 m³/s"). */
+    .wl span.code { display: block; font-size: 10px; color: var(--dim);
+      font-family: ui-monospace, monospace; }
+    .wl span.debiet { display: block; font-size: 10px; color: var(--accent2);
+      font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .wl .merk { position: absolute; top: -9px; left: 8px; font-size: 9px; padding: 1px 6px;
+      border-radius: 8px; background: var(--accent); color: #04121c; font-weight: 700; }
+    .stroomlegenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 11.5px;
+      color: var(--dim); margin-top: 8px; }
+    .stroomlegenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+      margin-right: 5px; vertical-align: -1px; }
+
+    /* 4 · het gat: de twee wegen naar de rivier */
+    .wegen { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 760px) { .wegen { grid-template-columns: 1fr; } }
+    .weg { border: 1px solid var(--border); border-radius: 10px; padding: 13px 15px; }
+    .weg.direct { border-left: 3px solid var(--accent); }
+    .weg.indirect { border-left: 3px solid var(--warn); }
+    .weg h5 { font-size: 13.5px; color: #eafff6; margin-bottom: 7px; }
+    .keten { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 9px 0; }
+    .keten .knoop { font-size: 11.5px; padding: 5px 9px; border-radius: 6px;
+      background: var(--panel2); border: 1px solid var(--border); color: var(--text); }
+    .keten .pijl { color: var(--dim); font-size: 13px; }
+    .weg.indirect .keten .knoop.zuiv { border-color: var(--warn); color: var(--warn); }
+    .weg p { font-size: 12.5px; color: var(--muted); }
+    .begrensd { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .begrensd span { font-size: 11px; padding: 3px 8px; border-radius: 10px;
+      background: #1d2a1f; border: 1px solid #2f5c3c; color: #9fd8b4; }
+    .begrensd span.niet { background: #2a1a1a; border-color: #6b3030; color: #e8a0a0; }
+
+    .wdtel { display: flex; flex-wrap: wrap; gap: 18px; margin-bottom: 14px; }
+    .wdtel div { font-size: 12px; color: var(--dim); }
+    .wdtel b { display: block; font-size: 20px; color: var(--accent);
+      font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .wdfout { font-size: 13px; color: var(--warn); }
+
     .section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); margin-bottom: 16px; }
 
     .poc { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
@@ -57,6 +170,14 @@
     ul.aspects li .tag { flex: none; }
     .followup { font-size: 12.5px; color: var(--muted); }
     .followup b { color: #b0c4ce; font-weight: 600; }
+
+    /* Op telefoonbreedte werd elke <code> in een aspectregel een eigen flex-kolom en viel de
+       zin uiteen in smalle stroken naast elkaar. Daar loopt de tekst gewoon door onder het
+       label; de hangende inspringing is alleen op een breed scherm winst. */
+    @media (max-width: 620px) {
+      ul.aspects li { display: block; }
+      ul.aspects li .tag { margin-right: 8px; }
+    }
 
     footer { padding: 26px 0 48px; color: var(--dim); font-size: 12px; }
     footer a { color: var(--muted); text-decoration: underline; }
@@ -250,6 +371,20 @@
     </section>
 
     <section>
+      <div class="section-title">Waterdossier — waarom dit moeilijk te doorgronden is</div>
+      <p style="font-size:13.5px; color:var(--muted); max-width:86ch; margin-bottom:14px">
+        Het grootste dossier van dit lab stond hier niet, en paste ook niet in de vorm hierboven.
+        Drie dingen maken het lastig: hoe een <b style="color:var(--text)">bovenstroomse
+        vergunning doorwerkt</b>, dat de <b style="color:var(--text)">indirecte lozingen
+        ontbreken</b>, en de <b style="color:var(--text)">datakwaliteit van de vergunningen
+        zelf</b>. Dat is geen opsomming maar een keten — je moet zien waar onderweg iets
+        wegvalt. Vier beelden dus, met de getallen live uit het register.
+      </p>
+      <div class="wdtel" id="wdtel"></div>
+      <div id="waterdossier"><p class="wdfout">Register ophalen…</p></div>
+    </section>
+
+    <section>
       <div class="section-title">Stelsel-breed: terugkerende patronen</div>
       <div class="poc">
         <h3>Wat steeds terugkomt</h3>
@@ -269,5 +404,173 @@
       nog geen externe/vakgenoot-review. Zie ook de <a href="/roadmap">roadmap</a>.
     </footer>
   </div>
+
+  <script>
+    // De vier beelden van het waterdossier. Alle getallen komen uit /api/kwaliteit/waterdossier,
+    // dat het echte register bevraagt -- op een pagina over datakwaliteit is een getypt getal
+    // dat niet meer klopt de pijnlijkste fout die er is.
+    const esc = s => { const t = document.createElement("span"); t.textContent = s == null ? "" : String(s); return t.innerHTML; };
+    const nl = (n, d = 0) => (n === null || n === undefined) ? "—"
+      : Number(n).toLocaleString("nl-NL", { minimumFractionDigits: d, maximumFractionDigits: d });
+    // De herkomstteksten dragen `backticks` om een modulenaam aan te wijzen. Die horen als
+    // <code> te renderen; letterlijk op het scherm lezen ze als een leesteken dat er niet
+    // hoort te staan. Eerst escapen, pas daarna de accenten omzetten -- andersom zou de
+    // bron zelf markup kunnen injecteren.
+    const metCode = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+
+    function beeldVelden(d) {
+      const heeft = d.velden.map(v =>
+        `<div class="veldrij"><b>${esc(v.naam)}</b><span>${esc(v.wat)}` +
+        `<span class="vb">${esc(v.voorbeeld)}</span></span></div>`).join("");
+      const mist = d.gaten.map(g =>
+        `<div class="veldrij"><b>${esc(g.veld)}</b><span>${esc(g.kost)}` +
+        `<span class="gevolg">${esc(g.gevolg)}</span></span></div>`).join("");
+      return `<div class="wd"><h4>1 · Een vergunningvoorschrift is vijf velden</h4>
+        <p class="duiding">${esc(d.uitleg.velden)}</p>
+        <div class="velden">
+          <div class="kaartje heeft"><div class="kop">wat de bron levert — ${d.velden.length} velden</div>
+            ${heeft}</div>
+          <div class="kaartje mist gaten"><div class="kop">wat ontbreekt — en wat dat kost</div>
+            ${mist}</div>
+        </div>
+        <p class="bijschrift">${nl(d.register.voorschriften)} voorschriften over
+          ${nl(d.register.vestigingen)} vestigingen, in ${nl(d.register.parameters)}
+          verschillende parameters. De identiteit van een vergunning is
+          <code>locatiecode::kenmerk</code>: ${nl(d.register.vestigingen)} vestigingen delen
+          ${nl(d.register.locatiecodes)} locatiecodes, dus op de code alleen zijn er
+          ${nl(d.register.vestigingen - d.register.locatiecodes)} onbereikbaar.</p>
+        </div>`;
+    }
+
+    function beeldTrechter(d) {
+      const top = d.trechter[0].n;
+      const rijen = d.trechter.map(t => {
+        const pct = Math.max(1.5, 100 * t.n / top);
+        const binnen = pct > 22;
+        return `<div class="tstap"><span class="naam">${esc(t.stap)}</span>
+          <div class="balk"><i style="width:${pct.toFixed(1)}%"></i>
+            <em class="${binnen ? "" : "buiten"}">${nl(t.n)}</em></div>
+          <div class="waarom">${esc(t.wat)}</div></div>`;
+      }).join("");
+      return `<div class="wd"><h4>2 · Van voorschrift naar vracht: wat onderweg afvalt</h4>
+        <p class="duiding">${esc(d.uitleg.trechter)}</p>
+        <div class="trechter">${rijen}</div>
+        <p class="bijschrift">Telt een andere pagina hier
+          ${nl(d.register.voorschriften_met_regime)} in plaats van
+          ${nl(d.register.voorschriften)}, dan ontdubbelt die strenger: met het
+          bemonsteringsregime in de sleutel zijn twee eisen voor dezelfde stof met een ander
+          regime twee eisen. Voor toezicht maakt dat verschil uit, voor een vracht niet —
+          hetzelfde register, een andere vraag.</p>
+        <p class="bijschrift">Van de ${nl(d.vracht.direct + d.vracht.uit_concentratie)} die
+          overblijven is ${nl(d.vracht.direct)} rechtstreeks als vracht vergund en
+          ${nl(d.vracht.uit_concentratie)} berekend uit concentratie × debiet. Dat laatste kan
+          alleen bij de ${nl(d.register.met_debiet)} van de ${nl(d.register.vestigingen)}
+          vestigingen die óók een debiet-voorschrift hebben — bij de rest is een concentratie-eis
+          geen vracht. Komt een stof met meerdere grenswaarden voor
+          (${nl(d.vracht.meerdere_grenswaarden)}×), dan geldt het maximum en niet de som: de
+          vergunning staat die hoogste waarde toe, niet alles bij elkaar opgeteld.</p>
+        </div>`;
+    }
+
+    function beeldStroom(d) {
+      // Het meetpunt zit halverwege, zodat zichtbaar is wat wél en niet meetelt.
+      const v = d.stroom.volgorde;
+      const puntIndex = Math.min(5, v.length - 1);
+      const vakken = v.map((w, i) => {
+        const klasse = i === puntIndex ? "punt" : (i < puntIndex ? "boven" : "");
+        const debiet = d.stroom.debiet[w.code];
+        return `<div class="wl ${klasse}">` +
+          (i === puntIndex ? `<span class="merk">meetpunt</span>` : "") +
+          `<b>${esc(w.naam)}</b><span class="code">${esc(w.code)}</span>` +
+          (debiet ? `<span class="debiet">${nl(debiet)} m³/s</span>` : "") + `</div>`;
+      }).join("");
+      return `<div class="wd"><h4>3 · Welke vergunningen tellen mee — en waarom dat een keuze is</h4>
+        <p class="duiding">${esc(d.uitleg.stroom).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</p>
+        <div class="stroom">${vakken}</div>
+        <div class="stroomlegenda">
+          <span><i style="background:#17496e;border:1px solid #4a9ccc"></i>telt mee — ligt bovenstrooms</span>
+          <span><i style="background:#0d3b2c;border:1px solid var(--accent)"></i>het meetpunt zelf</span>
+          <span><i style="background:var(--panel2);border:1px solid var(--border);opacity:.55"></i>telt niet mee — ligt benedenstrooms</span>
+        </div>
+        <p class="bijschrift">Een vergunde concentratie wordt vracht via het debiet van het
+          waterlichaam, en die vracht gedeeld door de jaarafvoer geeft de bijdrage. Let op de
+          eenheden: stikstof staat in mg/l maar zink en PFOA in µg/l — een factor
+          ${nl(d.stroom.eenheidsfactor["ug/l"])}. Zonder die omrekening staat zink duizend keer
+          te laag. <b>Dit is een bovengrens</b>: een vergunning wordt zelden volledig benut, dus
+          de werkelijke bijdrage ligt lager. Het is nooit een vaststelling van wie een
+          overschrijding veroorzaakt.</p>
+        </div>`;
+    }
+
+    function beeldGat(d) {
+      const i = d.indirect;
+      const begrensd = i.parameters.map(p => `<span>${esc(p)}</span>`).join("");
+      const niet = ["zink", "koper", "PFAS", "zeer zorgwekkende stoffen", "minerale olie"]
+        .map(p => `<span class="niet">${esc(p)}</span>`).join("");
+      return `<div class="wd"><h4>4 · Het gat: wie op het riool loost staat er niet in</h4>
+        <p class="duiding">${esc(d.uitleg.gat)}</p>
+        <div class="wegen">
+          <div class="weg direct"><h5>Directe lozing — staat in het register</h5>
+            <div class="keten"><span class="knoop">bedrijf</span><span class="pijl">→</span>
+              <span class="knoop">eigen pijp</span><span class="pijl">→</span>
+              <span class="knoop">rivier</span></div>
+            <p>Een vergunning van de waterbeheerder, met voorschriften per stof. Dit zijn de
+              ${nl(d.register.vestigingen)} vestigingen hierboven.</p></div>
+          <div class="weg indirect"><h5>Indirecte lozing — staat er niet in</h5>
+            <div class="keten"><span class="knoop">bedrijf</span><span class="pijl">→</span>
+              <span class="knoop">riool</span><span class="pijl">→</span>
+              <span class="knoop zuiv">zuivering</span><span class="pijl">→</span>
+              <span class="knoop">rivier</span></div>
+            <p>Het bedrijf heeft hier geen lozingsvergunning van de waterbeheerder. Wat het
+              loost komt via de zuivering alsnog in het water — onder de vergunning van díe
+              zuivering.</p></div>
+        </div>
+        <p class="bijschrift" style="margin-top:14px">De ${nl(i.zuiveringen)} zuiveringen in dit
+          register dragen samen ${nl(i.voorschriften)} voorschriften, en die begrenzen precies
+          ${nl(i.parameters.length)} grootheden:</p>
+        <div class="begrensd">${begrensd}</div>
+        <p class="bijschrift">Wat zij <b>niet</b> begrenzen — en wat er dus zonder norm doorheen
+          kan:</p>
+        <div class="begrensd">${niet}</div>
+        <p class="bijschrift"><b>Een leeg veld is hier geen toestemming.</b> Dat een stof niet in
+          de vergunning van de zuivering staat, betekent niet dat zij geloosd mag worden: de
+          algemene regels en de specifieke zorgplicht gelden onverkort. Het betekent dat er geen
+          getal is om op te toetsen, en dus geen vracht om mee te rekenen.</p>
+        </div>`;
+    }
+
+    function beeldHerkomst(d) {
+      return `<div class="wd"><h4>Waar dit op rust</h4>
+        <div class="velden"><div class="kaartje heeft">
+          <div class="kop">uit de bron</div>` +
+          d.herkomst.filter(h => h.van === "bron").map(h =>
+            `<div class="veldrij"><b>${esc(h.wat)}</b><span>${metCode(h.bron)}</span></div>`).join("") +
+        `</div><div class="kaartje mist"><div class="kop">keuze van dit lab</div>` +
+          d.herkomst.filter(h => h.van === "lab").map(h =>
+            `<div class="veldrij"><b>${esc(h.wat)}</b><span>${metCode(h.bron)}</span></div>`).join("") +
+        `</div></div></div>`;
+    }
+
+    (async () => {
+      const doos = document.getElementById("waterdossier");
+      try {
+        const d = await (await fetch("/api/kwaliteit/waterdossier")).json();
+        if (!d.beschikbaar) {
+          doos.innerHTML = `<p class="wdfout">${esc(d.reden)}. De uitleg hangt aan het echte
+            register; zonder bron toont deze pagina liever niets dan nullen.</p>`;
+          return;
+        }
+        document.getElementById("wdtel").innerHTML =
+          `<div><b>${nl(d.register.vestigingen)}</b>vergunde vestigingen</div>` +
+          `<div><b>${nl(d.register.voorschriften)}</b>voorschriften, na ontdubbelen</div>` +
+          `<div><b>${nl(d.vracht.direct + d.vracht.uit_concentratie)}</b>waaruit een vracht volgt</div>` +
+          `<div><b>${nl(d.indirect.parameters.length)}</b>grootheden begrensd bij een zuivering</div>`;
+        doos.innerHTML = beeldVelden(d) + beeldTrechter(d) + beeldStroom(d) + beeldGat(d) +
+          beeldHerkomst(d);
+      } catch (e) {
+        doos.innerHTML = `<p class="wdfout">De uitleg kon niet worden geladen: ${esc(e.message)}</p>`;
+      }
+    })();
+  </script>
 </body>
 </html>

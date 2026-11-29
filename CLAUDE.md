@@ -724,6 +724,45 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   alleen YAML en constanten en blijft instant, en de pagina laadt deze sectie los bij.
   In een echte browser nagekeken, koud én warm: 4 zekerheidskaartjes, 7 veldrijen, 2 graafkaarten,
   en koud precies één "nog niet geteld".
+- ✅ **Het waterdossier in vier beelden op `/kwaliteit`** (`GET /api/kwaliteit/waterdossier`,
+  `usecases/waterkwaliteitsuitleg.py`): het grootste dossier van dit lab stond niet op de
+  kwaliteitspagina en paste ook niet in de POC-vorm daar. Drie dingen maken het ondoorgrondelijk
+  — hoe een **bovenstroomse vergunning doorwerkt**, dat de **indirecte lozingen ontbreken**, en
+  de **datakwaliteit van de vergunningen zelf** — en dat is geen opsomming maar een keten: je
+  moet zien waar onderweg iets wegvalt. Vandaar vier tekeningen in plaats van alinea's.
+  **De structuur van de vergunning is de ingang.** Een voorschrift in de Atlas is precies vijf
+  velden (`parameter`, `waarde`, `eenheid`, `bemonstering`, een coördinaat) en wat eráán ontbreekt
+  bepaalt vrijwel elke beperking van dit dossier: geen geldigheidsperiode, geen hoedanigheid, geen
+  CAS-nummer, geen debiet, geen waterlichaam, geen relatie tot andere vergunningen. Naast elk gat
+  staat wat het kost, en dat gevolg is steeds een beperking die elders in dit lab al gemeten is.
+  **De trechter**: 782 ruw → 621 na ontdubbelen → 103 binnen de crosswalk → **38 waaruit een
+  vracht volgt** (14 rechtstreeks vergund, 24 uit concentratie × debiet — dat laatste kan alleen
+  bij de 28 van de 69 vestigingen met een debiet-voorschrift).
+  **⚠️ Hetzelfde register telt 621 én 650 voorschriften, en allebei klopt.** `toezicht`
+  ontdubbelt mét het bemonsteringsregime in de sleutel (650, 132 duplicaten), de vrachtkant
+  zonder (621, 161 duplicaten) — want twee eisen voor dezelfde stof met een ander regime zijn
+  voor toezicht twee eisen en voor een vracht één. Beide getallen staan op een publieke pagina,
+  dus telt deze module ze **allebei** (`register.voorschriften_met_regime`) en zegt de pagina
+  het verschil; een lezer die ze naast elkaar ziet hoeft niet te raden welke fout is.
+  **Het gat van de indirecte lozingen**: de 7 zuiveringen in het register dragen samen 30
+  voorschriften die precies **5 grootheden** begrenzen (BZV-ATU, CZV, zwevende stof, fosfor
+  totaal, stikstof totaal) — geen metaal, geen PFAS, geen ZZS. Wie op het riool loost staat dus
+  niet in dit register, en een leeg veld is daar geen toestemming maar een ontbrekend getal.
+  Alle getallen komen uit `uitleg()`, die het echte register bevraagt; op een pagina over
+  datakwaliteit is een getypt getal dat niet meer klopt de pijnlijkste fout die er is. Ook een
+  **uitgeschreven** getal telt als getypt: "dus op de code alleen zijn er acht onbereikbaar" is
+  nu `vestigingen - locatiecodes`, en een test scant de vier beelden op telwoorden.
+  **Vier renderfouten, alle vier gevonden in een echte browser op 420px en 1100px** en geen van
+  de vier door de code te lezen: de waterlichaamcode en het debiet lazen als één woord
+  (`NL91BOM230 m³/s`) tot allebei `display:block` kregen; de herkomsttabel erfde de doorhaling
+  van de gatenkaart (`.kaartje.mist` → gescoped op `.gaten`); een stroomrij die op telefoon
+  afbreekt eindigde **open aan de rechterkant** omdat elke tegel `border-right: none` had en
+  alleen `:last-child` een rand (nu draagt elke tegel haar eigen rechterrand en trekt de
+  volgende die met `margin-right: -1px` dicht); en `geldigheidsperiode` liep zijn labelkolom van
+  112px uit, dwars over de tekst ernaast. Verder bleek `ul.aspects li` een flexbox, waardoor
+  elke `<code>` in een aspectregel een eigen kolom werd en de zin op telefoonbreedte in smalle
+  stroken naast elkaar uiteenviel — onder 620px is die regel nu gewoon een blok, en de pagina
+  werd er op 420px ruim 1900px korter van.
 - **⚠️ Vier valkuilen van de vraagweg, alle vier gevonden doordat de vraag "niet meer werkte"** —
   en geen van de vier door code te lezen. Ze hebben één gemene deler: de lezer kreeg *"Geen
   resultaten voor deze vraag"*, en dat leest als "er is niets aan de hand" in plaats van "de

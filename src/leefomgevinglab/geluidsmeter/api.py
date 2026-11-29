@@ -53,6 +53,7 @@ from leefomgevinglab.usecases import stoffengraaf as stoffengraaf_mod
 from leefomgevinglab.usecases import eindbeeld as eindbeeld_mod
 from leefomgevinglab.usecases import maaskaart as maaskaart_mod
 from leefomgevinglab.usecases import modellen as modellen_mod
+from leefomgevinglab.usecases import waterkwaliteitsuitleg as waterkwaliteit_mod
 from leefomgevinglab.usecases.kmg import service as kmg_service
 from leefomgevinglab.usecases.kmg import doelen as kmg_doelen
 from leefomgevinglab.usecases.kmg import metingen as kmg_metingen
@@ -203,6 +204,18 @@ def roadmap_page():
 @app.get("/kwaliteit", response_class=HTMLResponse)
 def kwaliteit_page():
     return (Path(__file__).parent.parent / "static" / "kwaliteit.html").read_text()
+
+
+@app.get("/api/kwaliteit/waterdossier")
+def api_kwaliteit_waterdossier():
+    """Waarom het waterdossier moeilijk te doorgronden is, in getallen uit het echte register.
+
+    Voedt de vier beelden op `/kwaliteit`: de vijf velden van een voorschrift, de trechter van
+    voorschrift naar vracht, de stroomvolgorde, en het gat van de indirecte lozingen. Bevraagt
+    de Atlas live (een dag gecachet); valt die weg, dan komt er `beschikbaar: false` met de
+    reden in plaats van een plaat vol nullen."""
+    ll = _config.get("leefomgevinglab", {})
+    return waterkwaliteit_mod.uitleg(cache_dir=ll.get("cache_dir", "/tmp"))
 
 
 @app.get("/wfs-kwaliteit", response_class=HTMLResponse)
