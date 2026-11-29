@@ -191,9 +191,23 @@
           d.antwoord_herkomst === "taalmodel" ? "door het taalmodel geformuleerd"
             : "deterministisch samengesteld"}</b> uit de blokken hieronder.
           ${esc(d.disclaimer)}</div></div>`;
+      const verwijzing = (d.doorverwijzing || []).length
+        ? `<div class="section-title">Waar dit antwoord wél zou kunnen leven</div>
+           <div class="kaart">${d.doorverwijzing.map(v => `<div class="treffer">
+             <b>${esc(v.bron)}</b> — ${esc(v.informatie)}
+             <span class="vp">${esc(v.houder)} · prioriteit ${esc(v.prioriteit)} ·
+               ${esc(v.toegang)} · ${v.aangesloten_als
+                 ? "in deze chat aangesloten als " + esc(v.aangesloten_als)
+                 : "<b>in deze chat niet aangesloten</b>"}${
+               v.url ? ` · <a href="${esc(v.url)}">${esc(v.url)}</a>` : ""}</span>
+             </div>`).join("")}
+           <p class="bijschrift">Uit het bronnenregister van het MAAS-VTH-pakket. Dat dit lab
+             een bron niet bevraagt is een feit over dit lab, niet over de bron — volledige
+             lijst op <a href="/vth-config">/vth-config</a>.</p></div>` : "";
       const blokken = (d.blokken || []).map(blokHtml).join("");
       uit.innerHTML = geen + (d.blokken.length ? antwoord : "")
-        + (blokken ? `<div class="section-title">Waarlangs dit antwoord liep</div>${blokken}` : "");
+        + (blokken ? `<div class="section-title">Waarlangs dit antwoord liep</div>${blokken}` : "")
+        + verwijzing;
     }
 
     async function stel(vraag) {

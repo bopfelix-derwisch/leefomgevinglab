@@ -19,6 +19,7 @@ import re
 from pathlib import Path
 
 from leefomgevinglab.usecases import vthchat
+from leefomgevinglab.usecases.vthchat import bronregister as bronregister_mod
 from leefomgevinglab.usecases.toezicht import signalen as signalen_mod
 from leefomgevinglab.usecases.vthagent import aanpak as aanpak_mod
 from leefomgevinglab.usecases.vthagent import aannames as aannames_mod
@@ -76,8 +77,13 @@ def _secties(tekst: str) -> list[dict]:
     return uit
 
 
-def configuratie(agentprofiel_pad) -> dict:
-    """Alles wat de agent configureert, in één antwoord."""
+def configuratie(agentprofiel_pad, bronregister=None) -> dict:
+    """Alles wat de agent configureert, in één antwoord.
+
+    `bronregister` is de lijst uit `vthchat.bronregister.laad()` — de 42 bronnen uit het
+    MAAS-VTH-pakket. Die hoort hier omdat de vraag "waarom krijg ik hierop geen antwoord"
+    meestal met dat register te beantwoorden is: de bron staat erin, maar is niet aangesloten.
+    """
     pad = Path(str(agentprofiel_pad))
     if pad.exists():
         tekst = pad.read_text(encoding="utf-8")
@@ -100,8 +106,21 @@ def configuratie(agentprofiel_pad) -> dict:
                       "omvang": signalen_mod.DREMPELS[r.id][1]}
                      for r in signalen_mod.REGELS]
 
+    reg = list(bronregister or [])
     return {
         "profiel": profiel,
+        "bronregister": {
+            "beschikbaar": bool(reg),
+            "telling": bronregister_mod.telling(reg) if reg else {},
+            "bronnen": [{"id": r["id"], "bron": r["bron"], "houder": r["houder"],
+                         "url": r["url"] or None, "prioriteit": r["prioriteit"],
+                         "toegang": r["toegang"], "informatie": r["informatie"],
+                         "aangesloten_als": r["aangesloten_als"],
+                         "aandachtspunt": r["aandachtspunt"] or None} for r in reg],
+            "reden": None if reg else "het bronnenregister (docs/maas-vth-bronnen.csv) is niet "
+                                      "geladen; zonder dat kan de chat bij een vraag die zij "
+                                      "niet bedient niet zeggen waar het antwoord wél leeft",
+        },
         "vermogens": list(vthchat.VERMOGENS),
         "vermogens_met_taalmodel": list(vthchat.met_taalmodel()),
         "vraagregels": vraagregels,

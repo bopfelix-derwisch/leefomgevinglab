@@ -16,6 +16,7 @@ bron. Komt er geen model, breekt het, of schrijft het iets dat de taalregel over
 blijft de deterministische samenvatting staan. Een chat die zonder model niets meer zegt, heeft
 het model in het feitenpad staan, en daar hoort het niet.
 """
+from .bronregister import doorverwijzing
 from .bronnen import VERMOGENS, vermogen
 from .intenties import bepaal
 
@@ -31,6 +32,11 @@ GEEN_INTENTIE = (
     "Deze vraag is niet naar een van de vermogens hieronder te routeren. De chat gokt dan "
     "liever niet: een antwoord uit de verkeerde bron is in dit domein duurder dan geen "
     "antwoord.")
+
+NIETS_GEVONDEN = (
+    "De geraadpleegde vermogens leverden niets op. Dat is geen bewijs dat er niets is — "
+    "hieronder staat welke bronnen uit het MAAS-VTH-register bij deze vraag horen en welke "
+    "daarvan hier zijn aangesloten.")
 
 
 #: De sleutels die een blok altijd zelf bepaalt. Een vermogen dat er een teruggeeft kan de
@@ -100,13 +106,23 @@ def _feiten(blokken: list[dict]) -> str:
     return "\n".join(regels)
 
 
-def beantwoord(vraag: str, *, namen=None, haal_vergunning=None, haal_graaf=None,
-               haal_kennisbasis=None, haal_begrip=None, llm=None) -> dict:
-    """Routeer, raadpleeg, en breng samen. Elk `haal_*` is `callable -> dict` of `None`."""
+def beantwoord(vraag: str, *, namen=None, halers=None, bronregister=None, llm=None,
+               **losse_halers) -> dict:
+    """Routeer, raadpleeg, en breng samen.
+
+    `halers` is `{vermogen_id: callable(vraag, vestiging) -> dict}`; een vermogen dat er niet
+    in staat komt als `niet_beschikbaar` in het antwoord. Losse sleutelwoorden
+    (`haal_graaf=...`) blijven werken omdat de tests en de oudere aanroepers die gebruiken.
+
+    `bronregister` is de lijst uit `bronregister.laad()`. Zonder dat kan de chat nog steeds
+    antwoorden, maar kan zij bij een vraag die zij niet bedient niet zeggen wáár het antwoord
+    dan wél vandaan zou moeten komen — en dat was precies de klacht die deze module opleverde.
+    """
     routering = bepaal(vraag, namen or {})
     vestiging = routering["vestiging"]
-    halers = {"vergunning": haal_vergunning, "graaf": haal_graaf,
-              "kennisbasis": haal_kennisbasis, "begrip": haal_begrip}
+    alle_halers = {k.replace("haal_", ""): v for k, v in losse_halers.items()}
+    alle_halers.update(halers or {})
+    halers = alle_halers
 
     blokken: list[dict] = []
     for intentie in routering["intenties"]:
@@ -144,9 +160,18 @@ def beantwoord(vraag: str, *, namen=None, haal_vergunning=None, haal_graaf=None,
             if herschreven and toegestaan(herschreven):
                 tekst, herkomst = herschreven, "taalmodel"
 
+    # De doorverwijzing wordt altijd berekend maar alleen getoond als de chat zelf niets
+    # opleverde: anders leidt zij af van een antwoord dat er gewoon is.
+    verwijzingen = doorverwijzing(vraag, bronregister or [])
+    iets_gevonden = any(b["status"] == "ok" for b in blokken)
+    if not iets_gevonden and verwijzingen:
+        tekst = NIETS_GEVONDEN
+
     return {
         "vraag": vraag,
         "antwoord": tekst,
+        "doorverwijzing": verwijzingen if not iets_gevonden else [],
+        "bronregister_geladen": bool(bronregister),
         "antwoord_herkomst": herkomst,
         "routering": routering["intenties"],
         "vestiging": {"id": vestiging[0], "naam": vestiging[1]} if vestiging else None,

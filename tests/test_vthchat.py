@@ -12,11 +12,15 @@ zij eraan kwam** en of zij zwijgt waar zij niets weet. Drie dingen in het bijzon
 """
 from leefomgevinglab.usecases import vthchat
 from leefomgevinglab.usecases.toezicht import uitleg as toezicht_uitleg
+from pathlib import Path
+
 from leefomgevinglab.usecases.vthchat import bronnen as bronnen_mod
+from leefomgevinglab.usecases.vthchat import bronregister as bronregister_mod
 from leefomgevinglab.usecases.vthchat import intenties as intenties_mod
 from leefomgevinglab.usecases.vthchat import service as service_mod
 
 NAMEN = {"KNPMAAS": "Sappi Maastricht B.V.", "NATRON": "Solvay Chemie B.V."}
+BRONNEN = Path(__file__).resolve().parents[1] / "docs" / "maas-vth-bronnen.csv"
 
 
 def _treffer(tekst="iets", vindplaats="ergens"):
@@ -190,3 +194,104 @@ def test_intenties_kent_de_vermogens_alleen_bij_naam():
     import pathlib
     tekst = pathlib.Path(intenties_mod.__file__).read_text(encoding="utf-8")
     assert "from .bronnen" not in tekst and "import bronnen" not in tekst
+
+
+# -- Het bronnenregister: de doorverwijzing bij een vraag die hier niet thuishoort -------------
+
+def test_de_doorverwijzing_noemt_een_bron_die_bij_de_vraag_hoort():
+    """**De klacht die deze module opleverde:** op te veel vragen kwam geen antwoord, terwijl
+    in het bronnenregister van het pakket wel degelijk een bron staat die erover gaat. Stilte
+    is hier niet van "er is niets" te onderscheiden."""
+    reg = bronregister_mod.laad(BRONNEN)
+    uit = bronregister_mod.doorverwijzing("Hoe werkt de immissietoets?", reg)
+    assert uit and uit[0]["id"] == "IMMISSIE"
+    assert uit[0]["aangesloten_als"] is None, "deze bron is hier niet bekabeld"
+    assert uit[0]["prioriteit"] and uit[0]["toegang"]
+
+
+def test_een_aangesloten_bron_wordt_als_aangesloten_herkend():
+    reg = bronregister_mod.laad(BRONNEN)
+    atlas = next(r for r in reg if r["id"] == "ATLAS")
+    assert atlas["aangesloten_als"] == "vergunning"
+
+
+def test_elke_aangesloten_bron_wijst_naar_een_vermogen_dat_bestaat():
+    """Een dode verwijzing is erger dan geen verwijzing. Zelfde regel als de doorkijk op
+    `/maquette`."""
+    ids = {v["id"] for v in bronnen_mod.VERMOGENS}
+    for bron, vermogen_id in bronregister_mod.AANGESLOTEN.items():
+        assert vermogen_id in ids, f"{bron} wijst naar onbekend vermogen {vermogen_id!r}"
+
+
+def test_zonder_treffer_komt_er_geen_willekeurige_bron_bovendrijven():
+    reg = bronregister_mod.laad(BRONNEN)
+    assert bronregister_mod.doorverwijzing("Hoe laat is het?", reg) == []
+
+
+def test_de_doorverwijzing_verdwijnt_zodra_de_chat_zelf_iets_vindt():
+    """Anders leidt zij af van een antwoord dat er gewoon is."""
+    reg = bronregister_mod.laad(BRONNEN)
+    met = vthchat.beantwoord("Hoe werkt de immissietoets bij een lozing?", bronregister=reg,
+                             haal_vergunning=lambda v, w: _treffer("iets", "ergens"))
+    zonder = vthchat.beantwoord("Hoe werkt de immissietoets?", bronregister=reg)
+    assert met["doorverwijzing"] == []
+    assert zonder["doorverwijzing"]
+
+
+def test_een_ontbrekend_bronregister_breekt_de_chat_niet(tmp_path):
+    reg = bronregister_mod.laad(tmp_path / "bestaat-niet.csv")
+    assert reg == []
+    d = vthchat.beantwoord("Hoe werkt de immissietoets?", bronregister=reg)
+    assert d["bronregister_geladen"] is False
+    assert d["antwoord"]
+
+
+# -- De dekking van de routering ----------------------------------------------------------------
+
+#: Twintig vragen die een VTH'er werkelijk zou stellen. Geen van de twintig is op de
+#: trefwoordenlijsten afgestemd -- dat is het punt: zij meten de dekking in plaats van haar te
+#: bevestigen. Bij het bouwen kregen er **acht** geen enkele route; dat was de aanleiding om
+#: vier vermogens bij te schakelen die dit lab allang had.
+PROEFVRAGEN = (
+    "Wat is de KRW-norm voor zink?",
+    "Welke PFAS zitten er in de Maas?",
+    "Hoeveel zink wordt er bij Eijsden gemeten?",
+    "Wat is de achtergrondconcentratie van nikkel?",
+    "Welke stof heeft CAS-nummer 335-67-1?",
+    "Wie is bevoegd gezag voor een lozing bij Roermond?",
+    "Wat is de ABM-score van benzeen?",
+    "Mag ik 500 kubieke meter per dag lozen op de Grensmaas?",
+    "Wat zijn de BBT-conclusies voor de papierindustrie?",
+    "Welke waterschappen liggen in het Maasstroomgebied?",
+    "Hoe werkt de immissietoets?",
+    "Welke bedrijven lozen het meeste stikstof?",
+    "Wat is het debiet van de Maas bij Venlo?",
+    "Welke ZZS staan er in het register?",
+    "Wat zegt de Rekenkamer over industriele lozingen?",
+    "Geef me het inspectieplan voor Solvay",
+    "Hoeveel vergunningen zijn verlopen?",
+    "Wat is een zeer zorgwekkende stof?",
+    "Welke overschrijdingen zijn er benedenstrooms gemeten?",
+    "Welk waterlichaam hoort bij Sappi?",
+)
+
+
+def test_minstens_vier_vijfde_van_de_proefvragen_krijgt_een_route():
+    """Bij het bouwen was dit 12 van de 20. De ondergrens staat hier zodat een herschrijving
+    van de trefwoorden niet stil dekking kan inleveren."""
+    met_route = [v for v in PROEFVRAGEN if vthchat.bepaal(v, NAMEN)["intenties"]]
+    assert len(met_route) >= 16, (
+        f"maar {len(met_route)} van de {len(PROEFVRAGEN)} vragen krijgen een route: "
+        + ", ".join(v for v in PROEFVRAGEN if not vthchat.bepaal(v, NAMEN)["intenties"]))
+
+
+def test_elke_vraag_krijgt_een_route_of_een_doorverwijzing():
+    """De harde eis die uit de klacht volgt: **nergens stilte.** Een vraag die geen vermogen
+    raakt moet minstens zeggen waar het antwoord dan wel leeft."""
+    reg = bronregister_mod.laad(BRONNEN)
+    stil = []
+    for v in PROEFVRAGEN:
+        d = vthchat.beantwoord(v, namen=NAMEN, bronregister=reg)
+        if not d["blokken"] and not d["doorverwijzing"]:
+            stil.append(v)
+    assert not stil, "deze vragen leveren niets en verwijzen nergens heen: " + "; ".join(stil)

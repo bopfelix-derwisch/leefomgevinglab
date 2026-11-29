@@ -1081,6 +1081,33 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   lijst** (een profiel kan ooit iets gevoeligs krijgen) en een pad wordt tot zijn laatste twee
   segmenten afgekort. Een verdwenen profielsectie wordt als *ontbrekend* gemeld, niet
   weggelaten.
+  **⚠️ Eerste versie gaf op te weinig vragen antwoord — gemeten, niet aangenomen.** Op twintig
+  realistische VTH-vragen kregen er **acht geen enkele route**, en een paar gingen naar het
+  verkeerde vermogen ("KRW-norm voor zink" belandde bij de begrippencatalogus terwijl dit lab
+  die normen gewoon in huis heeft). Twee oorzaken, allebei verholpen:
+  1. **Vier vermogens die dit lab allang had, waren niet aangesloten**: de gemeten waarden
+     (WKP), de KRW-normen, de stofidentiteit (Aquo) en de regels op een punt (DSO). Nu negen
+     vermogens, waarvan zeven zonder taalmodel; de dekking ging van 12 naar 17 van de 20, en
+     `test_minstens_vier_vijfde_van_de_proefvragen_krijgt_een_route` legt een ondergrens.
+  2. **Het bronnenregister van het pakket werd nergens geraadpleegd.** De 42 bronnen staan nu
+     als `docs/maas-vth-bronnen.csv` in de repo, en een vraag die geen vermogen raakt krijgt
+     een **doorverwijzing**: welke bron erover gaat, van wie, met welke prioriteit en toegang,
+     en of zij hier is aangesloten (5 van de 42). Stilte is in dit domein niet van "er is
+     niets" te onderscheiden. De trefwoorden komen uit het register zélf (kolommen `bron`,
+     `informatie`, `ontsluiting`, `houder`); alleen een kleine, expliciete `SYNONIEMEN`-tabel
+     is labkeuze, omdat "BBT" in het register voluit staat als "beste beschikbare technieken".
+  `test_elke_vraag_krijgt_een_route_of_een_doorverwijzing` is de harde eis die hieruit volgt:
+  **nergens stilte.**
+  **⚠️ Twee datavormen die ik verkeerd had aangenomen, allebei live gevonden.** `krw_normen.json`
+  is `{meetpunt: [rijen]}` met de stof als **Aquo-code**, niet als naam — zoeken op "zink"
+  vond dus nooit iets; de naam wordt nu eerst via de domeintabel opgelost (`_vth_stofcodes`).
+  En `toezicht.aquo.laad()` geeft `{geldig, vervallen, ...}` op **code**, terwijl
+  `lozingsmodel.laad_parameters()` de `op_naam`-tabel levert; die twee zijn niet
+  uitwisselbaar.
+  **⚠️ En twee mutaties die níets muteerden.** `_METING = () or (...)` levert in Python gewoon
+  de tweede tuple op, dus de "test bewaakt niets"-conclusie was zelf fout; en een mutatie op de
+  antwoordtekst raakte de doorverwijzing niet, die ernaast staat. Een mutatie die groen blijft
+  moet je eerst op zichzelf nakijken voordat je de test verdenkt.
   **⚠️ Twee tests bewaakten niets, allebei gevonden door te muteren.** (1) De bandvolgorde-test
   leidde haar verwachting uit `BANDEN` zelf af. (2) De witte-lijsttest draaide op het échte
   profiel, dat alleen toegestane sleutels draagt — zij bleef dus groen toen de filterregel werd

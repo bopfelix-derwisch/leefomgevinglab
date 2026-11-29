@@ -38,6 +38,7 @@ from leefomgevinglab.usecases import dvth as dvth_mod
 from leefomgevinglab.usecases.dvth_keten import motor as dvth_keten_motor
 from leefomgevinglab.usecases import lozing as lozing_mod
 from leefomgevinglab.usecases import balo as balo_mod
+from leefomgevinglab.usecases.gebruiksruimte import regels as gebruiksruimte_regels
 from leefomgevinglab.usecases.gebruiksruimte import service as gebruiksruimte_service
 from leefomgevinglab.usecases.evruimte import service as evruimte_service
 from leefomgevinglab.usecases.lozing_keten import motor as lozing_keten_motor
@@ -59,6 +60,7 @@ from leefomgevinglab.usecases import modellen as modellen_mod
 from leefomgevinglab.usecases import waterkwaliteitsuitleg as waterkwaliteit_mod
 from leefomgevinglab.usecases.kmg import service as kmg_service
 from leefomgevinglab.usecases.kmg import doelen as kmg_doelen
+from leefomgevinglab.usecases.kmg import lozingsmodel as kmg_lozingsmodel
 from leefomgevinglab.usecases.kmg import metingen as kmg_metingen
 from leefomgevinglab.usecases.kmg import toerekening as kmg_toerekening
 from leefomgevinglab.usecases.toezicht import aquo as toezicht_aquo
@@ -74,7 +76,8 @@ from leefomgevinglab.usecases.toezicht import graafbouw as toezicht_graafbouw
 from leefomgevinglab.usecases.wasstraat import dossier as wasstraat_dossier_mod
 from leefomgevinglab.kennisbasis import dossier as kennisbasis_dossier
 from leefomgevinglab.kennisbasis import index as kennisbasis_index
-from functools import partial
+import re
+from functools import lru_cache, partial
 from leefomgevinglab.rag.embed import embed_texts
 from leefomgevinglab.rag.store import VectorStore
 from leefomgevinglab.usecases.vergunningen import chatbot
@@ -678,6 +681,35 @@ TOEZICHT_TASKS_PAD = os.path.join(_TOEZICHT_CONFIG_DIR, "tasks.yaml")
 #: waartegen de pagina haar eigen beweringen legt, en die hoort dus mee te versiebeheren.
 _AGENTPROFIEL_PAD = (Path(__file__).parent.parent.parent.parent
                      / ".claude" / "agents" / "maas-vth.md")
+#: Het bronnenregister uit het MAAS-VTH-pakket (42 bronnen). In de repo, want het is
+#: documentatie van wat de agent zou moeten kunnen bereiken, en de chat verwijst ernaar bij
+#: een vraag die zij zelf niet bedient.
+_VTH_BRONNEN_PAD = (Path(__file__).parent.parent.parent.parent / "docs"
+                    / "maas-vth-bronnen.csv")
+
+
+@lru_cache(maxsize=1)
+def _vth_bronregister():
+    return vthchat_mod.bronregister.laad(_VTH_BRONNEN_PAD)
+
+
+def _vth_stofcodes(vraag: str) -> dict:
+    """`{Aquo-code: naam}` voor elke parameternaam die letterlijk in de vraag staat.
+
+    Eén plek, want `haal_stof` en `haal_norm` hebben allebei dezelfde opzoeking nodig en een
+    tweede kopie zou kunnen afdrijven. Woordgrensmatching en minimaal vier letters: zonder dat
+    matcht `Te` (tellurium) op het woord "te", precies de valkuil die `toezicht` al had.
+    """
+    kmg_cfg = _config.get("leefomgevinglab", {}).get("kmg", {})
+    ref = kmg_lozingsmodel.laad_parameters(kmg_cfg.get("parameters_pad", ""))
+    plat = (vraag or "").lower()
+    uit = {}
+    for naam, code in (ref.get("op_naam") or {}).items():
+        if len(naam) >= 4 and re.search(r"\b" + re.escape(naam) + r"\b", plat):
+            uit[code if isinstance(code, str) else code.get("code")] = naam
+    return {k: v for k, v in uit.items() if k}
+
+
 _TOEZICHT_PUNT = (170000.0, 390000.0)
 _TOEZICHT_STRAAL_M = 250000
 
@@ -962,10 +994,106 @@ def api_vth_chat(req: VthChatVraag):
                               or "Stelselcatalogus Omgevingswet"} for t in treffers[:4]],
                 "aantal": len(treffers)}
 
+    def haal_meting(vraag: str, vestiging):
+        """De verdichte WKP-meetset: mediaan en maximum per meetpunt en stof."""
+        set_ = _toezicht_metingen()
+        plat = vraag.lower()
+        punten = kmg_metingen.punten(set_)
+        # Noemt de vraag een meetpunt, dan alleen dat punt; anders alle Maas-punten, zodat
+        # "hoeveel zink wordt er gemeten" ook zonder plaatsnaam iets oplevert.
+        gekozen = [p for p in punten if (p.get("naam") or "").lower().split()[0] in plat] or punten
+        treffers = []
+        for p in gekozen:
+            for st in (kmg_metingen.punt(set_, p["code"]) or {}).get("stoffen", []):
+                naam = (st.get("naam") or "").lower()
+                if naam and naam.split()[0] in plat:
+                    treffers.append({
+                        "tekst": f"{p['naam']}: {st.get('naam')} mediaan {st.get('mediaan')} "
+                                 f"{st.get('eenheid')} (maximum {st.get('maximum')}, "
+                                 f"{st.get('aantal')} metingen, hoedanigheid "
+                                 f"{st.get('hoedanigheid')})",
+                        "vindplaats": f"Waterkwaliteitsportaal, meetjaar "
+                                      f"{set_.get('meetjaar', '2025')}, punt {p['code']}"})
+        return {"treffers": treffers[:8], "aantal": len(treffers),
+                "reden": None if treffers else "geen meting voor deze stof op deze punten in "
+                                               "de verdichte set"}
+
+    def haal_norm(vraag: str, vestiging):
+        """De KRW-normen, opgezocht via de Aquo-code van de genoemde stof.
+
+        **De normen staan per meetpunt en op Aquo-code, niet op stofnaam** -- een eerdere
+        versie zocht op naam en vond daardoor nooit iets. De naam wordt dus eerst opgelost in
+        de domeintabel, precies zoals `toerekening.bijdragen` dat doet.
+        """
+        codes = _vth_stofcodes(vraag)
+        if not codes:
+            return {"reden": "geen van de genoemde woorden is een parameternaam in de "
+                             "Aquo-domeintabel, dus er is geen code om een norm bij te zoeken"}
+        normenset = _toezicht_normenset()
+        gezien, treffers = set(), []
+        for meetpunt, rijen in (normenset.get("normen") or {}).items():
+            for rij in rijen:
+                if rij.get("parameter") not in codes:
+                    continue
+                sleutel = (rij.get("parameter"), rij.get("hoedanigheid"),
+                           rij.get("grondslag"), rij.get("norm"), rij.get("eenheid"))
+                if sleutel in gezien:
+                    continue
+                gezien.add(sleutel)
+                treffers.append({
+                    "tekst": f"{codes[rij['parameter']]} ({rij['parameter']}, hoedanigheid "
+                             f"{rij.get('hoedanigheid')}): {rij.get('symbool')} "
+                             f"{rij.get('norm')} {rij.get('eenheid')} op het "
+                             f"{rij.get('grondslag')}, normgroep {rij.get('normgroep')}",
+                    "vindplaats": f"KRW-toetsresultaten (IHW), meetjaar {rij.get('meetjaar')}, "
+                                  f"o.a. meetpunt {meetpunt}"})
+        return {"treffers": treffers[:8], "aantal": len(treffers),
+                "reden": None if treffers else
+                         f"geen KRW-norm voor {', '.join(codes.values())} in de "
+                         "toetsresultaten -- voor PFOA is dat een echt gat in de bron"}
+
+    def haal_stof(vraag: str, vestiging):
+        """Stofidentiteit uit de Aquo-domeintabel, plus of de code nog geldig is."""
+        codes = _vth_stofcodes(vraag)
+        if not codes:
+            return {"reden": "geen van de genoemde woorden is een parameternaam in de "
+                             "Aquo-domeintabel"}
+        ingetrokken = _toezicht_aquo_ref().get("vervallen") or {}
+        treffers = []
+        for code, naam in codes.items():
+            staat = ("ingetrokken -- geen bruikbare sleutel meer"
+                     if code in ingetrokken else "geldig")
+            treffers.append({"tekst": f"{naam}: Aquo-code {code} ({staat})",
+                             "vindplaats": "Aquo-domeintabel Parameter (IHW)"})
+        return {"treffers": treffers[:8], "aantal": len(treffers)}
+
+    def haal_regels(vraag: str, vestiging):
+        """Regels op een punt, live uit het DSO. Zonder coördinaat is er geen werkingsgebied."""
+        if not vestiging:
+            return {"reden": "zonder vestiging of coördinaat is er geen werkingsgebied om de "
+                             "regels op te bevragen; noem een vestiging uit dit register"}
+        bouw = _toezicht_context(vestiging[0])
+        rd = next((v.get("rd") for v in (bouw["vestiging"].get("voorschriften") or [])
+                   if v.get("rd") and v["rd"][0]), None)
+        if not rd:
+            return {"reden": "deze vergunning draagt geen bruikbare coördinaat"}
+        uit = gebruiksruimte_regels.regels_op_locatie(rd[0], rd[1], live=True)
+        if uit.get("status") != "ok":
+            return {"reden": f"het DSO antwoordde niet ({uit.get('fout') or uit.get('status')})"}
+        regelingen = uit.get("regelingen") or []
+        return {"treffers": [{"tekst": f"{r.get('naam') or r.get('titel')} "
+                                       f"({r.get('werking') or r.get('type')})".strip(),
+                              "vindplaats": "DSO (Ozon), regelingen op dit punt"}
+                             for r in regelingen[:6]],
+                "aantal": len(regelingen)}
+
     return vthchat_mod.beantwoord(
-        req.vraag, namen=namen, haal_vergunning=haal_vergunning if per_id else None,
-        haal_graaf=haal_graaf, haal_kennisbasis=haal_kennisbasis, haal_begrip=haal_begrip,
-        llm=llm)
+        req.vraag, namen=namen,
+        halers={"vergunning": haal_vergunning if per_id else None, "graaf": haal_graaf,
+                "kennisbasis": haal_kennisbasis, "begrip": haal_begrip,
+                "meting": haal_meting, "norm": haal_norm, "stof": haal_stof,
+                "regels": haal_regels},
+        bronregister=_vth_bronregister(), llm=llm)
 
 
 @app.get("/api/vth-config")
@@ -977,7 +1105,7 @@ def api_vth_config():
     de signalen uit `toezicht.signalen` en de frontmatter uit `.claude/agents/maas-vth.md`.
     Zelfde regel als `/onderwater`: een pagina die beweringen doet over andere code moet ze
     afleiden, anders gaat zij liegen zodra die code schuift."""
-    return vthconfig_mod.configuratie(_AGENTPROFIEL_PAD)
+    return vthconfig_mod.configuratie(_AGENTPROFIEL_PAD, _vth_bronregister())
 
 
 @app.get("/api/toezicht/dossier")

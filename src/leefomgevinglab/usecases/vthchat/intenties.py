@@ -17,14 +17,34 @@ import unicodedata
 
 #: Woorden die naar het register wijzen. Bewust ruim: liever een registerblok te veel dan een
 #: vraag die alleen bij de rapporten belandt terwijl de echte vergunning het antwoord heeft.
-_REGISTER = ("vergunning", "voorschrift", "grenswaarde", "lozing", "loost", "vestiging",
-             "bedrijf", "geldig", "verlopen", "debiet", "vracht", "kenmerk")
+_REGISTER = ("vergunning", "voorschrift", "grenswaarde", "lozing", "lozingen", "loost",
+             "vestiging", "bedrijf", "bedrijven", "geldig", "verlopen", "vracht", "kenmerk",
+             "vergunninghouder", "inspectieplan", "toezicht", "handhaving", "bevoegd gezag")
 _GRAAF = ("hoeveel", "welke vergunningen", "hoe vaak", "aantal", "lijst", "alle vergunningen",
-          "overzicht", "tel ", "meeste", "gemiddeld")
+          "overzicht", "meeste", "gemiddeld", "welke bedrijven", "hoogste", "laagste",
+          "top", "rangschik", "vergelijk")
 _KENNISBASIS = ("rli", "ilt", "rekenkamer", "kabinet", "evaluatiecommissie", "advies",
                 "rapport", "aanbeveling", "toezicht met vertrouwen", "basis moet op orde",
-                "werk aan de winkel", "industriële lozingen", "beleid", "stelsel")
-_BEGRIP = ("wat is een", "wat is de", "wat betekent", "definitie", "begrip", "wanneer heet")
+                "werk aan de winkel", "industriële lozingen", "beleid", "stelsel",
+                "actualiteit", "capaciteit", "omgevingsdienst", "omgevingsdiensten",
+                "evaluatie", "kamerbrief", "reflectie")
+_BEGRIP = ("wat is een", "wat is de", "wat betekent", "definitie", "begrip", "wanneer heet",
+           "waar staat", "juridische grondslag", "wettelijke")
+
+#: De vier vermogens die dit lab al had maar waar de chat niet langs ging. Dat was de reden
+#: dat acht van de twintig proefvragen geen enkele route kregen: de router kende alleen het
+#: register, de graaf, de rapporten en de begrippencatalogus.
+_METING = ("gemeten", "meting", "metingen", "meetpunt", "meetwaarde", "concentratie",
+           "mediaan", "maximum", "waargenomen", "gehalte", "eijsden", "belfeld",
+           "keizersveer", "brakel", "stevensweert", "bovensluis", "haringvliet", "debiet",
+           "afvoer")
+_NORM = ("norm", "normen", "krw-norm", "grenswaarde voor", "jg-mkn", "mac-mkn", "doel",
+         "doelen", "toetsing", "overschrijding", "overschreden", "kaderrichtlijn", "krw")
+_STOF = ("cas", "cas-nummer", "aquo", "aquo-code", "stof", "stoffen", "parameter", "zink",
+         "pfas", "pfoa", "stikstof", "koper", "nikkel", "lood", "cadmium", "zzs",
+         "zeer zorgwekkende", "chemische naam", "somparameter")
+_REGELS = ("regel", "regels", "werkingsgebied", "omgevingsplan", "waterschapsverordening",
+           "mag ik", "is het toegestaan", "welke regels", "activiteit", "bal", "bkl")
 
 
 def _normaliseer(tekst: str) -> str:
@@ -96,6 +116,30 @@ def bepaal(vraag: str, namen: dict[str, str] | None = None) -> dict:
                          "waarom": "de vraag raakt de rapporten (" +
                                    ", ".join(woorden_kennis[:3]) + ")"})
 
+    woorden_meting = _raakt(vraag, _METING)
+    if woorden_meting:
+        treffers.append({"vermogen": "meting",
+                         "waarom": "de vraag gaat over gemeten waarden (" +
+                                   ", ".join(woorden_meting[:3]) + ")"})
+
+    woorden_norm = _raakt(vraag, _NORM)
+    if woorden_norm:
+        treffers.append({"vermogen": "norm",
+                         "waarom": "de vraag gaat over een norm of een doel (" +
+                                   ", ".join(woorden_norm[:3]) + ")"})
+
+    woorden_stof = _raakt(vraag, _STOF)
+    if woorden_stof:
+        treffers.append({"vermogen": "stof",
+                         "waarom": "de vraag noemt een stof of een stofcode (" +
+                                   ", ".join(woorden_stof[:3]) + ")"})
+
+    woorden_regels = _raakt(vraag, _REGELS)
+    if woorden_regels:
+        treffers.append({"vermogen": "regels",
+                         "waarom": "de vraag gaat over wat er op een plek geldt (" +
+                                   ", ".join(woorden_regels[:3]) + ")"})
+
     woorden_begrip = _raakt(vraag, _BEGRIP)
     if woorden_begrip:
         treffers.append({"vermogen": "begrip",
@@ -103,4 +147,6 @@ def bepaal(vraag: str, namen: dict[str, str] | None = None) -> dict:
 
     return {"intenties": treffers, "vestiging": vestiging,
             "trefwoorden": {"vergunning": woorden_register, "graaf": woorden_graaf,
-                            "kennisbasis": woorden_kennis, "begrip": woorden_begrip}}
+                            "kennisbasis": woorden_kennis, "meting": woorden_meting,
+                            "norm": woorden_norm, "stof": woorden_stof,
+                            "regels": woorden_regels, "begrip": woorden_begrip}}

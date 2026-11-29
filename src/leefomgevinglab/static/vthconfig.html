@@ -230,6 +230,32 @@
         </div>`;
     }
 
+    function bronregister(c) {
+      const b = c.bronregister;
+      if (!b.beschikbaar) {
+        return `<div class="section-title">Het bronnenregister</div>
+          <div class="kaart"><p class="fout">${esc(b.reden)}</p></div>`;
+      }
+      const rijen = b.bronnen.map(r => `<tr>
+        <td><code>${esc(r.id)}</code></td>
+        <td>${esc(r.bron)}<br><span class="dim">${esc(r.houder)}</span></td>
+        <td class="dim">${esc(r.informatie)}</td>
+        <td>${esc(r.prioriteit)}<br><span class="dim">${esc(r.toegang)}</span></td>
+        <td>${r.aangesloten_als
+              ? pil("als " + r.aangesloten_als, "papier")
+              : pil("niet aangesloten", "laag")}</td></tr>`).join("");
+      return `<div class="section-title">Het bronnenregister uit het MAAS-VTH-pakket —
+          ${nl(b.telling.aangesloten)} van de ${nl(b.telling.bronnen)} aangesloten</div>
+        <div class="kaart"><div class="tabel-wrap"><table>
+          <tr><th>id</th><th>bron</th><th>informatie</th><th>prio / toegang</th>
+            <th>in deze chat</th></tr>${rijen}</table></div>
+        <p class="bijschrift">${nl(b.telling.p0)} bronnen staan als P0 in het register en
+          ${nl(b.telling.open)} zijn openbaar toegankelijk; ${nl(b.telling.restricted)} zijn
+          dat niet. Een vraag die bij een niet-aangesloten bron hoort krijgt in de chat een
+          <b>doorverwijzing</b> met deze gegevens erbij, in plaats van stilte — want stilte is
+          niet van "er is niets" te onderscheiden.</p></div>`;
+    }
+
     function signalen(c) {
       const rijen = c.signaalregels.map(r => `<tr>
         <td><code>${esc(r.id)}</code></td>
@@ -250,8 +276,8 @@
       try {
         const c = await (await fetch("/api/vth-config")).json();
         document.getElementById("tel").innerHTML = telling(c);
-        uit.innerHTML = profiel(c) + vermogens(c) + vraagregels(c) + aannames(c)
-          + werkwijze(c) + signalen(c);
+        uit.innerHTML = profiel(c) + vermogens(c) + bronregister(c) + vraagregels(c)
+          + aannames(c) + werkwijze(c) + signalen(c);
       } catch (e) {
         uit.innerHTML = `<div class="kaart"><p class="fout">De configuratie kon niet worden
           geladen (${esc(e.message)}).</p></div>`;

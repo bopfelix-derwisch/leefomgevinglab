@@ -156,3 +156,25 @@ def test_de_configuratiepagina_toont_backticks_als_code_en_niet_als_leesteken():
     assert "const metCode =" in h
     assert "${metCode(a.toetsen_met)}" in h
     assert "${esc(a.toetsen_met)}" not in h
+
+
+# -- Het bronnenregister op de configuratiepagina ------------------------------------------------
+
+def test_de_configuratie_toont_het_bronnenregister_met_wat_er_aangesloten_is():
+    """De vraag "waarom krijg ik hierop geen antwoord" is meestal met dit register te
+    beantwoorden: de bron staat erin maar is niet bekabeld."""
+    from leefomgevinglab.usecases.vthchat import bronregister as br
+    reg = br.laad(Path(__file__).resolve().parents[1] / "docs" / "maas-vth-bronnen.csv")
+    c = vthconfig.configuratie(PROFIEL, reg)
+    b = c["bronregister"]
+    assert b["beschikbaar"] and b["telling"]["bronnen"] == len(reg)
+    assert 0 < b["telling"]["aangesloten"] < b["telling"]["bronnen"], (
+        "alles of niets aangesloten maakt de kolom betekenisloos")
+    assert all("aangesloten_als" in r for r in b["bronnen"])
+
+
+def test_een_ontbrekend_bronregister_wordt_gemeld_en_niet_weggelaten():
+    c = vthconfig.configuratie(PROFIEL, [])
+    assert c["bronregister"]["beschikbaar"] is False
+    assert c["bronregister"]["reden"]
+    assert c["telling"]["vraagregels"] > 0, "de rest van de configuratie blijft staan"

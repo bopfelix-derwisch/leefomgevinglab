@@ -1,0 +1,43 @@
+﻿id;bron;houder;url;prioriteit;toegang;ontsluiting;informatie;verificatie;aandachtspunt
+RWS-WATER;Rijkswaterstaat Waterdata;RWS;https://rwsdata.nl/waterdata/;P0;open;POST API catalogus/waarnemingen;Hydrologie en chemie;"documentatie gevonden; niet live getest";parameter/station/kwaliteitsvlaggen
+KRW;Waterkwaliteitsportaal;IHW;https://www.waterkwaliteitsportaal.nl/download-data;P0;open;"download; DD voor geselecteerde meetdata";KRW toestand doelen waterlichaam;"documentatie gevonden; niet live getest";jaargang en onderscheid toestand vs meting
+DD;Digitale Delta v3;IHW;https://digitaledeltaorg.github.io/;P0;per aanbieder;API specificatie;metingen regionale wateren;"documentatie gevonden; niet live getest";provider en toegang afzonderlijk controleren
+AQUO;Aquo domeintabellen;IHW;https://www.aquo.nl/index.php/Werken_met_domeintabellen;P0;open/voorwaarden;API;stoffen eenheden parameters;"documentatie gevonden; niet live getest";versie en mappings
+NHI;Hydrologisch netwerk;RWS/PDOK;https://api.pdok.nl/rws/nationaal-hydrologisch-instrumentarium-netwerkschematisatie/ogc/v1;P0;open;OGC API Features;hydrologisch netwerk;"endpoint gedocumenteerd; niet live getest";dekking en richting niet aannemen
+DAMO;Waterketen DAMO;Waterschappen/PDOK;https://api.pdok.nl/hwh/waterschappen-waterketen-damo/ogc/v1;P0;open;OGC API Features;RWZI en transport;"endpoint gedocumenteerd; niet live getest";netwerkvolledigheid per gebied
+IMWA;Oppervlaktewateren IMWA;Waterschappen/PDOK;https://api.pdok.nl/hwh/waterschappen-oppervlaktewateren-imwa/ogc/v1;P1;open;OGC API Features;watergeometrie;"endpoint gedocumenteerd; niet live getest";niet alle lagen gevuld
+WBG;Waterbeheergebieden;Waterschappen/PDOK;https://api.pdok.nl/hwh/waterschappen-waterbeheergebieden-imwa/ogc/v1;P1;open;OGC API Features;beheergebied;"endpoint gedocumenteerd; niet live getest";geen juridische mandaatbeslissing
+ATLAS;Atlas voor een Schone Maas;SMWK;https://www.aaenmaas.nl/onswerk/schoon-water/atlas-schone-maas/;P0;"viewer; exportvoorwaarden nazoeken";viewer/export nader verifiëren;lozingsinventaris en meetcontext;"bron bevestigd; API onbekend";niet volledig vergunningdossier
+SMWK;Schone Maaswaterketen;SMWK;https://www.schonemaaswaterketen.nl/;P1;open;publicaties;gebiedsprojecten en indirecte lozingen;bron bevestigd;projectkennis niet normatief
+RIWA;RIWA-Maas;RIWA;https://www.riwa-maas.org/nl/publicaties/;P1;"open rapporten; detaildata navragen";publicaties;drinkwaterkwaliteit en trends;bron bevestigd;datarechten en meetcontext
+KOOP;Officiële bekendmakingen;KOOP;https://data.overheid.nl/dataset/officiele-bekendmakingen;P0;open;SRU 2.0;besluiten en bekendmakingen;documentatie gevonden;niet alle vergunningbijlagen
+DSO;DSO API-register;DSO;https://developer.omgevingswet.overheid.nl/api-register;P0;per API;REST;regels activiteiten werkingsgebieden;documentatie gevonden;API-key en artikelgeometrie
+BWBR;Basiswettenbestand;KOOP;https://wetten.overheid.nl/;P0;open;"website; technische ontsluiting verifiëren";landelijk recht;kandidaat;historische versie
+LOKAAL;Lokale regelgeving;KOOP;https://lokaleregelgeving.overheid.nl/;P1;open;website/SRU;lokale regels;kandidaat;geldigheid en locatie
+IPLO;Handreiking lozingen;IPLO;https://iplo.nl/thema/water/handreiking-lozingen/;P0;open;documenten;vergunningmethodiek;bron bevestigd;geen primaire wet
+ABM;Algemene beoordelingsmethodiek;IPLO;https://iplo.nl/thema/water/applicaties-modellen/vergunningverlening-toetsing-handhaving/abm-algemene-beoordelingsmethodiek/;P0;open;documenten/tool;waterbezwaarlijkheid;bron bevestigd;actuele versie en stofdata
+IMMISSIE;Handboek immissietoets;IPLO;https://iplo.nl/thema/water/applicaties-modellen/vergunningverlening-toetsing-handhaving/immissietoets/;P0;open;documenten/tool;restlozing;bron bevestigd;formele methode niet vervangen
+RIVM;Risicos van stoffen;RIVM;https://rvszoeksysteem.rivm.nl/;P0;open;zoekdienst/download;normen en stoffen;bron bevestigd;normtype en rechtsstatus
+ZZS;ZZS Navigator;RIVM;https://rvs.rivm.nl/onderwerpen/Zeer-Zorgwekkende-Stoffen/ZZS-Navigator;P1;open;website;stof/bedrijfstak relatie;bron bevestigd;geen bewijs emissie specifiek bedrijf
+EMREG;Emissieregistratie;RIVM/partners;https://www.emissieregistratie.nl/;P1;open delen;download nader verifiëren;emissies per stof sector gebied;kandidaat;gerapporteerd/geschat en jaar
+EMJV;ZZS emissiedatabase;e-MJV;https://www.e-mjv.nl/zzs;P2;rolgebonden;rapportage/export;bedrijfsemissies;"bron bevestigd; rechten navragen";niet alle data openbaar
+EEA;Industrial Emissions Portal;EEA;https://industry.eea.europa.eu/industrial-emissions/dataset;P1;open;download;Europese industriële emissies;bron bevestigd;drempels/jaar/dekking
+EURLEX;EUR-Lex;EU;https://eur-lex.europa.eu/;P1;open;"website; API verifiëren";Europese regelgeving;kandidaat;toepassingsdata en omzetting
+ECHA;ECHA;ECHA;https://echa.europa.eu/;P1;open delen;website/download;REACH/CLP stoffen;kandidaat;licentie en identiteiten
+BREF;BAT/BREF;EU JRC;https://bureau-industrial-transformation.jrc.ec.europa.eu/reference/;P1;open;publicaties;beste beschikbare technieken;kandidaat;BAT-conclusie vs BREF
+RECHT;Rechtspraak;Rechtspraak;https://uitspraken.rechtspraak.nl/;P1;open selectie;zoekdienst/API verifiëren;jurisprudentie;kandidaat;selectie en actualiteit
+PDOK;PDOK catalogus;PDOK;https://api.pdok.nl/;P0;open;OGC APIs;BAG bestuurlijke grenzen en geodata;catalogus bevestigd;metadata per dataset
+REV;Register Externe Veiligheid;RWS/bronhouders;https://www.registerexterneveiligheid.nl/;P1;open delen;geoservices nader verifiëren;MBA en veiligheidscontouren;kandidaat;niet volledig bedrijvenregister
+ALO;Atlas Leefomgeving;RIVM/partners;https://www.atlasleefomgeving.nl/;P1;open delen;kaartlagen;milieucontext;kandidaat;bron achter kaartlaag
+BRO;BROloket;BRO;https://www.broloket.nl/;P2;open delen;data services;grondwater en bodem;kandidaat;dekking
+VMM;VMM waterkwaliteit;VMM;https://vmm.vlaanderen.be/feiten-cijfers/water/kwaliteit-waterlopen/databank-waterkwaliteit;P1;open delen;databank;Vlaamse metingen;bron bevestigd;eenheden en meetmethoden
+IMC;Internationale Maascommissie;IMC;https://www.meuse-maas.be/;P2;open rapporten;publicaties;internationale stroomgebiedcontext;kandidaat URL verifiëren;geen Nederlandse bevoegdheid
+DHYDRO;D-HYDRO Suite;Deltares;https://iplo.nl/thema/water/applicaties-modellen/watermanagementmodellen/d-hydro-suite/;P2;software/model per afspraak;modeldienst te ontwikkelen;waterkwaliteit scenario;"bron bevestigd; modeltoegang onbekend";kalibratie en validatie
+NL-MCP;NL-GOV-MCP;WAINUT;https://github.com/WAINUTAI/NL-GOV-MCP;P0;"open source; keys per bron";MCP;overheidsbronnen;"repository gevonden; niet geïnstalleerd";"derde partij; pin en audit"
+IV;Inspectieview;ILT;https://www.ilent.nl/onderwerpen/overheidsinstaties-en-omgevingswet/inspectieview-voor-inspectietaken;P2;restricted;aansluiting via eigenaar;inspectiegegevens;bron bevestigd;rol/doelbinding
+VTH-RWS;Volledig RWS vergunningdossier;RWS;;P2;restricted;bronhouderkoppeling;besluiten bijlagen inspecties;toegang onbekend;autorisatie
+VTH-OD;VTH systemen OD;OD/bevoegd gezag;;P2;restricted;bronhouderkoppeling;indirecte lozingen en toezicht;toegang onbekend;mandaat en autorisatie
+VTH-WS;VTH systemen WS;Waterschappen;;P2;restricted;bronhouderkoppeling;regionale vergunningen;toegang onbekend;autorisatie
+GIR;GIR;stelselpartners;;P2;restricted;bronhouderkoppeling;Seveso toezicht;toegang onbekend;geen productie in POC
+AMICE;LMA AMICE;RWS/LMA;;P2;restricted;bronhouderkoppeling;afvalstromen;toegang onbekend;doelbinding
+LAB;Laboratoria en drinkwaterbedrijven;diverse;;P2;per afspraak;data contract;aanvullende metingen;toegang onbekend;kwaliteitsvlaggen en rechten
