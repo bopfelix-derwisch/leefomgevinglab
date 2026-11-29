@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LeefomgevingLab — VTH-chat</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --bg:#080c14; --panel:#0d1b2a; --panel2:#0a1220; --border:#1a3a5c;
+      --accent:#2ecc8f; --accent2:#26a69a; --text:#e0e6ed; --muted:#8aa0b2; --dim:#5b7385;
+      --weg:#ff7a6b; --warn:#e8b84b; --vraag:#4fc3f7; --aanname:#b98cff; }
+    body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif;
+           line-height:1.6; }
+    a { color:inherit; }
+    header { background:var(--panel); border-bottom:1px solid var(--border); padding:12px 20px;
+      display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    header .mark { width:22px; height:22px; border-radius:6px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2)); flex:none; }
+    header h1 { font-size:15px; color:var(--accent); font-weight:700; }
+    .badge { font-size:10px; padding:2px 9px; border-radius:10px; border:1px solid var(--border);
+      color:var(--muted); }
+    header nav { margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; }
+    header nav a { font-size:12px; color:var(--muted); padding:4px 10px; border-radius:12px;
+      border:1px solid transparent; text-decoration:none; }
+    header nav a:hover { border-color:var(--border); color:var(--accent); }
+
+    .waternav { display:flex; gap:4px; align-items:center; flex-wrap:wrap;
+                padding:10px 20px; background:var(--panel);
+                border-bottom:1px solid var(--border); }
+    .waternav-kop { font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+                    color:var(--dim); margin-right:10px; }
+    .waternav a { color:var(--dim); text-decoration:none; font-size:13px;
+                  padding:5px 11px; border-radius:6px; }
+    .waternav a:hover { color:var(--text); background:#12283f; }
+    .waternav a[aria-current] { color:var(--bg); background:var(--accent); font-weight:600; }
+
+    .wrap { max-width:960px; margin:0 auto; padding:0 20px 60px; }
+    .hero { margin-top:22px; }
+    .hero h2 { font-size:23px; color:#eafff6; margin-bottom:8px; }
+    .hero p { font-size:14px; color:var(--muted); max-width:78ch; }
+    .hero p b { color:var(--text); }
+
+    .vraagbalk { display:flex; gap:10px; margin:20px 0 8px; flex-wrap:wrap; }
+    .vraagbalk input { flex:1 1 320px; min-width:0; max-width:100%;
+      background:var(--panel2); color:var(--text); border:1px solid var(--border);
+      border-radius:9px; padding:11px 14px; font-size:14px; font-family:inherit; }
+    .vraagbalk button { flex:none; background:linear-gradient(135deg,var(--accent),var(--accent2));
+      color:#04121c; border:none; border-radius:9px; padding:11px 20px; font-size:14px;
+      font-weight:700; font-family:inherit; cursor:pointer; }
+    .vraagbalk button:disabled { opacity:.5; cursor:default; }
+    .voorbeelden { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+    .voorbeelden button { background:var(--panel2); color:var(--muted); font-size:12px;
+      border:1px solid var(--border); border-radius:14px; padding:5px 12px; cursor:pointer;
+      font-family:inherit; text-align:left; }
+    .voorbeelden button:hover { color:var(--text); border-color:var(--accent); }
+
+    .section-title { font-size:12px; text-transform:uppercase; letter-spacing:1px;
+      color:var(--dim); margin:24px 0 11px; }
+    .kaart { background:var(--panel); border:1px solid var(--border); border-radius:12px;
+      padding:16px 18px; margin-bottom:12px; }
+
+    .antwoord { border-left:3px solid var(--accent); }
+    .antwoord p { font-size:15px; color:var(--text); }
+    .antwoord .herkomst { font-size:11.5px; color:var(--dim); margin-top:9px; }
+    .antwoord .herkomst b { color:var(--accent2); font-weight:600; }
+
+    .blok { background:var(--panel); border:1px solid var(--border); border-radius:11px;
+      padding:14px 16px; margin-bottom:10px; }
+    .blok.ok { border-left:3px solid var(--vraag); }
+    .blok.leeg { border-left:3px solid var(--dim); }
+    .blok.niet_beschikbaar, .blok.fout { border-left:3px solid var(--warn); }
+    .blok h4 { font-size:14px; color:#dff1ff; margin-bottom:3px; display:flex; gap:9px;
+      align-items:baseline; flex-wrap:wrap; }
+    .blok .merk { font-size:10px; padding:1px 8px; border-radius:9px; border:1px solid var(--border);
+      color:var(--dim); font-weight:400; }
+    .blok .merk.model { border-color:var(--aanname); color:#dcc3ff; }
+    .blok .waarom { font-size:12px; color:var(--dim); margin-bottom:9px; }
+    .blok .reden { font-size:13px; color:var(--warn); }
+    .treffer { font-size:13px; color:var(--text); padding:7px 0;
+      border-bottom:1px solid #112a42; }
+    .treffer:last-child { border-bottom:none; }
+    .treffer .vp { display:block; font-size:11.5px; color:var(--dim); margin-top:3px;
+      overflow-wrap:anywhere; }
+    .blok pre { background:var(--panel2); border:1px solid var(--border); border-radius:7px;
+      padding:9px 11px; font-size:11.5px; color:var(--accent2); overflow-x:auto;
+      margin-top:9px; }
+
+    .vermogens { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+      gap:10px; }
+    .vermogen { background:var(--panel2); border:1px solid var(--border); border-radius:9px;
+      padding:11px 13px; }
+    .vermogen b { font-size:13px; color:var(--text); }
+    .vermogen div { font-size:12px; color:var(--muted); margin-top:4px; }
+    .vermogen .model { font-size:11.5px; margin-top:6px; }
+    .vermogen .model.ja { color:#dcc3ff; }
+    .vermogen .model.nee { color:var(--accent); }
+
+    .bijschrift { font-size:12px; color:var(--dim); margin-top:10px; max-width:84ch; }
+    .fout { font-size:13px; color:var(--weg); }
+    footer { padding:26px 0 48px; color:var(--dim); font-size:12px; }
+    footer a { color:var(--muted); text-decoration:underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="mark"></div>
+    <h1>LeefomgevingLab</h1>
+    <span class="badge">VTH-chat</span>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/water">Waterdossier</a>
+      <a href="/vth-agent">VTH-agent</a>
+      <a href="/vth-config">Configuratie</a>
+    </nav>
+  </header>
+  __WATERNAV__
+
+  <div class="wrap">
+    <div class="hero">
+      <h2>Eén vraag langs alle vermogens van dit lab</h2>
+      <p>
+        De vergunningen, de toezichtgraaf, de VTH-rapporten en de Stelselcatalogus achter één
+        vraag. <b>Deze chat kiest haar bron niet met een taalmodel</b> — de routering staat als
+        gewone regels vast, en elk blok hieronder zegt waaróm die bron is geraadpleegd. Dat is
+        geen nettigheid: kiest een model de verkeerde bron, dan komt er een keurig antwoord uit
+        de verkeerde werkelijkheid, en dat is hier het duurste soort fout. Het model schrijft
+        hoogstens de openingszin en de SPARQL — en die query wordt gevalideerd en getoond.
+      </p>
+    </div>
+
+    <div class="vraagbalk">
+      <input id="vraag" type="text" placeholder="Bijvoorbeeld: wat weten we niet bij Sappi?" />
+      <button id="stel">Vraag</button>
+    </div>
+    <div class="voorbeelden" id="voorbeelden"></div>
+
+    <div id="uit"></div>
+
+    <div class="section-title">De vermogens van deze chat</div>
+    <div class="vermogens" id="vermogens"></div>
+    <p class="bijschrift">Volledige configuratie op <a href="/vth-config">/vth-config</a>.</p>
+
+    <footer>
+      Conceptantwoorden voor menselijke validatie. Zie ook <a href="/vth-agent">/vth-agent</a>,
+      <a href="/toezicht">/toezicht</a> en <a href="/kennisbasis">/kennisbasis</a>.
+    </footer>
+  </div>
+
+  <script>
+    const esc = s => { const t = document.createElement("span");
+      t.textContent = s == null ? "" : String(s); return t.innerHTML; };
+
+    // De voorbeelden zijn met opzet vier verschillende routes, niet vier formuleringen van
+    // dezelfde: zo laat de pagina zien dat de routering iets doet.
+    const VOORBEELDEN = [
+      "Wat weten we niet bij Sappi, en wat zou je daar doen?",
+      "Hoeveel vergunningen hebben een papierbevinding én een werkelijkheidssignaal?",
+      "Wat zegt de ILT over de actualiteit van vergunningen?",
+      "Wat is een zeer zorgwekkende stof?",
+    ];
+
+    function blokHtml(b) {
+      const merk = b.taalmodel
+        ? '<span class="merk model">taalmodel</span>'
+        : '<span class="merk">geen taalmodel</span>';
+      const kop = `<h4>${esc(b.naam)}${merk}</h4>
+        <div class="waarom">geraadpleegd omdat ${esc(b.waarom)}</div>`;
+      if (b.status !== "ok") {
+        return `<div class="blok ${esc(b.status)}">${kop}
+          <div class="reden">${esc(b.reden || "geen resultaat")}</div></div>`;
+      }
+      const treffers = (b.treffers || []).map(t =>
+        `<div class="treffer">${esc(t.tekst)}
+          <span class="vp">${esc(t.vindplaats)}${
+            t.link ? ` · <a href="${esc(t.link)}">openen</a>` : ""}</span></div>`).join("");
+      const sparql = b.sparql
+        ? `<pre>${esc(b.sparql)}</pre>` : "";
+      const link = b.advies_link
+        ? `<p class="bijschrift">Volledig advies: <a href="${esc(b.advies_link)}">${
+            esc(b.advies_link)}</a> — status <b>${esc(b.status_advies || "")}</b></p>` : "";
+      return `<div class="blok ok">${kop}${treffers}${sparql}${link}</div>`;
+    }
+
+    function toon(d) {
+      const uit = document.getElementById("uit");
+      const geen = d.geen_route
+        ? `<div class="kaart"><p class="fout">${esc(d.geen_route)}</p></div>` : "";
+      const antwoord = `<div class="kaart antwoord">
+        <p>${esc(d.antwoord)}</p>
+        <div class="herkomst">Deze zin is <b>${
+          d.antwoord_herkomst === "taalmodel" ? "door het taalmodel geformuleerd"
+            : "deterministisch samengesteld"}</b> uit de blokken hieronder.
+          ${esc(d.disclaimer)}</div></div>`;
+      const blokken = (d.blokken || []).map(blokHtml).join("");
+      uit.innerHTML = geen + (d.blokken.length ? antwoord : "")
+        + (blokken ? `<div class="section-title">Waarlangs dit antwoord liep</div>${blokken}` : "");
+    }
+
+    async function stel(vraag) {
+      const knop = document.getElementById("stel");
+      const uit = document.getElementById("uit");
+      knop.disabled = true;
+      uit.innerHTML = `<div class="kaart"><p class="bijschrift">Bronnen raadplegen… dit kan
+        een halve minuut duren: het register wordt live bevraagd en het taalmodel draait
+        lokaal.</p></div>`;
+      try {
+        const r = await fetch("/api/vth-chat", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ vraag }),
+        });
+        if (!r.ok) throw new Error(`${r.status}`);
+        toon(await r.json());
+      } catch (e) {
+        uit.innerHTML = `<div class="kaart"><p class="fout">De vraag kon niet worden
+          beantwoord (${esc(e.message)}). Er wordt hier liever niets gezegd dan iets zonder
+          bron.</p></div>`;
+      } finally {
+        knop.disabled = false;
+      }
+    }
+
+    document.getElementById("voorbeelden").innerHTML = VOORBEELDEN.map((v, i) =>
+      `<button data-i="${i}">${esc(v)}</button>`).join("");
+    document.getElementById("voorbeelden").addEventListener("click", e => {
+      const knop = e.target.closest("button");
+      if (!knop) return;
+      const v = VOORBEELDEN[Number(knop.dataset.i)];
+      document.getElementById("vraag").value = v;
+      stel(v);
+    });
+    document.getElementById("stel").addEventListener("click", () => {
+      const v = document.getElementById("vraag").value.trim();
+      if (v) stel(v);
+    });
+    document.getElementById("vraag").addEventListener("keydown", e => {
+      if (e.key === "Enter") document.getElementById("stel").click();
+    });
+
+    (async () => {
+      try {
+        const c = await (await fetch("/api/vth-config")).json();
+        document.getElementById("vermogens").innerHTML = c.vermogens.map(v =>
+          `<div class="vermogen"><b>${esc(v.naam)}</b>
+            <div>${esc(v.antwoordt_op)}</div>
+            <div style="color:var(--dim)">${esc(v.bron)}</div>
+            <div class="model ${v.taalmodel ? "ja" : "nee"}">${
+              v.taalmodel ? "taalmodel: " + esc(v.waarvoor) : "geen taalmodel"}</div>
+          </div>`).join("");
+      } catch (e) {
+        document.getElementById("vermogens").innerHTML =
+          `<p class="fout">De configuratie kon niet worden geladen.</p>`;
+      }
+    })();
+  </script>
+</body>
+</html>

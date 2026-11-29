@@ -280,7 +280,7 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
 - ✅ **EV-gebruiksruimte (`/evruimte`, `/api/evruimte?locatie=&live=`):** ruimtelijke tegenhanger van `/gebruiksruimte`, als **maplibre-kaart**. De drie aandachtsgebieden van een voorgenomen Seveso-inrichting (gifwolk 1500 m, brand 90 m, explosie 60 m) over de **bestaande REV-aandachtsgebieden** (live als GeoJSON), met de verblijfsobjecten eronder **live geteld in de BAG per gebruiksdoel** en ingedeeld naar zeer kwetsbaar / kwetsbaar / beperkt kwetsbaar. Vijf locaties: Europoort (ruim), Botlek en Gouda (vol), Zutphen, plus een illustratieve plek pal naast een school waar de harde grens wél optreedt. Code: `usecases/evruimte/`. **Cruciaal: PDOK negeert `cql_filter` volledig** (BAG én bestuurlijke gebieden) — een DWITHIN in CQL geeft stilzwijgend de héle dataset terug. Gebruik de standaard **FES-filter via POST** (`filter=<fes:Filter>` met `DWithin` + `PropertyIsLike` op `gebruiksdoel`); de REV-GeoServer accepteert `cql_filter` juist wél. BAG-tellingen draaien parallel (ThreadPoolExecutor, 8 workers): 13 s → 4-6 s.
 - ✅ **Begrippen (`/begrippen`, `/api/begrippen`, `/api/begrip?term=`):** de 10 termen die dit lab hardgecodeerd gebruikte, live opgezocht in de **Stelselcatalogus Omgevingswet** — een federatieve SKOS-begrippengraaf (conceptschema's o.a. Regelgeving, Wetgeving, Activiteit, IMEV, IMAM). Alle 10 gevonden, met definitie en juridische vindplaats (Seveso-inrichting → bijlage I Bal; zeer kwetsbaar gebouw → bijlage VI onder E; ZZS → art. 5.22a). Connector `connectors/stelselcatalogus.py`, register + oplossing in `usecases/begrippen.py`. **Drie valkuilen van deze API**: (1) `Accept: application/json` geeft **406** — het moet `application/hal+json` zijn; (2) queryparameters die niet bij het endpoint horen geven een **400**, dus bij `/begrippen` alleen `zoekTerm` meesturen (géén `pageSize`); (3) er komt **geen RDF** uit (turtle/ld+json/rdf+xml → 406) en de SKOS-relaties zijn dun gevuld — aan de juridische kant ontbreken ze. Zelfde `DSO_API_KEY_PROD` als Ozon; opzoekingen draaien parallel en worden een dag gecachet. Op `/evruimte` staat de juridische definitie nu naast onze BAG-afleiding, met het verschil expliciet benoemd.
 - ✅ **Waterdossier (`/water`, `/api/water/hub`):** de waterpagina's als één dossier met een
-  gedeelde subnav-balk — **16 leden** vandaag (geen vier, zoals hier eerder stond; vraag
+  gedeelde subnav-balk — **18 leden** vandaag (geen vier, zoals hier eerder stond; vraag
   `/api/water/hub` als je het actuele lidmaatschap wilt weten in plaats van het hier na te lezen).
   De samenvatting per lid in `LEDEN` is een **bewering over de pagina** en kan dus verouderen:
   de `toezicht`-samenvatting beloofde na de wasstraat-splitsing nog tien regels plus pijplijn en
@@ -1048,6 +1048,44 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   de verwachte bandvolgorde af uit `BANDEN` zélf en bleef groen toen die constante werd
   omgedraaid naar `("veld", "bron", "papier", ...)`. Hij pint nu de bedoeling letterlijk, plus
   een dossier waarin een papier- én een veldstap voorkomen.
+- ✅ **VTH-chat (`/vth-chat`, `POST /api/vth-chat`) en de configuratie (`/vth-config`,
+  `GET /api/vth-config`):** de vijfde chat van dit lab naast `/chatbot` (RAG), `/datavraag` en
+  `/afval` (NL→query) en de vraagweg op `/toezicht` — met één verschil dat haar bestaansreden
+  is: **deze chat kiest haar bron niet met een taalmodel.** Code: `usecases/vthchat/`
+  (`bronnen`, `intenties`, `service`) en `usecases/vthconfig.py`.
+  **Waarom geen function calling.** Dat is de gangbare oplossing en zij is hier verkeerd om
+  twee redenen. Zij is niet navraagbaar — een lezer die een onverwacht antwoord krijgt kan niet
+  zien waaróm de chat langs die bron ging. En zij faalt stil: kiest het model de verkeerde
+  bron, dan komt er een keurig antwoord uit de verkeerde werkelijkheid, wat in een VTH-context
+  het duurste soort fout is. `intenties.py` routeert daarom met gewone regels, **meerdere
+  intenties mogen tegelijk vuren** (een vraag over de ILT én over Sappi raakt twee bronnen), en
+  elk blok op de pagina zegt waarom die bron is geraadpleegd.
+  **Vijf vermogens, waarvan drie zonder model**: het vergunningdossier (via `vthagent`), de
+  toezichtgraaf (NL→SPARQL, model schrijft de query, validator poort, query zichtbaar), de
+  kennisbasis (letterlijke passages met bron en pagina), de Stelselcatalogus (live) en de
+  antwoordzin. Dat laatste is de enige plek waar het model aan de tekst werkt; valt het weg,
+  breekt het, of schrijft het iets dat de taalregel breekt, dan blijft de deterministische
+  samenvatting staan.
+  **Een ontbrekend vermogen is een mededeling, geen stilte** — zelfde regel als `dossier()` met
+  een ontbrekende contextsleutel. `service.beantwoord` doet zelf geen netwerk: elk vermogen komt
+  als geïnjecteerde functie binnen, anders kan geen test de orkestratie toetsen zonder de
+  Atlas, de graaf, de index én de catalogus tegelijk op te hebben.
+  **⚠️ Een vermogen kon de velden van het blok kapen.** Een haler die zelf een sleutel `status`
+  teruggaf wierp een `TypeError` en gaf een HTTP 500 — live gevonden, niet in de diff. `_blok`
+  zet de contractvelden nu áchter `**rest` zodat zij winnen, en `beantwoord` geeft een
+  botsende sleutel een `eigen_`-voorvoegsel in plaats van haar te laten verdwijnen.
+  **`/vth-config` toont alles en leidt alles af**: de frontmatter en de secties uit
+  `.claude/agents/maas-vth.md`, de vermogens met hun taalmodelgrens, de tien vraagregels met
+  hun blokkade, de acht aannames met hun gevoeligheid, de vier banden, de vijf statussen en de
+  elf signaalregels. Zelfde twee grenzen als `/onderwater`: de frontmatter is een **witte
+  lijst** (een profiel kan ooit iets gevoeligs krijgen) en een pad wordt tot zijn laatste twee
+  segmenten afgekort. Een verdwenen profielsectie wordt als *ontbrekend* gemeld, niet
+  weggelaten.
+  **⚠️ Twee tests bewaakten niets, allebei gevonden door te muteren.** (1) De bandvolgorde-test
+  leidde haar verwachting uit `BANDEN` zelf af. (2) De witte-lijsttest draaide op het échte
+  profiel, dat alleen toegestane sleutels draagt — zij bleef dus groen toen de filterregel werd
+  uitgeschakeld. Die draait nu op een profiel met een `api_token` erin en controleert dat de
+  waarde nergens in het antwoord opduikt.
 - **Valkuilen bij de waterbronnen:** het geometrieattribuut heet bij de RWS KRW-service `shape` en bij PDOK bestuurlijke gebieden `geom`; die laatste **negeert `cql_filter`** — gebruik een bbox. `owl_naam` is in alle 54 KRW-vlakken leeg, de naam staat in `naam`. **`gemdiepte` is in alle 54 vlakken én 35 lijnen exact `-9999`** (geverifieerd 2026-09-23) — nooit een echte meting, dus `waterprofiel.profiel()` filtert die sentinel naar `None`. Waterschapsgrenzen zijn alléén als WMS en atom-download ontsloten, niet als WFS. `owlcat` kent live vijf waarden, niet vier: naast rivier/meer/kust/overgangswater bestaat categorie 5 (territoriaal water: Eems/Maas/Rijn/Schelde, watertype K0). Wat vandaag niet bestaat staat als `nieuw`/`wijzigt` gemarkeerd: STOP/TPOD kent géén toepassingsprofiel voor een vergunningbesluit, het REV wordt nu via een eigen IMEV-aanleverketen gevuld, en Data.OD is nog een initiatief van DCMR + OD De Vallei.
 
 ---

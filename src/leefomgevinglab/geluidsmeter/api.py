@@ -46,6 +46,8 @@ from leefomgevinglab.connectors.stelselcatalogus import StelselcatalogusConnecto
 from leefomgevinglab.usecases import begrippen as begrippen_mod
 from leefomgevinglab.usecases import onderwater as onderwater_mod
 from leefomgevinglab.usecases import vthagent as vthagent_mod
+from leefomgevinglab.usecases import vthchat as vthchat_mod
+from leefomgevinglab.usecases import vthconfig as vthconfig_mod
 from leefomgevinglab.usecases import maquette as maquette_mod
 from leefomgevinglab.usecases import eindbeeld_stelsel as eindbeeld_stelsel_mod
 from leefomgevinglab.usecases import water_hub as water_hub_mod
@@ -672,6 +674,10 @@ def _waterpagina(bestand: str, actief: str | None) -> str:
 _TOEZICHT_CONFIG_DIR = os.path.join(os.path.dirname(toezicht_runner.__file__), "config")
 TOEZICHT_AGENTS_PAD = os.path.join(_TOEZICHT_CONFIG_DIR, "agents.yaml")
 TOEZICHT_TASKS_PAD = os.path.join(_TOEZICHT_CONFIG_DIR, "tasks.yaml")
+#: Het agentprofiel dat `/vth-config` toont. In de repo, niet op NVMe: het is de definitie
+#: waartegen de pagina haar eigen beweringen legt, en die hoort dus mee te versiebeheren.
+_AGENTPROFIEL_PAD = (Path(__file__).parent.parent.parent.parent
+                     / ".claude" / "agents" / "maas-vth.md")
 _TOEZICHT_PUNT = (170000.0, 390000.0)
 _TOEZICHT_STRAAL_M = 250000
 
@@ -862,6 +868,116 @@ def api_vth_agent(vestiging: str, peildatum: str | None = None):
     uit = vthagent_mod.advies(bouw["vestiging"], signalen, bouw["context"], peildatum=peil)
     uit["scope"]["waterlichaam_reden"] = bouw["waterlichaam_reden"]
     return uit
+
+
+@app.get("/vth-chat", response_class=HTMLResponse)
+def vth_chat_page():
+    """De VTH-chat: één vraag langs alle vermogens die dit lab heeft, met per blok zichtbaar
+    waaróm die bron is geraadpleegd. De routering is deterministisch; het taalmodel schrijft
+    hoogstens de openingszin."""
+    return _waterpagina("vthchat.html", "vth-chat")
+
+
+@app.get("/vth-config", response_class=HTMLResponse)
+def vth_config_page():
+    """De volledige configuratie van de VTH-agent: profiel, vermogens, regels, aannames,
+    banden, statussen, bronnen en grenzen -- alles afgeleid uit de code en het agentbestand."""
+    return _waterpagina("vthconfig.html", "vth-config")
+
+
+class VthChatVraag(BaseModel):
+    vraag: str
+
+
+@app.post("/api/vth-chat")
+def api_vth_chat(req: VthChatVraag):
+    """Routeer de vraag langs de vermogens en breng de treffers samen.
+
+    Elk vermogen komt als geïnjecteerde functie binnen (`service.beantwoord` doet zelf geen
+    netwerk). Een vermogen dat hier niet te bekabelen is -- geen index, geen graaf in het
+    geheugen -- komt als `niet_beschikbaar` in het antwoord te staan en niet als stilte.
+    """
+    cfg = _llm_cfg()
+    llm = toezicht_vraag.taalmodel(cfg["llm_base_url"], cfg["model"], cfg["timeout_s"])
+
+    try:
+        register = _toezicht_register()
+        ids = toezicht_register.identiteiten(register)
+        namen = {i: (p.get("naam") or "") for i, p in zip(ids, register)}
+        per_id = dict(zip(ids, register))
+    except ConnectorError:
+        namen, per_id = {}, {}
+
+    def haal_vergunning(vraag: str, vestiging):
+        if not vestiging:
+            return {"reden": "de vraag noemt geen vestiging uit dit register; zonder "
+                             "vergunning is er geen dossier om te openen"}
+        bouw = _toezicht_context(vestiging[0])
+        crew = toezicht_runner.laad(TOEZICHT_AGENTS_PAD, TOEZICHT_TASKS_PAD)
+        staat = crew.draai({"vestiging": bouw["vestiging"], "context": bouw["context"],
+                            "aquo_ref": bouw["aquo_ref"], "normenset": bouw["normenset"],
+                            "stelselcatalogus": _stelselcatalogus()},
+                           llm=None, runlog=toezicht_runlog.Runlog())
+        advies = vthagent_mod.advies(bouw["vestiging"], (staat["dossier"] or {}).get("signalen")
+                                     or [], bouw["context"])
+        treffers = [{"tekst": v["vraag"], "vindplaats": f"openstaande vraag '{v['id']}'"}
+                    for v in advies["vragen"]]
+        treffers += [{"tekst": f"Stap {s['nr']} ({s['band']}): {s['wat']}",
+                      "vindplaats": "voorgestelde aanpak"} for s in advies["aanpak"]["stappen"]]
+        return {"treffers": treffers, "vestiging_naam": vestiging[1],
+                "aantal_vragen": len(advies["vragen"]),
+                "status_advies": advies["conclusie"]["status"],
+                "advies_link": f"/vth-agent?vestiging={vestiging[0]}"}
+
+    def haal_graaf(vraag: str, vestiging):
+        graaf, _meta = _toezicht_graaf()
+        if graaf is None:
+            return {"reden": "de toezichtgraaf staat niet in het geheugen; stel eerst een "
+                             "vraag op /toezicht of bouw hem met scripts/22"}
+        uit = toezicht_vraag.stel(vraag, graaf, llm)
+        rijen = uit.get("rijen") or []
+        return {"treffers": [{"tekst": " · ".join(str(w) for w in r.values()),
+                              "vindplaats": "toezichtgraaf"} for r in rijen[:8]],
+                "rijen": len(rijen), "sparql": uit.get("sparql"),
+                "reden": None if rijen else "de query leverde geen rijen op"}
+
+    def haal_kennisbasis(vraag: str, vestiging):
+        store = kennisbasis_index.laad()
+        if store is None:
+            return {"reden": "de kennisbasis-index is nog niet gebouwd "
+                             "(scripts/23_bouw_kennisbasis.py --index)"}
+        rag = _config.get("leefomgevinglab", {}).get("rag", {})
+        passages = kennisbasis_index.zoek(vraag, store, _rag_embed_fn(),
+                                          top_k=rag.get("kennisbasis_top_k", 5))
+        return {"treffers": [{"tekst": p.get("tekst", "")[:400],
+                              "vindplaats": f"{p.get('bron_titel') or p.get('bron')}, "
+                                            f"p. {p.get('pagina')}",
+                              "link": p.get("deeplink")} for p in passages],
+                "aantal": len(passages)}
+
+    def haal_begrip(vraag: str, vestiging):
+        treffers = _stelselcatalogus().zoek(vraag)
+        return {"treffers": [{"tekst": f"{t.get('term')}: {t.get('definitie')}",
+                              "vindplaats": t.get("vindplaats")
+                              or "Stelselcatalogus Omgevingswet"} for t in treffers[:4]],
+                "aantal": len(treffers)}
+
+    return vthchat_mod.beantwoord(
+        req.vraag, namen=namen, haal_vergunning=haal_vergunning if per_id else None,
+        haal_graaf=haal_graaf, haal_kennisbasis=haal_kennisbasis, haal_begrip=haal_begrip,
+        llm=llm)
+
+
+@app.get("/api/vth-config")
+def api_vth_config():
+    """Alles wat de VTH-agent configureert, afgeleid uit de code en uit het agentbestand.
+
+    Niets hier is getypt: de regels komen uit `vragen.VRAAGREGELS`, de aannames uit
+    `aannames.AANNAMES`, de banden uit `aanpak.BANDEN`, de statussen uit `service.STATUSSEN`,
+    de signalen uit `toezicht.signalen` en de frontmatter uit `.claude/agents/maas-vth.md`.
+    Zelfde regel als `/onderwater`: een pagina die beweringen doet over andere code moet ze
+    afleiden, anders gaat zij liegen zodra die code schuift."""
+    return vthconfig_mod.configuratie(_AGENTPROFIEL_PAD)
 
 
 @app.get("/api/toezicht/dossier")

@@ -122,6 +122,25 @@ LEDEN = [
      "live": ["Atlas voor een Schone Maas", "Aquo-domeintabel Parameter",
               "KRW-toetsresultaten (krw_normen.json)"],
      "synthetisch": ["geen \u2014 de vragen en de aanpak volgen uit het echte register"]},
+    {"id": "vth-chat", "pad": "/vth-chat", "label": "VTH-chat",
+     "titel": "Eén vraag langs alle vermogens van dit lab",
+     "samenvatting": "Een chat die haar bron niet met een taalmodel kiest: de routering staat "
+                     "als gewone regels vast en elk blok toont waaróm die bron is "
+                     "geraadpleegd. Vijf vermogens — het vergunningdossier, de toezichtgraaf, "
+                     "de VTH-rapporten, de Stelselcatalogus en de antwoordzin — waarvan er bij "
+                     "drie geen model aan te pas komt.",
+     "live": ["Atlas voor een Schone Maas", "Stelselcatalogus Omgevingswet",
+              "Qwen2.5-32B (lokaal, alleen voor de query en de formulering)"],
+     "synthetisch": ["geen \u2014 elk blok draagt zijn eigen bron"]},
+    {"id": "vth-config", "pad": "/vth-config", "label": "VTH-configuratie",
+     "titel": "Alles wat de VTH-agent configureert",
+     "samenvatting": "Het agentprofiel met zijn frontmatter en secties, de vijf vermogens met "
+                     "hun taalmodelgrens, de tien vraagregels, de acht aannames met hun "
+                     "gevoeligheid, de vier banden, de vijf statussen en de elf signaalregels "
+                     "— alles afgeleid uit de code en het agentbestand, geen enkel aantal "
+                     "ingetypt.",
+     "live": ["de catalogi zelf", ".claude/agents/maas-vth.md"],
+     "synthetisch": ["geen \u2014 deze pagina beschrijft alleen wat er al draait"]},
     {"id": "eindbeeld", "pad": "/eindbeeld", "label": "Eindbeeld",
      "titel": "Vrachtenbalans zink \u2014 Zandmaas, traject Roermond\u2013Venlo",
      "samenvatting": "Hoe het informatieproduct eruitziet als de gaten dicht zijn. Volledig "
