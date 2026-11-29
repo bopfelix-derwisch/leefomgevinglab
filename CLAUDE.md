@@ -280,7 +280,7 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
 - ✅ **EV-gebruiksruimte (`/evruimte`, `/api/evruimte?locatie=&live=`):** ruimtelijke tegenhanger van `/gebruiksruimte`, als **maplibre-kaart**. De drie aandachtsgebieden van een voorgenomen Seveso-inrichting (gifwolk 1500 m, brand 90 m, explosie 60 m) over de **bestaande REV-aandachtsgebieden** (live als GeoJSON), met de verblijfsobjecten eronder **live geteld in de BAG per gebruiksdoel** en ingedeeld naar zeer kwetsbaar / kwetsbaar / beperkt kwetsbaar. Vijf locaties: Europoort (ruim), Botlek en Gouda (vol), Zutphen, plus een illustratieve plek pal naast een school waar de harde grens wél optreedt. Code: `usecases/evruimte/`. **Cruciaal: PDOK negeert `cql_filter` volledig** (BAG én bestuurlijke gebieden) — een DWITHIN in CQL geeft stilzwijgend de héle dataset terug. Gebruik de standaard **FES-filter via POST** (`filter=<fes:Filter>` met `DWithin` + `PropertyIsLike` op `gebruiksdoel`); de REV-GeoServer accepteert `cql_filter` juist wél. BAG-tellingen draaien parallel (ThreadPoolExecutor, 8 workers): 13 s → 4-6 s.
 - ✅ **Begrippen (`/begrippen`, `/api/begrippen`, `/api/begrip?term=`):** de 10 termen die dit lab hardgecodeerd gebruikte, live opgezocht in de **Stelselcatalogus Omgevingswet** — een federatieve SKOS-begrippengraaf (conceptschema's o.a. Regelgeving, Wetgeving, Activiteit, IMEV, IMAM). Alle 10 gevonden, met definitie en juridische vindplaats (Seveso-inrichting → bijlage I Bal; zeer kwetsbaar gebouw → bijlage VI onder E; ZZS → art. 5.22a). Connector `connectors/stelselcatalogus.py`, register + oplossing in `usecases/begrippen.py`. **Drie valkuilen van deze API**: (1) `Accept: application/json` geeft **406** — het moet `application/hal+json` zijn; (2) queryparameters die niet bij het endpoint horen geven een **400**, dus bij `/begrippen` alleen `zoekTerm` meesturen (géén `pageSize`); (3) er komt **geen RDF** uit (turtle/ld+json/rdf+xml → 406) en de SKOS-relaties zijn dun gevuld — aan de juridische kant ontbreken ze. Zelfde `DSO_API_KEY_PROD` als Ozon; opzoekingen draaien parallel en worden een dag gecachet. Op `/evruimte` staat de juridische definitie nu naast onze BAG-afleiding, met het verschil expliciet benoemd.
 - ✅ **Waterdossier (`/water`, `/api/water/hub`):** de waterpagina's als één dossier met een
-  gedeelde subnav-balk — **14 leden** vandaag (geen vier, zoals hier eerder stond; vraag
+  gedeelde subnav-balk — **16 leden** vandaag (geen vier, zoals hier eerder stond; vraag
   `/api/water/hub` als je het actuele lidmaatschap wilt weten in plaats van het hier na te lezen).
   De samenvatting per lid in `LEDEN` is een **bewering over de pagina** en kan dus verouderen:
   de `toezicht`-samenvatting beloofde na de wasstraat-splitsing nog tien regels plus pijplijn en
@@ -997,6 +997,57 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   de data komt, en controleerde niet of de *vraag* aan de bron volledig was. "De bron kent het
   niet" is een bewering over de bron, en hoort dus net zo hard tegen de bron getoetst te worden
   als een getal — met de velddefinitie ernaast, niet met de eigen querystring.
+- ✅ **VTH-agent (`/vth-agent`, `/api/vth-agent?vestiging=&peildatum=`):** uitwerking van het
+  overdrachtspakket **MAAS-VTH v0.1** (Bob, 29-11-2026). Dat pakket draagt een agentprofiel,
+  toolcontracten, een bronnenregister van 43 bronnen en een evidence-schema — maar geen
+  uitwerking: de twee producten die het profiel als kern noemt (§4 *"Wat doen we?"* en de
+  workflow *Toezichtvoorbereiding*) staan er als eis en worden nergens afgeleid. Deze pagina
+  leidt ze af uit het echte Maasregister. Code: `usecases/vthagent/` (`vragen`, `aannames`,
+  `aanpak`, `service`); de agentdefinitie staat aangevuld in `.claude/agents/maas-vth.md`.
+  **Drie dingen maken deze pagina anders dan een chatbot over hetzelfde dossier.**
+  1. **De vragen zijn deterministisch.** Tien regels in `vragen.py`, elk een functie
+     `(vestiging, context) -> list[vraag]` die op de gegevens van déze vergunning vuurt, met de
+     bronrijen als bewijs. Dezelfde grens die `toezicht/signalen.py` trekt, om dezelfde reden:
+     juist bij een *informatie*vraag is de hele waarde dat je kunt laten zien waaróm je het niet
+     weet. Elke vraag draagt `blokkeert` (uit `BLOKKADES`, vijf waarden van zwaar naar licht) en
+     dat veld is de sorteersleutel van het hele advies.
+  2. **De aannames reizen mee in plaats van eronder.** Acht in `aannames.py`, elk met
+     `gevoeligheid` (hoog = het oordeel kántelt, midden = het getal schuift, laag = het wordt
+     minder scherp), met wat er gebeurt als zij onjuist is, hoe je dat toetst, en `herkomst` —
+     de module die haar werkelijk toepast. `drukt_op` bepaalt of zij bij dít dossier hoort; een
+     aanname die altijd verschijnt wordt niet gelezen.
+  3. **De volgorde ís het advies.** `aanpak.py` zet elke stap in een band — **papier → bron →
+     veld → review** — want je bemonstert niet tegen een norm waarvan niet vaststaat dat zij
+     bindt. Wat de agent **niet** adviseert staat er ook, in `onthouden`, mét reden: bij de drie
+     vergunningen waar élke grenswaarde verlopen is wordt veldwerk expliciet afgeraden.
+  **De status wordt afgeleid, niet gekozen** (vijf waarden uit het profiel). Gemeten over de 69
+  vergunningen op 2026-11-29: **44 onderbouwd, 14 tegenstrijdig, 6 onvoldoende_bewijs, 5
+  voorlopig**.
+  **⚠️ En dat getal is er bijna niet gekomen.** De eerste versie liet de vraag "tot wanneer
+  geldt dit voorschrift?" de *geldende norm* blokkeren. 620 van de 782 rijen dragen geen
+  einddatum, dus **69 van de 69** vergunningen kwamen op `onvoldoende_bewijs` uit — een status
+  die altijd hetzelfde zegt onderscheidt niets, precies de `wasstraat.op_orde`-fout opnieuw.
+  De juiste indeling: de onzekerheid zit in de **aanname** (`geldt_nog_open`, midden), niet in
+  de vraag. Daarom zijn er ook twee geldigheidsaannames en niet één: iets ten onrechte
+  uitsluiten verandert het oordeel (`geldt_nog_verlopen`, hoog), iets met onbekend einde laten
+  meetellen maakt het alleen ruimer. `tests/test_vthagent_live.py` eist nu ≥3 verschillende
+  statussen over het register.
+  **De route hergebruikt `_toezicht_context()`** en leidt niets zelf af: de signalen die het
+  advies aanhaalt zijn letterlijk die van `/toezicht`, anders noemen drie pagina's een ander
+  aantal voor hetzelfde dossier. Geen taalmodel (`llm=None`), en een test scant de hele
+  package-map daarop.
+  **⚠️ Twee valkuilen uit de bouw.** (1) `vthagent.aanpak` was zowel de module als de functie;
+  de `from .aanpak import aanpak` in `__init__.py` overschreef de submodule, waardoor
+  `vthagent.aanpak.BANDEN` stil een `AttributeError` werd. Het `__init__` exporteert nu de
+  submodules én de drie ingangen apart. (2) **Een mutatietest liet een verouderde `.pyc`
+  achter**: bij herschrijven-en-terugzetten binnen dezelfde seconde ziet CPython de cache als
+  geldig, dus de suite draaide daarna op gemuteerde bytecode terwijl de bron klopte — twee
+  tests faalden "onverklaarbaar". Mutatietesten op bronbestanden dus met
+  `PYTHONDONTWRITEBYTECODE=1`, of `__pycache__` erna weggooien.
+  **⚠️ En een test die niets bewaakte, gevonden door hem te muteren:** de ordeningstest leidde
+  de verwachte bandvolgorde af uit `BANDEN` zélf en bleef groen toen die constante werd
+  omgedraaid naar `("veld", "bron", "papier", ...)`. Hij pint nu de bedoeling letterlijk, plus
+  een dossier waarin een papier- én een veldstap voorkomen.
 - **Valkuilen bij de waterbronnen:** het geometrieattribuut heet bij de RWS KRW-service `shape` en bij PDOK bestuurlijke gebieden `geom`; die laatste **negeert `cql_filter`** — gebruik een bbox. `owl_naam` is in alle 54 KRW-vlakken leeg, de naam staat in `naam`. **`gemdiepte` is in alle 54 vlakken én 35 lijnen exact `-9999`** (geverifieerd 2026-09-23) — nooit een echte meting, dus `waterprofiel.profiel()` filtert die sentinel naar `None`. Waterschapsgrenzen zijn alléén als WMS en atom-download ontsloten, niet als WFS. `owlcat` kent live vijf waarden, niet vier: naast rivier/meer/kust/overgangswater bestaat categorie 5 (territoriaal water: Eems/Maas/Rijn/Schelde, watertype K0). Wat vandaag niet bestaat staat als `nieuw`/`wijzigt` gemarkeerd: STOP/TPOD kent géén toepassingsprofiel voor een vergunningbesluit, het REV wordt nu via een eigen IMEV-aanleverketen gevuld, en Data.OD is nog een initiatief van DCMR + OD De Vallei.
 
 ---

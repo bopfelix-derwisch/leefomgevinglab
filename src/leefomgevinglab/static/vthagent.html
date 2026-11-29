@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LeefomgevingLab — VTH-agent: wat hij nog niet weet</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --bg:#080c14; --panel:#0d1b2a; --panel2:#0a1220; --border:#1a3a5c;
+      --accent:#2ecc8f; --accent2:#26a69a; --text:#e0e6ed; --muted:#8aa0b2; --dim:#5b7385;
+      --weg:#ff7a6b; --warn:#e8b84b; --vraag:#4fc3f7; --aanname:#b98cff; }
+    body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif;
+           line-height:1.6; }
+    a { color:inherit; }
+    header { background:var(--panel); border-bottom:1px solid var(--border); padding:12px 20px;
+      display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    header .mark { width:22px; height:22px; border-radius:6px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2)); flex:none; }
+    header h1 { font-size:15px; color:var(--accent); font-weight:700; }
+    .badge { font-size:10px; padding:2px 9px; border-radius:10px; border:1px solid var(--border);
+      color:var(--muted); }
+    header nav { margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; }
+    header nav a { font-size:12px; color:var(--muted); padding:4px 10px; border-radius:12px;
+      border:1px solid transparent; text-decoration:none; }
+    header nav a:hover { border-color:var(--border); color:var(--accent); }
+
+    .waternav { display:flex; gap:4px; align-items:center; flex-wrap:wrap;
+                padding:10px 20px; background:var(--panel);
+                border-bottom:1px solid var(--border); }
+    .waternav-kop { font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+                    color:var(--dim); margin-right:10px; }
+    .waternav a { color:var(--dim); text-decoration:none; font-size:13px;
+                  padding:5px 11px; border-radius:6px; }
+    .waternav a:hover { color:var(--text); background:#12283f; }
+    .waternav a[aria-current] { color:var(--bg); background:var(--accent); font-weight:600; }
+
+    .wrap { max-width:960px; margin:0 auto; padding:0 20px 60px; }
+    .hero { margin-top:22px; }
+    .hero h2 { font-size:23px; color:#eafff6; margin-bottom:8px; }
+    .hero p { font-size:14px; color:var(--muted); max-width:78ch; }
+    .hero p b { color:var(--text); }
+
+    .kiezer { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin:18px 0 6px; }
+    /* `max-width`/`min-width`: een vergunningnaam plus kenmerk is breder dan een telefoon, en
+       zonder die twee liep de keuzelijst de viewport uit en schoof de hele pagina mee. */
+    .kiezer label { font-size:12px; color:var(--muted); display:flex; align-items:center;
+      gap:7px; max-width:100%; min-width:0; }
+    .kiezer select, .kiezer input { background:var(--panel2); color:var(--text);
+      border:1px solid var(--border); border-radius:7px; padding:6px 9px; font-size:13px;
+      font-family:inherit; max-width:100%; }
+    .kiezer .status { font-size:12px; color:var(--dim); }
+
+    .section-title { font-size:12px; text-transform:uppercase; letter-spacing:1px;
+      color:var(--dim); margin:26px 0 12px; }
+
+    .kaart, .blok { background:var(--panel); border:1px solid var(--border);
+      border-radius:12px; padding:16px 18px; margin-bottom:12px; }
+
+    /* De conclusie: één regel die zegt hoe hard dit is. De kleur hangt aan de status, want dat
+       is het enige wat een lezer in één oogopslag hoeft te zien. */
+    .conclusie { display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; }
+    .status-chip { flex:none; font-size:12px; font-weight:700; padding:5px 12px;
+      border-radius:14px; letter-spacing:.03em; }
+    .st-onderbouwd { background:#0d3b2c; color:#9fe8c4; border:1px solid var(--accent); }
+    .st-voorlopig { background:#3a3416; color:#f0dba0; border:1px solid var(--warn); }
+    .st-tegenstrijdig { background:#2f1d3d; color:#dcc3ff; border:1px solid var(--aanname); }
+    .st-onvoldoende_bewijs { background:#3a1f1c; color:#ffc3bb; border:1px solid var(--weg); }
+    .st-niet_toepasselijk { background:#17202b; color:var(--muted); border:1px solid var(--border); }
+    .conclusie .reden { font-size:13.5px; color:var(--text); flex:1 1 280px; }
+    .conclusie .concept { font-size:12px; color:var(--dim); margin-top:6px; }
+
+    .scoperij { display:grid; grid-template-columns:150px 1fr; gap:10px; padding:6px 0;
+      border-bottom:1px solid #112a42; font-size:13px; }
+    .scoperij:last-child { border-bottom:none; }
+    .scoperij b { color:var(--muted); font-weight:600; overflow-wrap:break-word; }
+
+    /* Een vraag is het hoofdproduct van deze pagina, dus zij krijgt de ruimte. */
+    .vraag { border:1px solid var(--border); border-left:3px solid var(--vraag);
+      border-radius:9px; padding:12px 15px; margin-bottom:10px; background:var(--panel2); }
+    .vraag h4 { font-size:14.5px; color:#dff1ff; margin-bottom:5px; }
+    .vraag .waarom { font-size:13px; color:var(--muted); }
+    .vraag .meta { display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; font-size:11.5px;
+      color:var(--dim); }
+    .vraag .meta b { color:var(--vraag); font-weight:600; }
+    .vraag details { margin-top:8px; }
+    .vraag summary { font-size:11.5px; color:var(--dim); cursor:pointer; }
+    .bewijs { margin-top:7px; font-size:11.5px; color:var(--muted);
+      font-family:ui-monospace,monospace; }
+    .bewijs div { padding:2px 0; border-bottom:1px solid #112a42; overflow-wrap:anywhere; }
+
+    .aanname { border:1px solid var(--border); border-left:3px solid var(--aanname);
+      border-radius:9px; padding:12px 15px; margin-bottom:10px; background:var(--panel2); }
+    .aanname h4 { font-size:14px; color:#e6d6ff; margin-bottom:4px; }
+    .aanname .veld { font-size:12.5px; color:var(--muted); margin-top:5px; }
+    .aanname .veld b { color:var(--text); font-weight:600; }
+    .gev { font-size:10.5px; padding:2px 8px; border-radius:9px; margin-left:8px;
+      vertical-align:2px; }
+    .gev-hoog { background:#3a1f1c; color:#ffc3bb; }
+    .gev-midden { background:#3a3416; color:#f0dba0; }
+    .gev-laag { background:#17202b; color:var(--muted); }
+
+    /* De aanpak als genummerde banden. De band is de boodschap: papier, dan bron, dan veld. */
+    .band { margin-bottom:16px; }
+    .band-kop { font-size:11px; text-transform:uppercase; letter-spacing:.08em;
+      color:var(--accent); margin-bottom:7px; }
+    .band-kop span { color:var(--dim); text-transform:none; letter-spacing:0; font-size:12px; }
+    .stap { display:grid; grid-template-columns:34px 1fr; gap:12px; padding:11px 0;
+      border-bottom:1px solid #112a42; }
+    .stap:last-child { border-bottom:none; }
+    .stap .nr { font-size:18px; font-weight:700; color:var(--dim);
+      font-variant-numeric:tabular-nums; }
+    .stap .wat { font-size:14px; color:var(--text); }
+    .stap .waarom { font-size:12.5px; color:var(--muted); margin-top:3px; }
+    .stap .wie { font-size:11.5px; color:var(--dim); margin-top:5px; }
+    .stap .wie b { color:var(--accent2); font-weight:600; }
+
+    .onthouden { border:1px solid var(--weg); border-radius:9px; padding:12px 15px;
+      background:#1a0f0d; margin-bottom:10px; }
+    .onthouden h4 { font-size:13.5px; color:#ffc3bb; margin-bottom:4px; }
+    .onthouden p { font-size:12.5px; color:var(--muted); }
+
+    .lijst { display:flex; flex-direction:column; gap:7px; }
+    .signaalrij { display:flex; gap:10px; align-items:baseline; font-size:13px;
+      padding:5px 0; border-bottom:1px solid #112a42; }
+    .signaalrij:last-child { border-bottom:none; }
+    .signaalrij .zw { flex:none; font-size:10.5px; padding:1px 7px; border-radius:8px; }
+    .zw-hoog { background:#3a1f1c; color:#ffc3bb; }
+    .zw-midden { background:#3a3416; color:#f0dba0; }
+    .zw-laag { background:#17202b; color:var(--muted); }
+
+    .bijschrift { font-size:12px; color:var(--dim); margin-top:10px; max-width:84ch; }
+    .fout { font-size:13px; color:var(--weg); }
+    footer { padding:26px 0 48px; color:var(--dim); font-size:12px; }
+    footer a { color:var(--muted); text-decoration:underline; }
+
+    @media (max-width: 620px) {
+      .scoperij { grid-template-columns:1fr; gap:2px; }
+      .stap { grid-template-columns:1fr; gap:2px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="mark"></div>
+    <h1>LeefomgevingLab</h1>
+    <span class="badge">VTH-agent</span>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/water">Waterdossier</a>
+      <a href="/toezicht">Toezicht</a>
+      <a href="/wasstraat">Wasstraat</a>
+      <a href="/onderwater">Onder water</a>
+    </nav>
+  </header>
+  __WATERNAV__
+
+  <div class="wrap">
+    <div class="hero">
+      <h2>Wat de agent nog niet weet — en wat hij dan zou doen</h2>
+      <p>
+        Uitwerking van het overdrachtspakket <b>MAAS-VTH</b>. Dat pakket beschrijft een
+        VTH-adviseur die vragen stelt, aannames expliciet maakt en een conceptaanpak levert;
+        hier staan die drie, afgeleid uit het echte Maas-lozingenregister. De agent
+        <b>stelt zijn vragen deterministisch</b> — elke vraag komt uit een regel die op de
+        gegevens van déze vergunning vuurt, met de bronrijen erbij. Geen taalmodel in de
+        vraagbepaling, dezelfde grens die <a href="/toezicht">/toezicht</a> voor de signalen
+        trekt. Alles hieronder is een <b>concept voor menselijke validatie</b>: geen
+        vaststelling, geen sanctieadvies, geen oordeel over personen.
+      </p>
+    </div>
+
+    <div class="kiezer">
+      <label>Vergunning
+        <select id="vestiging"></select>
+      </label>
+      <label>Peildatum
+        <input type="date" id="peildatum" />
+      </label>
+      <span class="status" id="status">Vergunningen laden…</span>
+    </div>
+
+    <div id="advies"></div>
+
+    <footer>
+      Concept op basis van open data. Zie ook <a href="/toezicht">/toezicht</a> (de signalen),
+      <a href="/wasstraat">/wasstraat</a> (het papier) en <a href="/onderwater">/onderwater</a>
+      (hoe het is opgebouwd).
+    </footer>
+  </div>
+
+  <script>
+    const esc = s => { const t = document.createElement("span");
+      t.textContent = s == null ? "" : String(s); return t.innerHTML; };
+    const nl = n => (n === null || n === undefined) ? "—" : Number(n).toLocaleString("nl-NL");
+    // De brontekst wijst een regel-id aan met `backticks`; die horen als <code> te renderen.
+    const metCode = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+
+    function conclusieBlok(d) {
+      const c = d.conclusie;
+      return `<div class="kaart conclusie">
+        <span class="status-chip st-${esc(c.status)}">${esc(c.status.replace(/_/g, " "))}</span>
+        <div class="reden">${esc(c.reden)}
+          <div class="concept">${esc(c.concept)}</div></div>
+      </div>`;
+    }
+
+    function scopeBlok(d) {
+      const s = d.scope;
+      const rij = (k, v) => v ? `<div class="scoperij"><b>${esc(k)}</b><span>${esc(v)}</span></div>` : "";
+      return `<div class="section-title">Scope en bevoegdheid</div>
+        <div class="kaart">
+          ${rij("vestiging", s.vestiging)}
+          ${rij("kenmerk", s.kenmerk || "ontbreekt in het register")}
+          ${rij("locatiecode", s.locatiecode)}
+          ${rij("waterlichaam", s.waterlichaam || "niet af te leiden")}
+          ${rij("soort lozing", s.soort_lozing)}
+          ${rij("bevoegd gezag", s.bevoegd_gezag)}
+          ${rij("buiten scope", s.buiten_scope)}
+          ${rij("peildatum", d.peildatum)}
+        </div>`;
+    }
+
+    function feitenBlok(d) {
+      const g = d.feiten.geldigheid;
+      const rij = (k, v, uitleg) =>
+        `<div class="scoperij"><b>${esc(k)}</b><span>${nl(v)}${
+          uitleg ? ` <span style="color:var(--dim)">— ${esc(uitleg)}</span>` : ""}</span></div>`;
+      const tegen = d.feiten.tegenstrijdige_grenswaarden.map(t =>
+        `<div class="scoperij"><b>${esc(t.parameter)}</b><span>${
+          t.waarden.map(w => nl(w)).join(" en ")} ${esc(t.eenheid)} — factor ${nl(t.verhouding)}
+          verschil, beide geldig op de peildatum</span></div>`).join("");
+      return `<div class="section-title">Feiten en bewijs</div>
+        <div class="kaart">
+          ${rij("voorschriften", d.feiten.voorschriften)}
+          ${rij("geldig op peildatum", d.feiten.geldig_op_peildatum)}
+          ${rij("waarvan met einddatum", g.geldig, d.feiten.reden_per_status.geldig)}
+          ${rij("zonder einddatum", g.onbekend, d.feiten.reden_per_status.onbekend)}
+          ${rij("verlopen", g.verlopen, d.feiten.reden_per_status.verlopen)}
+          ${rij("nog niet in werking", g.nog_niet, d.feiten.reden_per_status.nog_niet)}
+          ${tegen}
+        </div>`;
+    }
+
+    function vragenBlok(d) {
+      if (!d.vragen.length) {
+        return `<div class="section-title">Wat de agent nog wil weten</div>
+          <div class="kaart"><p class="bijschrift">Geen openstaande vragen bij deze
+            vergunning — alle velden die dit lab nodig heeft zijn gevuld.</p></div>`;
+      }
+      const rijen = d.vragen.map(v => {
+        const bewijs = v.bewijs.length
+          ? `<details><summary>${nl(v.bewijs.length)} bronrij${
+              v.bewijs.length === 1 ? "" : "en"} waaruit deze vraag volgt</summary>
+             <div class="bewijs">${v.bewijs.map(b =>
+               `<div>${Object.entries(b).filter(([, w]) => w !== null && w !== undefined)
+                 .map(([k, w]) => `${esc(k)}=${esc(w)}`).join("  ·  ")}</div>`).join("")}</div>
+             </details>` : "";
+        return `<div class="vraag">
+          <h4>${esc(v.vraag)}</h4>
+          <div class="waarom">${esc(v.waarom)}</div>
+          <div class="meta">
+            <span>blokkeert <b>${esc(v.blokkeert)}</b></span>
+            <span>te stellen aan <b>${esc(v.aan)}</b></span>
+            <span>raakt ${nl(v.omvang)} voorschrift${v.omvang === 1 ? "" : "en"}</span>
+          </div>${bewijs}</div>`;
+      }).join("");
+      return `<div class="section-title">Wat de agent nog wil weten —
+        ${nl(d.vragen.length)} open ${d.vragen.length === 1 ? "vraag" : "vragen"}</div>
+        ${rijen}
+        <p class="bijschrift">Gerangschikt op wat zij blokkeren: een vraag over de geldende norm
+          gaat vóór een vraag over een berekening. Die rangorde bepaalt ook de volgorde van de
+          aanpak hieronder.</p>`;
+    }
+
+    function aannamesBlok(d) {
+      const rijen = d.aannames.map(a => `<div class="aanname">
+        <h4>${esc(a.aanname)}<span class="gev gev-${esc(a.gevoeligheid)}">${
+          esc(a.gevoeligheid)}</span></h4>
+        <div class="veld"><b>Nodig voor:</b> ${esc(a.nodig_voor)}</div>
+        <div class="veld"><b>Als zij onjuist is:</b> ${esc(a.als_onjuist)}</div>
+        <div class="veld"><b>Te toetsen met:</b> ${metCode(a.toetsen_met)}</div>
+        <div class="veld" style="color:var(--dim)">staat in <code>${esc(a.herkomst)}</code></div>
+      </div>`).join("");
+      return `<div class="section-title">Waarop dit oordeel rust —
+        ${nl(d.aannames.length)} aanname${d.aannames.length === 1 ? "" : "s"}</div>
+        ${rijen}
+        <p class="bijschrift">Alleen de aannames die op déze vergunning werkelijk drukken.
+          <b>Hoog</b> wil zeggen dat het oordeel kantelt als de aanname onjuist is,
+          <b>midden</b> dat het getal schuift, <b>laag</b> dat het minder scherp wordt.</p>`;
+    }
+
+    function aanpakBlok(d) {
+      const p = d.aanpak;
+      const onthouden = p.onthouden.map(o => `<div class="onthouden">
+        <h4>Niet geadviseerd: ${esc(o.wat)}</h4>
+        <p>${esc(o.waarom)} Eerst: ${esc(o.eerst)}.</p></div>`).join("");
+      const banden = p.banden.map(b => {
+        const stappen = p.stappen.filter(s => s.band === b);
+        if (!stappen.length) return "";
+        return `<div class="band">
+          <div class="band-kop">${esc(b)} <span>— ${esc(p.band_uitleg[b])}</span></div>
+          <div class="kaart">${stappen.map(s => `<div class="stap">
+            <div class="nr">${nl(s.nr)}</div>
+            <div><div class="wat">${esc(s.wat)}</div>
+              <div class="waarom">${esc(s.waarom)}</div>
+              <div class="wie">door <b>${esc(s.wie)}</b> · levert ${esc(s.levert)}</div>
+            </div></div>`).join("")}</div></div>`;
+      }).join("");
+      return `<div class="section-title">Voorgestelde aanpak</div>
+        <p class="bijschrift" style="margin:0 0 12px">${esc(p.volgorde)}</p>
+        ${banden}${onthouden}`;
+    }
+
+    function signalenBlok(d) {
+      if (!d.signalen.length) return "";
+      const rijen = d.signalen.map(s => `<div class="signaalrij">
+        <span class="zw zw-${esc(s.zwaarte)}">${esc(s.zwaarte)}</span>
+        <span>${esc(s.bewering || s.signaal)}</span></div>`).join("");
+      return `<div class="section-title">De signalen waarop dit advies staat</div>
+        <div class="kaart"><div class="lijst">${rijen}</div>
+        <p class="bijschrift">Dezelfde signalen als op <a href="/toezicht">/toezicht</a> en
+          <a href="/wasstraat">/wasstraat</a> — ze worden hier niet opnieuw afgeleid, zodat de
+          drie pagina's niet een ander aantal kunnen noemen voor hetzelfde dossier.</p></div>`;
+    }
+
+    function bronnenBlok(d) {
+      return `<div class="section-title">Bronnen</div><div class="kaart">${
+        d.bronnen.map(b => `<div class="scoperij"><b>${esc(b.naam)}</b><span>${esc(b.wat)} —
+          ${esc(b.houder)}<br><span style="color:var(--dim);font-size:11.5px">${
+          esc(b.url)}</span></span></div>`).join("")}</div>`;
+    }
+
+    const doos = document.getElementById("advies");
+    const kiezer = document.getElementById("vestiging");
+    const datumveld = document.getElementById("peildatum");
+    const statusveld = document.getElementById("status");
+
+    async function toon() {
+      const id = kiezer.value;
+      if (!id) return;
+      statusveld.textContent = "Advies samenstellen…";
+      doos.innerHTML = "";
+      const q = new URLSearchParams({ vestiging: id });
+      if (datumveld.value) q.set("peildatum", datumveld.value);
+      try {
+        const r = await fetch(`/api/vth-agent?${q}`);
+        if (!r.ok) throw new Error(`${r.status}`);
+        const d = await r.json();
+        doos.innerHTML = conclusieBlok(d) + scopeBlok(d) + feitenBlok(d) + vragenBlok(d)
+          + aannamesBlok(d) + aanpakBlok(d) + signalenBlok(d) + bronnenBlok(d);
+        statusveld.textContent = `peildatum ${d.peildatum}`;
+        // De identiteit reist mee in de URL, net als op /toezicht: zonder dat leest iemand een
+        // advies over een andere vergunning dan hij denkt te hebben geopend.
+        const u = new URL(location);
+        u.searchParams.set("vestiging", id);
+        if (datumveld.value) u.searchParams.set("peildatum", datumveld.value);
+        history.replaceState(null, "", u);
+      } catch (e) {
+        doos.innerHTML = `<div class="kaart"><p class="fout">Het advies kon niet worden
+          samengesteld (${esc(e.message)}). Zonder register doet deze pagina liever niets dan
+          een aanpak tonen die nergens op staat.</p></div>`;
+        statusveld.textContent = "";
+      }
+    }
+
+    (async () => {
+      try {
+        const lijst = await (await fetch("/api/toezicht/vestigingen")).json();
+        kiezer.innerHTML = lijst.map(v =>
+          `<option value="${esc(v.id)}">${esc(v.naam)}${
+            v.kenmerk ? ` — ${esc(v.kenmerk)}` : " — zonder kenmerk"}</option>`).join("");
+        const gevraagd = new URLSearchParams(location.search).get("vestiging");
+        if (gevraagd && lijst.some(v => v.id === gevraagd)) kiezer.value = gevraagd;
+        const datum = new URLSearchParams(location.search).get("peildatum");
+        if (datum) datumveld.value = datum;
+        kiezer.addEventListener("change", toon);
+        datumveld.addEventListener("change", toon);
+        await toon();
+      } catch (e) {
+        statusveld.textContent = "het register is niet bereikbaar";
+      }
+    })();
+  </script>
+</body>
+</html>

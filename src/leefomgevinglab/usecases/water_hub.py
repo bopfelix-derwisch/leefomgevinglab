@@ -112,6 +112,16 @@ LEDEN = [
                      "alle aantallen afgeleid uit de code, geen enkele ingetypt.",
      "live": ["de signaalcatalogus zelf", "agents.yaml en tasks.yaml", "core/config.yaml"],
      "synthetisch": ["geen — deze pagina beschrijft alleen wat er al draait"]},
+    {"id": "vth-agent", "pad": "/vth-agent", "label": "VTH-agent",
+     "titel": "Wat de agent nog niet weet, en wat hij dan zou doen",
+     "samenvatting": "Uitwerking van het overdrachtspakket MAAS-VTH: per vergunning de "
+                     "openstaande informatievragen met hun bewijs, de aannames waarop het "
+                     "oordeel rust met wat er gebeurt als zij onjuist zijn, en een "
+                     "toezichtsaanpak die papier vóór bron vóór veld zet — inclusief wat de "
+                     "agent uitdrukkelijk níet adviseert en waarom.",
+     "live": ["Atlas voor een Schone Maas", "Aquo-domeintabel Parameter",
+              "KRW-toetsresultaten (krw_normen.json)"],
+     "synthetisch": ["geen \u2014 de vragen en de aanpak volgen uit het echte register"]},
     {"id": "eindbeeld", "pad": "/eindbeeld", "label": "Eindbeeld",
      "titel": "Vrachtenbalans zink \u2014 Zandmaas, traject Roermond\u2013Venlo",
      "samenvatting": "Hoe het informatieproduct eruitziet als de gaten dicht zijn. Volledig "

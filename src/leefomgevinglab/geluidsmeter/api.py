@@ -45,6 +45,7 @@ from leefomgevinglab.connectors.ozon import OzonConnector
 from leefomgevinglab.connectors.stelselcatalogus import StelselcatalogusConnector
 from leefomgevinglab.usecases import begrippen as begrippen_mod
 from leefomgevinglab.usecases import onderwater as onderwater_mod
+from leefomgevinglab.usecases import vthagent as vthagent_mod
 from leefomgevinglab.usecases import maquette as maquette_mod
 from leefomgevinglab.usecases import eindbeeld_stelsel as eindbeeld_stelsel_mod
 from leefomgevinglab.usecases import water_hub as water_hub_mod
@@ -784,6 +785,85 @@ def api_toezicht_vestigingen():
             for i, v in zip(ids, register)]
 
 
+def _toezicht_context(vestiging: str):
+    """De vestiging plus de vijf contextsleutels die de signaalregels samen nodig hebben.
+
+    Eén keer, want `/api/toezicht/dossier` en `/api/vth-agent` hebben exact dezelfde context
+    nodig. Een tweede kopie zou betekenen dat de twee pagina's hun waterlichaam of hun
+    overschrijdingen los van elkaar afleiden, en dan kunnen ze over hetzelfde feit iets anders
+    zeggen -- precies de fout die `/wasstraat` en `/toezicht` eerder maakten over het
+    waterlichaam.
+    """
+    try:
+        register = _toezicht_register()
+    except ConnectorError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    ids = toezicht_register.identiteiten(register)
+    v = next((p for i, p in zip(ids, register) if i == vestiging), None)
+    if v is None:
+        raise HTTPException(status_code=404, detail=f"onbekende vestiging: {vestiging}")
+
+    aquo_ref = _toezicht_aquo_ref()
+    normenset = _toezicht_normenset()
+    doelenset = _toezicht_doelenset()
+    owl_id, wl_reden = toezicht_context.waterlichaam_van_vestiging(v, live=True)
+    register_codes = toezicht_aquo.register_codes(
+        [toezicht_aquo.verrijk(p, aquo_ref) for p in register])
+    punten = kmg_metingen.punten(_toezicht_metingen())
+    getoetst = toezicht_context.toetsing(punten, doelenset, normenset)
+    context = {
+        "stoffen_met_norm": toezicht_graaf.stoffen_met_norm(normenset),
+        "gemeten_codes": _toezicht_gemeten_codes(),
+        "waterlichaam": owl_id,
+        "overschrijdingen": toezicht_context.overschrijdingen(getoetst),
+        "register_codes": register_codes,
+    }
+    return {"vestiging": v, "context": context, "aquo_ref": aquo_ref,
+            "normenset": normenset, "waterlichaam": owl_id, "waterlichaam_reden": wl_reden,
+            "getoetst": getoetst}
+
+
+@app.get("/vth-agent", response_class=HTMLResponse)
+def vth_agent_page():
+    """De VTH-agent: wat hij nog niet weet, en wat hij dan zou doen.
+
+    Uitwerking van het overdrachtspakket MAAS-VTH v0.1. Dat pakket draagt een agentprofiel en
+    toolcontracten maar geen uitwerking; deze pagina leidt de twee producten die het profiel
+    als kern noemt af uit de data die dit lab al heeft -- de openstaande informatievragen en
+    een toezichtsaanpak onder expliciet benoemde aannames."""
+    return _waterpagina("vthagent.html", "vth-agent")
+
+
+@app.get("/api/vth-agent")
+def api_vth_agent(vestiging: str, peildatum: str | None = None):
+    """Het conceptadvies voor één vergunning, in de zeven secties van het agentprofiel.
+
+    Draait dezelfde pijplijn als `/api/toezicht/dossier` -- en met opzet niet een eigen
+    afleiding: de signalen die het advies aanhaalt moeten dezelfde zijn als die op `/toezicht`
+    staan, anders noemen twee pagina's een ander aantal voor hetzelfde dossier. `peildatum`
+    (ISO) is optioneel; zonder is het vandaag.
+    """
+    from datetime import date as _date
+    peil = None
+    if peildatum:
+        try:
+            peil = _date.fromisoformat(peildatum)
+        except ValueError:
+            raise HTTPException(status_code=400,
+                                detail=f"peildatum moet ISO zijn (JJJJ-MM-DD), niet {peildatum!r}")
+
+    bouw = _toezicht_context(vestiging)
+    crew = toezicht_runner.laad(TOEZICHT_AGENTS_PAD, TOEZICHT_TASKS_PAD)
+    staat = crew.draai({"vestiging": bouw["vestiging"], "context": bouw["context"],
+                        "aquo_ref": bouw["aquo_ref"], "normenset": bouw["normenset"],
+                        "stelselcatalogus": _stelselcatalogus()},
+                       llm=None, runlog=toezicht_runlog.Runlog())
+    signalen = (staat["dossier"] or {}).get("signalen") or []
+    uit = vthagent_mod.advies(bouw["vestiging"], signalen, bouw["context"], peildatum=peil)
+    uit["scope"]["waterlichaam_reden"] = bouw["waterlichaam_reden"]
+    return uit
+
+
 @app.get("/api/toezicht/dossier")
 def api_toezicht_dossier(vestiging: str):
     """Draait de standaardpijplijn (`lees_vergunning` -> `bepaal_signalen` ->
@@ -817,38 +897,17 @@ def api_toezicht_dossier(vestiging: str):
     moet worden. Het antwoord wordt daarna door `toezicht_weergave.werkelijkheid_dossier`
     gefilterd naar de drie werkelijkheidssignalen en aangevuld met de wasstraat-uitkomst en de
     metingen (zie die module)."""
-    try:
-        register = _toezicht_register()
-    except ConnectorError as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
-    ids = toezicht_register.identiteiten(register)
-    v = next((p for i, p in zip(ids, register) if i == vestiging), None)
-    if v is None:
-        raise HTTPException(status_code=404, detail=f"onbekende vestiging: {vestiging}")
-
-    aquo_ref = _toezicht_aquo_ref()
-    normenset = _toezicht_normenset()
-    doelenset = _toezicht_doelenset()
-
-    owl_id, wl_reden = toezicht_context.waterlichaam_van_vestiging(v, live=True)
-    register_codes = toezicht_aquo.register_codes(
-        [toezicht_aquo.verrijk(p, aquo_ref) for p in register])
-    punten = kmg_metingen.punten(_toezicht_metingen())
-    getoetst = toezicht_context.toetsing(punten, doelenset, normenset)
+    bouw = _toezicht_context(vestiging)
+    v, owl_id, wl_reden = bouw["vestiging"], bouw["waterlichaam"], bouw["waterlichaam_reden"]
+    getoetst = bouw["getoetst"]
 
     crew = toezicht_runner.laad(TOEZICHT_AGENTS_PAD, TOEZICHT_TASKS_PAD)
     log = toezicht_runlog.Runlog()
     invoer = {
         "vestiging": v,
-        "context": {
-            "stoffen_met_norm": toezicht_graaf.stoffen_met_norm(normenset),
-            "gemeten_codes": _toezicht_gemeten_codes(),
-            "waterlichaam": owl_id,
-            "overschrijdingen": toezicht_context.overschrijdingen(getoetst),
-            "register_codes": register_codes,
-        },
-        "aquo_ref": aquo_ref,
-        "normenset": normenset,
+        "context": bouw["context"],
+        "aquo_ref": bouw["aquo_ref"],
+        "normenset": bouw["normenset"],
         "stelselcatalogus": _stelselcatalogus(),
     }
     staat = crew.draai(invoer, llm=None, runlog=log)
