@@ -388,9 +388,12 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   bij" suggereren. **Drie getallen in dat model zijn labkeuzes en komen uit geen bron:** de
   stroomvolgorde van de Maas (Bovenmaas → Grensmaas → Zandmaas → Bedijkte Maas → Beneden Maas →
   Bergsche Maas → Haringvliet-oost → -west), de jaarafvoer per waterlichaam
-  (`service.DEBIET_M3_S`) en de zoekstraal (`kmg.straal_m`, 50 km — ruimer dan de 5 km van
-  `/gebruiksruimte`, want bovenstrooms kan tientallen kilometers weg liggen). Alle drie staan nu in
-  de proclaimer benoemd; eerder lazen ze als brongegeven.
+  (`service.DEBIET_M3_S`) en de zoekstraal (`kmg.straal_m`, inmiddels **250 km** — ruim genoeg om
+  het hele Maasdistrict in één greep te pakken; hij stond eerst op 50 km en liet bovenstroomse
+  lozingen liggen). Alle drie staan nu in de proclaimer benoemd; eerder lazen ze als brongegeven.
+  **De straal bepaalt alleen nog wát er bij de Atlas wordt opgehaald, niet wat meetelt** — of een
+  lozing kan bijdragen is een vraag over het stroomgebied, en die beantwoordt `stroomgebied.py`
+  met het waterlichaamregister (district Maas, 163 waterlichamen).
   **Het waterlichaam per vergunning wordt opgezocht uit haar eigen coördinaat**
   (`service._waterlichaam_per_vergunning()`, uit `voorschriften[].rd`, ontdubbeld en parallel), niet
   uit dat van het meetpunt. Dat ging eerder mis en maakte `is_bovenstrooms()` dode code: élke
@@ -434,11 +437,21 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   onbekende hoedanigheid géén toerekening oplevert in plaats van een stille vergelijking van twee
   verschillende grootheden.
   **Wat eruit komt is de boodschap:** het vergunde deel van een gemeten waarde loopt van **0%** tot
-  **14%** — 14,3% stikstof en 7,0% zink bij Belfeld boven, 0,1% en 2,1% bij Eijsden ponton, en bij
-  Keizersveer precies niets terwijl er 19 vergunningen in het register staan (geen ervan ligt
-  bovenstrooms). Het register verklaart hoogstens een zevende van wat er gemeten wordt, en op de
-  meeste punten niets. PFOA levert een lege bijdragenlijst: die stof
-  komt in het register niet voor. **Gecorrigeerd (live-fixes-report.md, fix 2):** `/api/kmg` las
+  **28,5%** — 28,5% zink bij Brakel, 24,6% bij de Haringvlietsluis, 0,1% stikstof bij Eijsden
+  ponton. Ruim zeventig procent blijft op élk meetpunt onverklaard. PFOA staat overal op nul: die
+  stof komt in het register niet voor.
+  **⚠️ Hier stond tot 2026-11-29 "0% tot 14%", en dat was al een tijd onwaar.** Dat getal komt
+  uit de tijd dat `toerekening` alleen binnen 50 km keek; sinds de toerekening op het
+  **stroomgebied** werkt (`stroomgebied.py`, district Maas met 163 waterlichamen) telt het hele
+  district mee en zien alle negen meetpunten hetzelfde register van 69 vergunningen. Daarmee
+  vervielen ook de voorbeelden eromheen: "bij Keizersveer precies niets, 19 vergunningen in het
+  register, geen ervan bovenstrooms" is nu 13,3% stikstof en 9,2% zink. **Niets viel om**, want
+  geen enkele test raakte die zin aan — en de kennisbasis droeg intussen op één pagina zowel
+  "0 tot 14%" als "0 tot 28%". De zin stond op vier plekken (`index.html`, `demo.html` en twee
+  bevindingen); `tests/test_kernbevinding.py` leidt het bereik nu af uit
+  `kmg_overzicht.json` en eist dat de vier plekken hetzelfde zeggen. Een gepubliceerd getal
+  zonder test is een getal dat stil veroudert — `straal_m` (nu 250 km) bepaalt alleen nog wát er
+  bij de Atlas wordt opgehaald, niet wat meetelt. **Gecorrigeerd (live-fixes-report.md, fix 2):** `/api/kmg` las
   het chemische-normenbestand via `leefomgevinglab.kmg.normen_pad`, een sleutel die niet bestaat
   — de normenset was daardoor altijd leeg en de pagina toonde alle stoffen zonder normoordeel,
   ook zink. Het echte pad staat onder `leefomgevinglab.waterpresentatie.normen_pad`

@@ -852,7 +852,7 @@ LABLIJN = [
         "thema": "samenhang",
         "wat": "De optelsom die volgens de Rekenkamer niet te maken is, maakt dit lab wél — op "
                "één publiek register, voor één stroomgebied. Over negen meetpunten verklaart "
-               "het vergunde deel 0 tot 28% van wat er gemeten wordt. Dat weerlegt niets: het "
+               "het vergunde deel 0 tot 28,5% van wat er gemeten wordt. Dat weerlegt niets: het "
                "laat zien hoe ver je komt met wat openbaar is, en waar het ophoudt.",
         "waar": "/maaskaart",
         "hoe": "Vergunde vrachten uit de Atlas voor een Schone Maas, opgeteld per waterlichaam "
@@ -876,9 +876,9 @@ LABLIJN = [
     },
     {
         "thema": "achteraf",
-        "wat": "Het vergunde deel verklaart 0 tot 14% van wat er in de rivier gemeten wordt -- op "
-               "de meeste meetpunten niets. Wie alleen naar vergunningen kijkt, kijkt naar een "
-               "zevende van het probleem.",
+        "wat": "Het vergunde deel verklaart 0 tot 28,5% van wat er in de rivier gemeten wordt; "
+               "voor PFOA nergens iets, want die stof staat niet in het register. Wie alleen "
+               "naar vergunningen kijkt, kijkt hoogstens naar een kwart van het probleem.",
         "waar": "/kmg",
         "hoe": "Vergunde vrachten uit de Atlas tegen gemeten waarden uit het "
                "Waterkwaliteitsportaal, met de stroomvolgorde als labkeuze.",
