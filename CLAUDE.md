@@ -280,7 +280,7 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
 - ✅ **EV-gebruiksruimte (`/evruimte`, `/api/evruimte?locatie=&live=`):** ruimtelijke tegenhanger van `/gebruiksruimte`, als **maplibre-kaart**. De drie aandachtsgebieden van een voorgenomen Seveso-inrichting (gifwolk 1500 m, brand 90 m, explosie 60 m) over de **bestaande REV-aandachtsgebieden** (live als GeoJSON), met de verblijfsobjecten eronder **live geteld in de BAG per gebruiksdoel** en ingedeeld naar zeer kwetsbaar / kwetsbaar / beperkt kwetsbaar. Vijf locaties: Europoort (ruim), Botlek en Gouda (vol), Zutphen, plus een illustratieve plek pal naast een school waar de harde grens wél optreedt. Code: `usecases/evruimte/`. **Cruciaal: PDOK negeert `cql_filter` volledig** (BAG én bestuurlijke gebieden) — een DWITHIN in CQL geeft stilzwijgend de héle dataset terug. Gebruik de standaard **FES-filter via POST** (`filter=<fes:Filter>` met `DWithin` + `PropertyIsLike` op `gebruiksdoel`); de REV-GeoServer accepteert `cql_filter` juist wél. BAG-tellingen draaien parallel (ThreadPoolExecutor, 8 workers): 13 s → 4-6 s.
 - ✅ **Begrippen (`/begrippen`, `/api/begrippen`, `/api/begrip?term=`):** de 10 termen die dit lab hardgecodeerd gebruikte, live opgezocht in de **Stelselcatalogus Omgevingswet** — een federatieve SKOS-begrippengraaf (conceptschema's o.a. Regelgeving, Wetgeving, Activiteit, IMEV, IMAM). Alle 10 gevonden, met definitie en juridische vindplaats (Seveso-inrichting → bijlage I Bal; zeer kwetsbaar gebouw → bijlage VI onder E; ZZS → art. 5.22a). Connector `connectors/stelselcatalogus.py`, register + oplossing in `usecases/begrippen.py`. **Drie valkuilen van deze API**: (1) `Accept: application/json` geeft **406** — het moet `application/hal+json` zijn; (2) queryparameters die niet bij het endpoint horen geven een **400**, dus bij `/begrippen` alleen `zoekTerm` meesturen (géén `pageSize`); (3) er komt **geen RDF** uit (turtle/ld+json/rdf+xml → 406) en de SKOS-relaties zijn dun gevuld — aan de juridische kant ontbreken ze. Zelfde `DSO_API_KEY_PROD` als Ozon; opzoekingen draaien parallel en worden een dag gecachet. Op `/evruimte` staat de juridische definitie nu naast onze BAG-afleiding, met het verschil expliciet benoemd.
 - ✅ **Waterdossier (`/water`, `/api/water/hub`):** de waterpagina's als één dossier met een
-  gedeelde subnav-balk — **18 leden** vandaag (geen vier, zoals hier eerder stond; vraag
+  gedeelde subnav-balk — **19 leden** vandaag (geen vier, zoals hier eerder stond; vraag
   `/api/water/hub` als je het actuele lidmaatschap wilt weten in plaats van het hier na te lezen).
   De samenvatting per lid in `LEDEN` is een **bewering over de pagina** en kan dus verouderen:
   de `toezicht`-samenvatting beloofde na de wasstraat-splitsing nog tien regels plus pijplijn en
@@ -1168,6 +1168,35 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   profiel, dat alleen toegestane sleutels draagt — zij bleef dus groen toen de filterregel werd
   uitgeschakeld. Die draait nu op een profiel met een `api_token` erin en controleert dat de
   waarde nergens in het antwoord opduikt.
+- ✅ **Herkomst (`/herkomst`, `/api/herkomst`):** het demo-overzicht naast `/wasstraat`, voor
+  wie het dossier niet dagelijks leest. Vijf bronnen naast elkaar op één compacte pagina, en
+  de kernvraag die elke keer terugkomt: wáár staat de norm eigenlijk?
+  **De scherpste uitkomst, live afgeleid: het DSO levert geen getal.** Per regeling komen er
+  zes velden terug (`betekenis`, `bevoegd_gezag`, `titel`, `type`, `van_toepassing`,
+  `werking`) en geen daarvan draagt een grenswaarde met een eenheid. De Omgevingswet-API zegt
+  wélke regel hier geldt, niet hoeveel er mag. Die veldenlijst komt uit `regels.duiding()`
+  zelf en niet uit een kopie — en zonder netwerk, zodat de pagina ook zonder DSO-sleutel
+  klopt.
+  **Wat het Waterkwaliteitsportaal werkelijk biedt**, gemeten: **118 stoffen** met een
+  chemische KRW-norm over 6143 normrijen en 47 meetpunten, plus **741 waterlichamen** met 12
+  maatlatelementen. Maar géén machine-ingang voor de meetwaarden: de Digitale Delta geeft 401
+  op elk data-eindpunt.
+  **En de tabel die het verhaal draagt**: per stof naast elkaar of zij vergund is, een norm of
+  doel heeft, in onze meetset zit, zelf gemeld wordt (E-PRTR) en gevolgd wordt. **55 stoffen
+  in de vergunningen, 118 met een norm, 20 zelf gemeld — en 3 in de meetset.** Vlak boven de
+  drie gevolgde staan fosfor totaal, chloride, koper, chroom, nikkel en lood: vergund,
+  genormeerd én gemeld, alleen niet gemeten. Dat maakt in één oogopslag zichtbaar wat elders
+  in proza staat: **de beperking van deze POC is de meetset, niet de vergunning.**
+  **e-MJV via E-PRTR** is de enige bron in deze keten die machinaal bevraagbaar is: 96
+  meldingen, 30 inrichtingen, 20 stoffen in het Maasgebied, meldjaar 2019. Een lege uitkomst
+  is daar géén nul — E-PRTR dekt alleen inrichtingen boven de Europese rapportagedrempel — en
+  11 van de 20 gemelde stoffen zijn aan een Aquo-code te koppelen, met de bestaande handtabel
+  van 12 regels (`kmg.koppeling.PRTR_NAAR_AQUO`), niet met een tweede kopie.
+  **⚠️ Twee tests bewaakten niets omdat het getypte getal vandaag toevallig klopt.** `assert
+  uit["crosswalk_regels"] == len(ar.CROSSWALK)` blijft groen als de afleiding door een harde
+  `5` wordt vervangen — beide zijn immers 5. Die tests veranderen nu eerst de catalogus
+  (`monkeypatch.setitem`) en eisen dat de uitkomst meebeweegt. Dezelfde valkuil geldt voor elk
+  "afgeleid getal"-testje in dit lab waar de constante klein is.
 - **Valkuilen bij de waterbronnen:** het geometrieattribuut heet bij de RWS KRW-service `shape` en bij PDOK bestuurlijke gebieden `geom`; die laatste **negeert `cql_filter`** — gebruik een bbox. `owl_naam` is in alle 54 KRW-vlakken leeg, de naam staat in `naam`. **`gemdiepte` is in alle 54 vlakken én 35 lijnen exact `-9999`** (geverifieerd 2026-09-23) — nooit een echte meting, dus `waterprofiel.profiel()` filtert die sentinel naar `None`. Waterschapsgrenzen zijn alléén als WMS en atom-download ontsloten, niet als WFS. `owlcat` kent live vijf waarden, niet vier: naast rivier/meer/kust/overgangswater bestaat categorie 5 (territoriaal water: Eems/Maas/Rijn/Schelde, watertype K0). Wat vandaag niet bestaat staat als `nieuw`/`wijzigt` gemarkeerd: STOP/TPOD kent géén toepassingsprofiel voor een vergunningbesluit, het REV wordt nu via een eigen IMEV-aanleverketen gevuld, en Data.OD is nog een initiatief van DCMR + OD De Vallei.
 
 ---

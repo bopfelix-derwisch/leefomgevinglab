@@ -1,0 +1,213 @@
+"""Waar de norm vandaan komt, en wat de vergunning waard is — het overzicht voor een manager.
+
+Eén pagina die vier vragen beantwoordt die in de demo steeds terugkomen, en die elders in dit
+lab wel beantwoord worden maar verspreid over zes pagina's:
+
+1. **Wat kan** — waar komt een norm eigenlijk vandaan? Niet uit het DSO: dat levert wél welke
+   regels op een punt gelden, maar geen enkel getal. De norm staat in de KRW-toetsresultaten.
+2. **Wat biedt het Waterkwaliteitsportaal echt** — vier bestanden, en wat erin zit.
+3. **Wat mag** — de kwaliteit van de vergunningen, en waarom deze proof of concept met drie
+   stoffen werkt terwijl de normen er voor 118 zijn.
+4. **Welke stoffen er nog meer zijn** — in de vergunningen, in de metingen en in wat bedrijven
+   zelf melden, naast elkaar in één tabel.
+
+**Alles telbaar wordt geteld.** Deze pagina doet beweringen over vijf bronnen tegelijk; typt
+zij haar getallen, dan gaat zij liegen zodra er één schuift. De enige constanten hier zijn
+teksten, en de enige lijst die met de hand is gemaakt (`kmg.koppeling.PRTR_NAAR_AQUO`) wordt
+hergebruikt in plaats van overgetypt.
+"""
+from datetime import date as _date
+
+from leefomgevinglab.usecases import voorschrift_geldigheid as geldigheid_mod
+from leefomgevinglab.usecases import waterkwaliteitsuitleg as wk
+from leefomgevinglab.usecases.gebruiksruimte import atlas_register as atlas_register_mod
+from leefomgevinglab.usecases.gebruiksruimte import regels as regels_mod
+from leefomgevinglab.usecases.kmg import doelen as doelen_mod
+from leefomgevinglab.usecases.kmg import lozingsmodel as lozingsmodel_mod
+from leefomgevinglab.usecases.kmg import metingen as metingen_mod
+from leefomgevinglab.usecases.kmg.koppeling import PRTR_NAAR_AQUO
+
+#: De plekken waar je een norm zou zoeken, en wat elk ervan werkelijk teruggeeft. `levert` en
+#: `levert_niet` zijn de kern: het verschil tussen "welke regel geldt hier" en "welk getal
+#: geldt hier" is precies waar dit dossier steeds op vastloopt.
+NORMBRONNEN = (
+    {"id": "dso", "naam": "DSO / Ozon (Omgevingswet)", "soort": "live API",
+     "levert": "wélke regels op dit punt van toepassing zijn, met werkingsgebied, "
+               "bevoegd gezag en of zij direct of indirect werken",
+     "levert_niet": "een getalsnorm. Geen van de velden die deze API per regeling teruggeeft "
+                    "draagt een grenswaarde met een eenheid.",
+     "gebruikt_op": "/gebruiksruimte, /kmg (de laag 'kan')"},
+    {"id": "krw_normen", "naam": "KRW-toetsresultaten (Informatiehuis Water)",
+     "soort": "download",
+     "levert": "de chemische norm per stof én per meetpunt, met grondslag "
+               "(jaargemiddelde of maximum), hoedanigheid en normgroep",
+     "levert_niet": "een norm voor elke stof: PFOA heeft er geen, en de norm geldt per "
+                    "meetpunt — zink is per punt gecorrigeerd voor biobeschikbaarheid.",
+     "gebruikt_op": "/kmg, /maaskaart, /toezicht"},
+    {"id": "krw_doelen", "naam": "KRW-doelen per waterlichaam", "soort": "download",
+     "levert": "de fysisch-chemische maatlat per waterlichaam, in klassen "
+               "(goed / matig / ontoereikend / slecht)",
+     "levert_niet": "een grenswaarde per lozing. Een maatlat beoordeelt de toestand van het "
+                    "water, niet wat één bedrijf mag lozen.",
+     "gebruikt_op": "/kmg (stikstof), /maaskaart"},
+    {"id": "catalogus", "naam": "Stelselcatalogus Omgevingswet", "soort": "live API",
+     "levert": "de juridische definitie van een begrip en de wettelijke vindplaats",
+     "levert_niet": "enig getal. Zij zegt wát een zeer zorgwekkende stof is, niet hoeveel "
+                    "ervan in het water mag.",
+     "gebruikt_op": "/begrippen, /vth-chat"},
+    {"id": "abm", "naam": "ABM en immissietoets (IPLO)", "soort": "methode",
+     "levert": "de methode om tot een grenswaarde te kómen: waterbezwaarlijkheid, "
+               "saneringsinspanning, toetsing van de restlozing",
+     "levert_niet": "een kant-en-klaar getal, en in dit lab is de methode niet "
+                    "geïmplementeerd — een screening vervangt geen formele immissietoets.",
+     "gebruikt_op": "nergens — alleen als doorverwijzing in /vth-chat"},
+)
+
+#: Wat de vier bestanden van het Waterkwaliteitsportaal dragen. De aantallen komen uit
+#: `overzicht()`; hier staat alleen wat het ís en waar de grens zit.
+WKP_BESTANDEN = (
+    {"id": "normen", "naam": "KRW-toetsresultaten",
+     "wat": "normen per stof en meetpunt, plus het oordeel",
+     "grens": "alleen meetpunten waar ook getoetst is"},
+    {"id": "doelen", "naam": "KRW-doelen",
+     "wat": "de maatlatten per waterlichaam, in klassen",
+     "grens": "fysisch-chemisch en biologisch, geen stofnormen"},
+    {"id": "meetwaarden", "naam": "Meetwaarden",
+     "wat": "de ruwe metingen per monster",
+     "grens": "142 MB CSV, handmatig gedownload; dit lab verdicht ze tot mediaan en maximum"},
+    {"id": "locaties", "naam": "Monitoringlocaties en waterlichamen",
+     "wat": "waar gemeten wordt en bij welk waterlichaam dat hoort",
+     "grens": "geen meetwaarden, alleen de plaatsbepaling"},
+)
+
+GEEN_MACHINE_INGANG = (
+    "Voor de méétwaarden bestaat geen machine-ingang: de Digitale Delta van Rijkswaterstaat "
+    "geeft 401 op elk data-eindpunt. De downloadmodule van het portaal heeft er wél een "
+    "(een ongedocumenteerde maar open JSON-API), en daar haalt dit lab zijn bestanden mee op.")
+
+DRIE_STOFFEN = (
+    "Deze proof of concept volgt drie stoffen van vergunning tot meting: stikstof totaal, "
+    "zink en PFOA. Dat is een afbakening, geen oordeel over de rest — maar zij bepaalt wel "
+    "wat er op elke andere pagina te zien is. De normen bestaan voor tientallen stoffen meer, "
+    "en de vergunningen noemen er ook meer. Wat ontbreekt is niet de norm en niet de "
+    "vergunning, maar de meting: de meetset is bij het inlezen verdicht tot deze drie.")
+
+
+def _dso_velden() -> list[str]:
+    """De velden die het DSO per regeling oplevert, afgeleid uit de duidingsfunctie zelf —
+    zonder netwerk, zodat deze pagina ook zonder DSO-sleutel klopt."""
+    try:
+        return sorted(regels_mod.duiding({}, True, None))
+    except Exception:  # noqa: BLE001 — liever geen veldenlijst dan een verzonnen lijst
+        return []
+
+
+def overzicht(cache_dir: str, *, normen_pad: str = "", doelen_pad: str = "",
+              metingen_pad: str = "", parameters_pad: str = "", locaties_pad: str = "",
+              waterlichamen_pad: str = "", _posten=None, _meldingen=None,
+              peildatum: _date | None = None, maximaal_stoffen: int = 16) -> dict:
+    """Het hele overzicht in één antwoord. Elke bron die wegvalt meldt zichzelf."""
+    peil = peildatum or _date.today()
+
+    # -- wat kan: de normbronnen, met wat er werkelijk in de twee KRW-bestanden zit -----------
+    normenset = doelen_mod.laad_normen(normen_pad) if normen_pad else {"normen": {}}
+    normrijen = [r for v in (normenset.get("normen") or {}).values() for r in v]
+    norm_codes = {r.get("parameter") for r in normrijen}
+    doelenset = doelen_mod.laad(doelen_pad) if doelen_pad else {"waterlichamen": {}}
+    doel_elementen = sorted({k for v in (doelenset.get("waterlichamen") or {}).values()
+                             for k in (v.get("doelen") or {})})
+
+    # -- wat de meetset draagt ---------------------------------------------------------------
+    meetset = metingen_mod.laad(metingen_pad) if metingen_pad else {}
+    punten = metingen_mod.punten(meetset) if meetset else []
+    meet_stoffen, reeksen = set(), 0
+    for p in punten:
+        for st in (metingen_mod.punt(meetset, p["code"]) or {}).get("stoffen", []):
+            reeksen += 1
+            if st.get("naam"):
+                meet_stoffen.add(st["naam"].strip().lower())
+
+    # -- wat mag: het register --------------------------------------------------------------
+    posten = _posten if _posten is not None else wk._atlas(cache_dir)
+    ontdubbeld = [v for p in posten
+                  for v in atlas_register_mod._dedupe(p.get("voorschriften") or [])]
+    geldig = [v for v in ontdubbeld if geldigheid_mod.geldt_op(v, peil)]
+    aquo = (lozingsmodel_mod.laad_parameters(parameters_pad) if parameters_pad else {})
+    op_naam = aquo.get("op_naam") or {}
+
+    # -- de stoffentabel: vergund, gemeten, genormeerd, gemeld -------------------------------
+    gemeld_codes = set()
+    meldingen = _meldingen if _meldingen is not None else []
+    for m in meldingen:
+        code = PRTR_NAAR_AQUO.get((m.get("pollutant") or "").upper())
+        if code:
+            gemeld_codes.add(code)
+    per_stof = {}
+    for v in geldig:
+        naam = (v.get("parameter") or "").strip()
+        if not naam or naam.lower() == "debiet":
+            continue
+        rij = per_stof.setdefault(naam, {"parameter": naam, "voorschriften": 0})
+        rij["voorschriften"] += 1
+    for naam, rij in per_stof.items():
+        laag = naam.lower()
+        code = op_naam.get(laag)
+        rij.update({
+            "aquo": code,
+            "gevolgd": bool(atlas_register_mod.CROSSWALK.get(laag)),
+            "norm": bool(code and code in norm_codes),
+            "doel": bool(code and code in doel_elementen),
+            "gemeten": laag in meet_stoffen,
+            "gemeld": bool(code and code in gemeld_codes),
+            "soort": (None if atlas_register_mod.CROSSWALK.get(laag)
+                      else wk.soort_buiten_crosswalk(v, op_naam)),
+        })
+    # Eén keer de soort bepalen met een representatief voorschrift per stof.
+    for v in geldig:
+        naam = (v.get("parameter") or "").strip()
+        if naam in per_stof and per_stof[naam].get("soort") is None \
+                and not per_stof[naam]["gevolgd"]:
+            per_stof[naam]["soort"] = wk.soort_buiten_crosswalk(v, op_naam)
+    tabel = sorted(per_stof.values(), key=lambda r: (-r["voorschriften"], r["parameter"]))
+
+    return {
+        "beschikbaar": True,
+        "peildatum": peil.isoformat(),
+        "kan": {
+            "bronnen": list(NORMBRONNEN),
+            "dso_velden": _dso_velden(),
+            "normen": {"meetpunten": len(normenset.get("normen") or {}),
+                       "normrijen": len(normrijen),
+                       "stoffen": len({c for c in norm_codes if c}),
+                       "normgroepen": sorted({r.get("normgroep") for r in normrijen
+                                              if r.get("normgroep")})},
+            "doelen": {"waterlichamen": len(doelenset.get("waterlichamen") or {}),
+                       "elementen": doel_elementen},
+        },
+        "wkp": {"bestanden": list(WKP_BESTANDEN),
+                "geen_machine_ingang": GEEN_MACHINE_INGANG,
+                "meetpunten": len(punten), "reeksen": reeksen,
+                "meetstoffen": sorted(meet_stoffen)},
+        "mag": {
+            "vestigingen": len(posten),
+            "voorschriften_ruw": sum(len(p.get("voorschriften") or []) for p in posten),
+            "voorschriften": len(ontdubbeld),
+            "geldig": len(geldig),
+            "velden_in_bron": __import__(
+                "leefomgevinglab.connectors.smwk_atlas", fromlist=["x"]
+            ).VOORSCHRIFT_KOLOMMEN_IN_BRON,
+            "crosswalk_regels": len(atlas_register_mod.CROSSWALK),
+            "crosswalk_stoffen": sorted(set(atlas_register_mod.CROSSWALK.values())),
+            "drie_stoffen": DRIE_STOFFEN,
+        },
+        "stoffen": tabel[:maximaal_stoffen],
+        "stoffen_totaal": len(tabel),
+        "meldingen": {
+            "meldingen": len(meldingen),
+            "inrichtingen": len({m.get("productionsite_name") for m in meldingen}),
+            "stoffen": len({m.get("pollutant") for m in meldingen}),
+            "jaren": sorted({m.get("year") for m in meldingen if m.get("year")}),
+            "gekoppeld": len(gemeld_codes),
+            "handtabel": len(PRTR_NAAR_AQUO),
+        },
+    }

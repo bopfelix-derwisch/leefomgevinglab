@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LeefomgevingLab — Waar de norm vandaan komt</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --bg:#080c14; --panel:#0d1b2a; --panel2:#0a1220; --border:#1a3a5c;
+      --accent:#2ecc8f; --accent2:#26a69a; --text:#e0e6ed; --muted:#8aa0b2; --dim:#5b7385;
+      --weg:#ff7a6b; --warn:#e8b84b; --kan:#2ecc8f; --mag:#e8b84b; --gebeurt:#4fc3f7;
+      --meld:#b98cff; }
+    body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif;
+           line-height:1.55; }
+    a { color:inherit; }
+    header { background:var(--panel); border-bottom:1px solid var(--border); padding:12px 20px;
+      display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    header .mark { width:22px; height:22px; border-radius:6px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2)); flex:none; }
+    header h1 { font-size:15px; color:var(--accent); font-weight:700; }
+    .badge { font-size:10px; padding:2px 9px; border-radius:10px; border:1px solid var(--border);
+      color:var(--muted); }
+    header nav { margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; }
+    header nav a { font-size:12px; color:var(--muted); padding:4px 10px; border-radius:12px;
+      border:1px solid transparent; text-decoration:none; }
+    header nav a:hover { border-color:var(--border); color:var(--accent); }
+
+    .waternav { display:flex; gap:4px; align-items:center; flex-wrap:wrap;
+                padding:10px 20px; background:var(--panel);
+                border-bottom:1px solid var(--border); }
+    .waternav-kop { font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+                    color:var(--dim); margin-right:10px; }
+    .waternav a { color:var(--dim); text-decoration:none; font-size:13px;
+                  padding:5px 11px; border-radius:6px; }
+    .waternav a:hover { color:var(--text); background:#12283f; }
+    .waternav a[aria-current] { color:var(--bg); background:var(--accent); font-weight:600; }
+
+    .wrap { max-width:1020px; margin:0 auto; padding:0 20px 50px; }
+    .hero { margin-top:20px; }
+    .hero h2 { font-size:24px; color:#eafff6; margin-bottom:6px; }
+    .hero p { font-size:14px; color:var(--muted); max-width:82ch; }
+    .hero p b { color:var(--text); }
+
+    .kern { display:flex; flex-wrap:wrap; gap:26px; margin:18px 0 4px; }
+    .kern div { font-size:12px; color:var(--dim); }
+    .kern b { display:block; font-size:25px; line-height:1.05; color:var(--accent);
+      font-variant-numeric:tabular-nums; }
+    .kern .mag b { color:var(--mag); }
+    .kern .meld b { color:var(--meld); }
+
+    .sectie { font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--dim);
+      margin:30px 0 11px; }
+    .kaart { background:var(--panel); border:1px solid var(--border); border-radius:12px;
+      padding:15px 17px; margin-bottom:11px; }
+
+    /* Wat kan: per bron wat zij wél en niet levert. De tweede kolom is de boodschap. */
+    .bron { display:grid; grid-template-columns:190px 1fr 1fr; gap:14px; padding:10px 0;
+      border-bottom:1px solid #112a42; font-size:13px; }
+    .bron:last-child { border-bottom:none; }
+    .bron b { color:var(--text); font-weight:600; }
+    .bron .srt { display:block; font-size:10.5px; color:var(--dim); text-transform:uppercase;
+      letter-spacing:.05em; margin-top:2px; }
+    .bron .wel { color:var(--muted); }
+    .bron .wel::before { content:"levert  "; color:var(--kan); font-weight:600; }
+    .bron .niet { color:var(--muted); }
+    .bron .niet::before { content:"niet  "; color:var(--weg); font-weight:600; }
+
+    .uitroep { border-left:3px solid var(--weg); background:#1a0f0d; border-radius:9px;
+      padding:12px 15px; margin:12px 0; font-size:13.5px; }
+    .uitroep b { color:#ffc3bb; }
+    .uitroep code { font-family:ui-monospace,monospace; font-size:11.5px; color:var(--accent2); }
+
+    .rij { display:grid; grid-template-columns:200px 1fr; gap:12px; padding:7px 0;
+      border-bottom:1px solid #112a42; font-size:13px; }
+    .rij:last-child { border-bottom:none; }
+    .rij b { color:var(--muted); font-weight:600; }
+    .rij .gr { display:block; font-size:11.5px; color:var(--dim); margin-top:2px; }
+
+    table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    th { text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.05em;
+      color:var(--dim); padding:5px 7px 6px 0; border-bottom:1px solid var(--border);
+      font-weight:600; }
+    th.c, td.c { text-align:center; }
+    td { padding:6px 7px 6px 0; border-bottom:1px solid #112a42; }
+    tr:last-child td { border-bottom:none; }
+    tr.volgt td { background:#0d2b20; }
+    .n { font-variant-numeric:tabular-nums; color:var(--muted); }
+    .v { font-weight:700; }
+    .v.ja { color:var(--accent); }
+    .v.nee { color:#2b3c4d; }
+    .v.mag { color:var(--mag); }
+    .v.meld { color:var(--meld); }
+    .tabel-wrap { overflow-x:auto; }
+    .legenda { display:flex; gap:16px; flex-wrap:wrap; font-size:11.5px; color:var(--dim);
+      margin-top:10px; }
+
+    .bijschrift { font-size:12px; color:var(--dim); margin-top:9px; max-width:88ch; }
+    .bijschrift b { color:var(--muted); }
+    .fout { font-size:13px; color:var(--weg); }
+    footer { padding:24px 0 44px; color:var(--dim); font-size:12px; }
+    footer a { color:var(--muted); text-decoration:underline; }
+
+    @media (max-width: 760px) {
+      .bron { grid-template-columns:1fr; gap:4px; }
+      .rij { grid-template-columns:1fr; gap:2px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="mark"></div>
+    <h1>LeefomgevingLab</h1>
+    <span class="badge">herkomst</span>
+    <nav>
+      <a href="/">Home</a>
+      <a href="/water">Waterdossier</a>
+      <a href="/wasstraat">Wasstraat</a>
+      <a href="/kmg">Kan · mag · gebeurt</a>
+    </nav>
+  </header>
+  __WATERNAV__
+
+  <div class="wrap">
+    <div class="hero">
+      <h2>Waar de norm vandaan komt, en wat de vergunning waard is</h2>
+      <p>
+        Vier vragen die in elk gesprek terugkomen, op één pagina.
+        <b>Wat kan</b> — waar staat de norm eigenlijk, en waarom levert de Omgevingswet-API
+        hem niet? <b>Wat biedt het Waterkwaliteitsportaal echt?</b>
+        <b>Wat mag</b> — hoe goed is de vergunning opgeschreven, en waarom werkt deze
+        proof of concept met drie stoffen? En: <b>welke stoffen zitten er nog meer</b> in de
+        vergunningen, de metingen en wat bedrijven zelf melden?
+      </p>
+    </div>
+
+    <div id="uit"><p class="bijschrift">Bronnen bevragen…</p></div>
+
+    <footer>
+      Alle getallen live uit de bron, op de peildatum. Verdieping:
+      <a href="/kwaliteit">/kwaliteit</a> (de vier beelden),
+      <a href="/wasstraat">/wasstraat</a> (het papier),
+      <a href="/kmg">/kmg</a> (kan · mag · gebeurt).
+    </footer>
+  </div>
+
+  <script>
+    const esc = s => { const t = document.createElement("span");
+      t.textContent = s == null ? "" : String(s); return t.innerHTML; };
+    const nl = n => (n === null || n === undefined) ? "—" : Number(n).toLocaleString("nl-NL");
+    const vink = (aan, kleur) => aan
+      ? `<span class="v ja ${kleur || ""}">●</span>` : `<span class="v nee">·</span>`;
+
+    function kern(d) {
+      return `<div class="kern">
+        <div><b>${nl(d.kan.normen.stoffen)}</b>stoffen met een KRW-norm</div>
+        <div class="mag"><b>${nl(d.stoffen_totaal)}</b>stoffen in de vergunningen</div>
+        <div class="meld"><b>${nl(d.meldingen.stoffen)}</b>stoffen zelf gemeld</div>
+        <div><b>${nl(d.wkp.meetstoffen.length)}</b>stoffen in onze meetset</div>
+        <div><b>${nl(d.mag.crosswalk_stoffen.length)}</b>stoffen volledig gevolgd</div>
+      </div>`;
+    }
+
+    function watKan(d) {
+      const rijen = d.kan.bronnen.map(b => `<div class="bron">
+        <div><b>${esc(b.naam)}</b><span class="srt">${esc(b.soort)}</span></div>
+        <div class="wel">${esc(b.levert)}</div>
+        <div class="niet">${esc(b.levert_niet)}</div></div>`).join("");
+      const velden = d.kan.dso_velden.map(v => `<code>${esc(v)}</code>`).join(", ");
+      return `<div class="sectie">Wat kan — waar komt de norm vandaan?</div>
+        <div class="kaart">${rijen}</div>
+        <div class="uitroep"><b>Het DSO levert geen getal.</b> Per regeling komen er
+          ${nl(d.kan.dso_velden.length)} velden terug — ${velden} — en geen daarvan draagt een
+          grenswaarde met een eenheid. De Omgevingswet-API vertelt wélke regel hier geldt, niet
+          hoeveel er mag. Dat getal staat in de KRW-toetsresultaten, een los bestand van een
+          andere houder.</div>
+        <div class="kaart">
+          <div class="rij"><b>KRW-toetsresultaten</b><span>
+            ${nl(d.kan.normen.stoffen)} stoffen · ${nl(d.kan.normen.normrijen)} normrijen ·
+            ${nl(d.kan.normen.meetpunten)} meetpunten
+            <span class="gr">${d.kan.normen.normgroepen.map(g => esc(g)).join(" · ")}</span>
+          </span></div>
+          <div class="rij"><b>KRW-doelen</b><span>
+            ${nl(d.kan.doelen.waterlichamen)} waterlichamen ·
+            ${nl(d.kan.doelen.elementen.length)} maatlatelementen
+            <span class="gr">${d.kan.doelen.elementen.map(e => esc(e)).join(" · ")}</span>
+          </span></div>
+        </div>`;
+    }
+
+    function watWkp(d) {
+      const rijen = d.wkp.bestanden.map(b => `<div class="rij">
+        <b>${esc(b.naam)}</b><span>${esc(b.wat)}
+          <span class="gr">grens: ${esc(b.grens)}</span></span></div>`).join("");
+      return `<div class="sectie">Wat het Waterkwaliteitsportaal echt biedt</div>
+        <div class="kaart">${rijen}</div>
+        <div class="uitroep"><b>Geen machine-ingang voor de meetwaarden.</b>
+          ${esc(d.wkp.geen_machine_ingang)}</div>
+        <p class="bijschrift">Wat dit lab eruit haalde: <b>${nl(d.wkp.meetpunten)} meetpunten</b>
+          en <b>${nl(d.wkp.reeksen)} meetreeksen</b> — maar verdicht tot
+          ${d.wkp.meetstoffen.map(s => esc(s)).join(", ")}. Dat is de echte beperking van deze
+          proof of concept, en niet de vergunning.</p>`;
+    }
+
+    function watMag(d) {
+      return `<div class="sectie">Wat mag — de kwaliteit van de vergunningen</div>
+        <div class="kaart">
+          <div class="rij"><b>het register</b><span>
+            ${nl(d.mag.vestigingen)} vergunde vestigingen ·
+            ${nl(d.mag.voorschriften_ruw)} voorschriften ruw ·
+            ${nl(d.mag.voorschriften)} na ontdubbelen ·
+            <b style="color:var(--mag)">${nl(d.mag.geldig)} geldig op de peildatum</b></span></div>
+          <div class="rij"><b>wat de bron draagt</b><span>
+            ${nl(d.mag.velden_in_bron)} kolommen per voorschrift
+            <span class="gr">tot 29 november 2026 vroeg dit lab er negen op, en noemde de rest
+              daardoor ten onrechte "niet in de bron"</span></span></div>
+          <div class="rij"><b>de afbakening</b><span>
+            een vertaaltabel van ${nl(d.mag.crosswalk_regels)} regels naar
+            ${nl(d.mag.crosswalk_stoffen.length)} stoffen:
+            ${d.mag.crosswalk_stoffen.map(s => esc(s)).join(", ")}</span></div>
+        </div>
+        <div class="uitroep" style="border-left-color:var(--mag); background:#1a1608">
+          <b>Waarom drie stoffen?</b> ${esc(d.mag.drie_stoffen)}</div>`;
+    }
+
+    function stoffen(d) {
+      const rijen = d.stoffen.map(r => `<tr class="${r.gevolgd ? "volgt" : ""}">
+        <td>${esc(r.parameter)}</td>
+        <td class="n">${esc(r.aquo || "—")}</td>
+        <td class="c n">${nl(r.voorschriften)}</td>
+        <td class="c">${vink(r.norm || r.doel)}</td>
+        <td class="c">${vink(r.gemeten, "")}</td>
+        <td class="c">${vink(r.gemeld, "meld")}</td>
+        <td class="c">${vink(r.gevolgd)}</td></tr>`).join("");
+      return `<div class="sectie">Welke stoffen er nog meer zijn —
+        ${nl(d.stoffen_totaal)} in de vergunningen</div>
+        <div class="kaart"><div class="tabel-wrap"><table>
+          <tr><th>stof</th><th>Aquo</th><th class="c">vergund</th><th class="c">norm of doel</th>
+            <th class="c">gemeten</th><th class="c">gemeld</th><th class="c">gevolgd</th></tr>
+          ${rijen}</table></div>
+        <div class="legenda">
+          <span>vergund = aantal geldende voorschriften in het Maasregister</span>
+          <span>gemeten = zit in onze verdichte meetset</span>
+          <span>gemeld = door het bedrijf zelf opgegeven (E-PRTR)</span>
+        </div>
+        <p class="bijschrift">Lees de tabel van rechts naar links: <b>de groene rijen zijn de
+          drie die dit lab volgt.</b> Daarboven staan stoffen die wél vergund zijn, wél een norm
+          of doel hebben en wél worden gemeld — maar niet in onze meetset zitten. Daar zit de
+          volgende stap, en die kost geen nieuwe bron: alleen een bredere verdichting van een
+          bestand dat we al hebben.</p></div>`;
+    }
+
+    function meldingen(d) {
+      const m = d.meldingen;
+      return `<div class="sectie">Wat bedrijven zelf melden — e-MJV via E-PRTR</div>
+        <div class="kaart">
+          <div class="rij"><b>in het Maasgebied</b><span>
+            ${nl(m.meldingen)} meldingen · ${nl(m.inrichtingen)} inrichtingen ·
+            ${nl(m.stoffen)} stoffen · meldjaar ${m.jaren.map(j => esc(j)).join(", ")}</span></div>
+          <div class="rij"><b>wat het is</b><span>het elektronisch Milieujaarverslag, door het
+            RIVM samengesteld voor de Europese E-PRTR-verplichting — en als enige in deze keten
+            machinaal bevraagbaar
+            <span class="gr">een lege uitkomst is géén nul: E-PRTR dekt alleen inrichtingen
+              boven de Europese rapportagedrempel</span></span></div>
+          <div class="rij"><b>de koppeling</b><span>
+            ${nl(m.gekoppeld)} van de ${nl(m.stoffen)} gemelde stoffen zijn aan een Aquo-code te
+            koppelen, met een handtabel van ${nl(m.handtabel)} regels
+            <span class="gr">er is geen gedeelde sleutel tussen E-PRTR en Aquo; de koppeling op
+              bedrijfsnaam en afstand is een heuristiek, geen identiteit</span></span></div>
+        </div>`;
+    }
+
+    (async () => {
+      const uit = document.getElementById("uit");
+      try {
+        const d = await (await fetch("/api/herkomst")).json();
+        if (!d.beschikbaar) {
+          uit.innerHTML = `<p class="fout">${esc(d.reden)}</p>`;
+          return;
+        }
+        uit.innerHTML = kern(d) + watKan(d) + watWkp(d) + watMag(d) + stoffen(d) + meldingen(d);
+      } catch (e) {
+        uit.innerHTML = `<p class="fout">De bronnen zijn niet bereikbaar (${esc(e.message)}).
+          Deze pagina toont liever niets dan getallen zonder bron.</p>`;
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -122,6 +122,16 @@ LEDEN = [
      "live": ["Atlas voor een Schone Maas", "Aquo-domeintabel Parameter",
               "KRW-toetsresultaten (krw_normen.json)"],
      "synthetisch": ["geen \u2014 de vragen en de aanpak volgen uit het echte register"]},
+    {"id": "herkomst", "pad": "/herkomst", "label": "Herkomst",
+     "titel": "Waar de norm vandaan komt, en wat de vergunning waard is",
+     "samenvatting": "Het overzicht voor wie het dossier niet dagelijks leest: waarom de "
+                     "Omgevingswet-API geen getalsnorm levert en waar die dan wél staat, wat "
+                     "het Waterkwaliteitsportaal echt biedt, hoe goed de vergunningen zijn "
+                     "opgeschreven, en welke stoffen er naast de drie gevolgde nog in de "
+                     "vergunningen, de metingen en de zelfgemelde emissies zitten.",
+     "live": ["Atlas voor een Schone Maas", "KRW-toetsresultaten en -doelen (IHW)",
+              "E-PRTR (RIVM)"],
+     "synthetisch": ["geen \u2014 elk getal komt uit de bron"]},
     {"id": "vth-chat", "pad": "/vth-chat", "label": "VTH-chat",
      "titel": "Eén vraag langs alle vermogens van dit lab",
      "samenvatting": "Een chat die haar bron niet met een taalmodel kiest: de routering staat "

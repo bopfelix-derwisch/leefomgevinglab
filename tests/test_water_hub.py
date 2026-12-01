@@ -21,7 +21,7 @@ _TELWOORD = telwoorden.TELWOORD
 
 
 def test_elk_lid_heeft_een_pad_een_label_en_een_verantwoording():
-    assert len(wh.LEDEN) == 18
+    assert len(wh.LEDEN) == 19
     for l in wh.LEDEN:
         assert l["pad"].startswith("/")
         assert l["label"] and l["titel"] and l["samenvatting"]

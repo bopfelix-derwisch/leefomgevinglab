@@ -1,0 +1,108 @@
+"""De demopagina: waar de norm vandaan komt, en wat de vergunning waard is.
+
+Deze pagina zet vijf bronnen naast elkaar en is bedoeld voor wie het dossier niet dagelijks
+leest. Juist dan telt dat geen enkel getal getypt is: een manager kan de bron niet nalopen, dus
+moet de pagina dat zelf doen.
+"""
+import re
+
+from fastapi.testclient import TestClient
+
+from leefomgevinglab.geluidsmeter import api as api_mod
+from leefomgevinglab.usecases import herkomst
+from leefomgevinglab.usecases import water_hub as wh
+from leefomgevinglab.usecases.gebruiksruimte import atlas_register as ar
+from leefomgevinglab.usecases.kmg.koppeling import PRTR_NAAR_AQUO
+from tests.test_waterkwaliteitsuitleg import NEP
+
+
+def _client():
+    return TestClient(api_mod.app)
+
+
+def _ov(**kw):
+    return herkomst.overzicht("/tmp", _posten=NEP, _meldingen=[], **kw)
+
+
+def test_de_pagina_bestaat_en_hangt_in_het_waterdossier():
+    r = _client().get("/herkomst")
+    assert r.status_code == 200 and "__WATERNAV__" not in r.text
+    assert "/herkomst" in {lid["pad"] for lid in wh.LEDEN}
+
+
+def test_de_dso_velden_komen_uit_de_duidingsfunctie_en_niet_uit_een_lijst():
+    """De kernbewering van blok 1 — "het DSO levert geen getal" — rust op wélke velden die API
+    teruggeeft. Die lijst hoort uit de code te komen die hem produceert, niet uit een kopie
+    die stil kan verouderen. Afgeleid zonder netwerk, zodat de pagina ook zonder DSO-sleutel
+    klopt."""
+    velden = herkomst._dso_velden()
+    assert velden, "zonder veldenlijst draagt de bewering niets"
+    from leefomgevinglab.usecases.gebruiksruimte import regels
+    assert set(velden) == set(regels.duiding({}, True, None))
+    assert not any(v in ("norm", "grenswaarde", "waarde") for v in velden)
+
+
+def test_elke_normbron_zegt_wat_zij_wel_en_niet_levert():
+    """Het verschil tussen 'welke regel geldt hier' en 'welk getal geldt hier' is de hele
+    boodschap van die sectie; een bron zonder `levert_niet` laat dat verschil weg."""
+    for b in herkomst.NORMBRONNEN:
+        assert b["levert"] and len(b["levert_niet"]) > 30, b["id"]
+        assert b["soort"] in ("live API", "download", "methode"), b["id"]
+
+
+def test_de_afbakening_tot_drie_stoffen_beweegt_mee_met_de_crosswalk(monkeypatch):
+    """**Vergelijken met `len(ar.CROSSWALK)` bewaakt niets**: een getypte 5 is vandaag óók
+    gelijk aan de echte waarde, dus die test bleef groen toen de afleiding werd vervangen
+    door een constante. Daarom wordt de catalogus hier veranderd en moet de uitkomst volgen."""
+    assert _ov()["mag"]["crosswalk_regels"] == len(ar.CROSSWALK)
+    monkeypatch.setitem(ar.CROSSWALK, "verzonnen stof", "verzonnen")
+    d = _ov()
+    assert d["mag"]["crosswalk_regels"] == len(ar.CROSSWALK)
+    assert "verzonnen" in d["mag"]["crosswalk_stoffen"]
+
+
+def test_de_stoffentabel_markeert_welke_stof_gevolgd_wordt():
+    d = _ov()
+    per = {r["parameter"].lower(): r for r in d["stoffen"]}
+    assert per["zink"]["gevolgd"] is True
+    assert any(not r["gevolgd"] for r in d["stoffen"]), "er hoort ook ongevolgds te staan"
+
+
+def test_een_stof_zonder_aquo_code_komt_er_als_zodanig_door():
+    """`Zwevende stof` is het geval dat ertoe doet: veel voorschriften, ingetrokken code."""
+    d = _ov()
+    for r in d["stoffen"]:
+        assert "aquo" in r and "norm" in r and "gemeten" in r and "gemeld" in r
+
+
+def test_zonder_bronbestanden_blijft_de_pagina_overeind():
+    """Een demo waarin één ontbrekend bestand de hele pagina leegtrekt is onbruikbaar."""
+    d = _ov()
+    assert d["beschikbaar"] is True
+    assert d["kan"]["normen"]["stoffen"] == 0
+    assert d["meldingen"]["meldingen"] == 0
+    assert d["stoffen"], "het register levert nog steeds stoffen"
+
+
+def test_de_prtr_koppeling_hergebruikt_de_bestaande_handtabel(monkeypatch):
+    """Een tweede vertaaltabel naast `kmg.koppeling.PRTR_NAAR_AQUO` zou er stil van afdrijven.
+    Ook hier: de tabel wordt veranderd, want een getypte 12 klopt vandaag toevallig ook."""
+    assert _ov()["meldingen"]["handtabel"] == len(PRTR_NAAR_AQUO)
+    monkeypatch.setitem(PRTR_NAAR_AQUO, "VERZONNENSTOF", "VZ")
+    assert _ov()["meldingen"]["handtabel"] == len(PRTR_NAAR_AQUO)
+
+
+def test_de_pagina_typt_geen_aantal_en_geen_stofnaam():
+    h = _client().get("/herkomst").text
+    zichtbaar = re.sub(r"/\*.*?\*/", " ", h, flags=re.S)
+    zichtbaar = re.sub(r"^\s*//.*$", " ", zichtbaar, flags=re.M)
+    for fragment in ("118", "6.143", "fosfor totaal", "ZNANDCOMPOUNDS", "92 meetpunten"):
+        assert fragment not in zichtbaar, f"{fragment!r} hoort uit de API te komen"
+
+
+def test_de_pagina_zegt_dat_de_meetset_de_beperking_is_en_niet_de_vergunning():
+    """De conclusie waar de hele demo op uitkomt, en de makkelijkste om bij een herschrijving
+    kwijt te raken."""
+    h = " ".join(_client().get("/herkomst").text.split())
+    assert "echte beperking van deze" in h and "niet de vergunning" in h
+    assert "meetset is bij het inlezen verdicht" in herkomst.DRIE_STOFFEN

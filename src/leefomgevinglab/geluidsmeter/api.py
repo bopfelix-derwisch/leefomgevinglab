@@ -45,6 +45,7 @@ from leefomgevinglab.usecases.lozing_keten import motor as lozing_keten_motor
 from leefomgevinglab.connectors.ozon import OzonConnector
 from leefomgevinglab.connectors.stelselcatalogus import StelselcatalogusConnector
 from leefomgevinglab.usecases import begrippen as begrippen_mod
+from leefomgevinglab.usecases import herkomst as herkomst_mod
 from leefomgevinglab.usecases import onderwater as onderwater_mod
 from leefomgevinglab.usecases import vthagent as vthagent_mod
 from leefomgevinglab.usecases import vthchat as vthchat_mod
@@ -905,6 +906,39 @@ def api_vth_agent(vestiging: str, peildatum: str | None = None):
     uit = vthagent_mod.advies(bouw["vestiging"], signalen, bouw["context"], peildatum=peil)
     uit["scope"]["waterlichaam_reden"] = bouw["waterlichaam_reden"]
     return uit
+
+
+@app.get("/herkomst", response_class=HTMLResponse)
+def herkomst_page():
+    """Waar de norm vandaan komt en wat de vergunning waard is -- het demo-overzicht naast
+    `/wasstraat`, bedoeld voor wie het dossier niet dagelijks leest."""
+    return _waterpagina("herkomst.html", "herkomst")
+
+
+@app.get("/api/herkomst")
+def api_herkomst():
+    """Vijf bronnen naast elkaar: het DSO, de twee KRW-bestanden, het register, de meetset en
+    de zelfgemelde emissies. Alles telbaar wordt geteld; een bron die wegvalt meldt zichzelf.
+
+    De E-PRTR-bevraging is de enige live netwerkronde hier en mag mislukken: zonder meldingen
+    staat die sectie op nul en blijft de rest overeind."""
+    ll = _config.get("leefomgevinglab", {})
+    kmg = ll.get("kmg", {})
+    try:
+        from leefomgevinglab.connectors import eprtr as _eprtr
+        meldingen = _eprtr.EprtrConnector(
+            cache_dir=ll.get("cache_dir", "/tmp/llab_cache")
+        ).meldingen_bij_punt(*_TOEZICHT_PUNT, _TOEZICHT_STRAAL_M)
+    except Exception:  # noqa: BLE001 -- E-PRTR mag wegvallen
+        meldingen = []
+    try:
+        return herkomst_mod.overzicht(
+            ll.get("cache_dir", "/tmp"),
+            normen_pad=_kmg_normen_pad() or "", doelen_pad=kmg.get("doelen_pad", ""),
+            metingen_pad=kmg.get("metingen_pad", ""),
+            parameters_pad=kmg.get("parameters_pad", ""), _meldingen=meldingen)
+    except ConnectorError as exc:
+        return {"beschikbaar": False, "reden": f"het register antwoordde niet ({exc})"}
 
 
 @app.get("/vth-chat", response_class=HTMLResponse)
