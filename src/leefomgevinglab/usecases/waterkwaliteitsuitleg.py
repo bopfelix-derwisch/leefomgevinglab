@@ -25,6 +25,7 @@ De vier beelden die de pagina tekent:
    bulkgrootheden.
 """
 from leefomgevinglab.usecases.gebruiksruimte import atlas_register as atlas_register_mod
+from leefomgevinglab.usecases.kmg import lozingsmodel as kmg_lozingsmodel
 from leefomgevinglab.usecases.kmg import service as kmg_service
 from leefomgevinglab.usecases.kmg import toerekening as toerekening_mod
 from datetime import date as _date
@@ -100,6 +101,51 @@ GATEN = [
      "gevolg": "Precies wat de Rekenkamer vaststelt: de vergunde ruimte is niet op te tellen."},
 ]
 
+#: **Wat "de crosswalk" is.** Een tabel van vijf regels in
+#: `gebruiksruimte/atlas_register.CROSSWALK` die parameternamen uit de Atlas afbeeldt op de
+#: drie stoffen die dit lab van vergunning tot meting volgt. Alles wat daar niet in staat telt
+#: als `buiten_crosswalk`. Dat is een afbakening en geen fout — maar één emmer voor alles wat
+#: erbuiten valt gooit vier heel verschillende dingen bij elkaar, en daardoor leest "425 vallen
+#: buiten de crosswalk" als "425 stoffen die dit lab negeert". Dat is niet wat er staat.
+CROSSWALK_UITLEG = (
+    "Een *crosswalk* is hier niets anders dan een vertaaltabel: welke parameternaam uit de "
+    "Atlas hoort bij welke stof die dit lab van vergunning tot meting volgt. Die tabel telt "
+    "vijf regels en drie stoffen. Wat erbuiten valt wordt niet stilzwijgend meegerekend, maar "
+    "ook niet genegeerd — het wordt geteld, en hieronder uitgesplitst. Want een pH en een "
+    "metaal staan allebei 'buiten de crosswalk' en dat zijn twee totaal verschillende dingen.")
+
+#: De vier soorten die samen `buiten_crosswalk` vormen, met de regel waarmee ze worden
+#: herkend. Allemaal afgeleid uit het voorschrift zelf, zodat de uitsplitsing niet uit de pas
+#: kan lopen met de telling waar zij bij hoort.
+BUITEN_SOORTEN = (
+    {"id": "geen_vracht",
+     "kop": "kan nooit een vracht zijn",
+     "wat": "De eenheid is geen massa per tijd en geen massa per volume. Een zuurgraad, een "
+            "temperatuur of een warmtelozing is een toestand, geen hoeveelheid stof; daar "
+            "valt niets van op te tellen en niets aan toe te rekenen.",
+     "gevolg": "Deze horen niet thuis in dezelfde emmer als 'stof die dit lab niet volgt'."},
+    {"id": "somparameter",
+     "kop": "somparameter",
+     "wat": "Een optelling van stoffen onder één naam, zoals 'som 6 metalen (Zn, Cu, Pb, Ni, "
+            "Cr, As)'. Meetellen náást de losse stoffen zou dubbeltellen.",
+     "gevolg": "De stoffengraaf modelleert somparameters al mét hun delen, juist om dat "
+               "zichtbaar te maken in plaats van het te laten gebeuren."},
+    {"id": "geen_code",
+     "kop": "geen geldige Aquo-code",
+     "wat": "De parameternaam koppelt niet aan een geldige code in de Aquo-domeintabel, of "
+            "aan een code die is ingetrokken. Zonder sleutel is er geen meting om tegen te "
+            "leggen.",
+     "gevolg": "Hier valt 'Zwevende stof' onder — met afstand de meest voorkomende parameter "
+               "in dit register, en precies daarom een bevinding en geen voetnoot."},
+    {"id": "zou_te_volgen",
+     "kop": "zou te volgen zijn",
+     "wat": "Een echte stof, met een geldige Aquo-code en een eenheid die naar een vracht is "
+            "om te rekenen. Dat deze niet wordt gevolgd is uitsluitend een afbakening van dit "
+            "lab.",
+     "gevolg": "Dit is het getal dat de vraag beantwoordt 'kunnen we niet meer stoffen "
+               "volgen?' — het antwoord is ja, en dit is hoeveel."},
+)
+
 #: De woorden bij de vier beelden. De getallen komen uit `uitleg()`.
 UITLEG = {
     "velden": (
@@ -146,12 +192,31 @@ HERKOMST = [
 ]
 
 
+def soort_buiten_crosswalk(voorschrift: dict, aquo_op_naam: dict | None = None) -> str:
+    """In welke van de vier soorten valt dit voorschrift dat buiten de crosswalk ligt?
+
+    Volgorde is betekenisvol: een somparameter in graden Celsius bestaat niet, maar een
+    parameter zonder geldige code kán best een somparameter zijn — en dan is 'somparameter'
+    het informatievere antwoord. Daarom eerst de eenheid, dan de som, dan de code.
+    """
+    eenheid = (voorschrift.get("eenheid") or "").strip().lower()
+    if eenheid not in atlas_register_mod._VRACHT and eenheid not in atlas_register_mod._CONCENTRATIE:
+        return "geen_vracht"
+    naam = (voorschrift.get("parameter") or "").strip().lower()
+    if naam.startswith("som ") or naam.startswith("som-"):
+        return "somparameter"
+    if (aquo_op_naam or {}).get(naam) is None:
+        return "geen_code"
+    return "zou_te_volgen"
+
+
 def _atlas(cache_dir: str):
     from leefomgevinglab.connectors.smwk_atlas import SmwkAtlasConnector
     return SmwkAtlasConnector(cache_dir=cache_dir).vergunningen_bij_punt(*MIDDEN, STRAAL_M)
 
 
-def uitleg(cache_dir: str, _posten=None, peildatum: _date | None = None) -> dict:
+def uitleg(cache_dir: str, _posten=None, peildatum: _date | None = None,
+           parameters_pad: str | None = None) -> dict:
     """De vier beelden, met hun getallen uit het echte register.
 
     `_posten` is er voor de test: zo is de afleiding te controleren zonder de Atlas te
@@ -179,6 +244,30 @@ def uitleg(cache_dir: str, _posten=None, peildatum: _date | None = None) -> dict
                   for v in toezicht_register_mod.dedupliceer_voorschriften(p)["voorschriften"]]
 
     geldig_nu = [v for v in ontdubbeld if geldigheid_mod.geldt_op(v, peil)]
+
+    # De uitsplitsing van `buiten_crosswalk`. Zonder de Aquo-referentie valt het onderscheid
+    # tussen "geen geldige code" en "zou te volgen zijn" niet te maken; dan komt de hele rest
+    # als `geen_code` door, en dat zegt de uitkomst er zelf bij.
+    aquo_op_naam = {}
+    aquo_geladen = False
+    if parameters_pad:
+        ref = kmg_lozingsmodel.laad_parameters(parameters_pad)
+        aquo_op_naam = ref.get("op_naam") or {}
+        aquo_geladen = bool(ref.get("beschikbaar"))
+    buiten = []
+    for v in geldig_nu:
+        naam = (v.get("parameter") or "").strip().lower()
+        if naam == "debiet" or atlas_register_mod.CROSSWALK.get(naam):
+            continue
+        buiten.append(v)
+    uitsplitsing = {s["id"]: 0 for s in BUITEN_SOORTEN}
+    voorbeelden = {s["id"]: [] for s in BUITEN_SOORTEN}
+    for v in buiten:
+        soort = soort_buiten_crosswalk(v, aquo_op_naam)
+        uitsplitsing[soort] += 1
+        naam = (v.get("parameter") or "").strip()
+        if naam and naam not in voorbeelden[soort] and len(voorbeelden[soort]) < 6:
+            voorbeelden[soort].append(naam)
 
     # De trechter: dezelfde telling die `atlas_register._post` bijhoudt, over het hele register.
     telling = {"vracht_direct": 0, "vracht_uit_concentratie": 0, "onbepaald": 0,
@@ -226,6 +315,19 @@ def uitleg(cache_dir: str, _posten=None, peildatum: _date | None = None) -> dict
         },
         "velden": VELDEN,
         "gaten": GATEN,
+        # Wat "buiten de crosswalk" werkelijk is: vier verschillende dingen in één emmer.
+        "crosswalk": {
+            "uitleg": CROSSWALK_UITLEG,
+            "regels": len(atlas_register_mod.CROSSWALK),
+            "stoffen": sorted(set(atlas_register_mod.CROSSWALK.values())),
+            "buiten_totaal": len(buiten),
+            "soorten": [{**s, "aantal": uitsplitsing[s["id"]],
+                         "voorbeelden": voorbeelden[s["id"]]} for s in BUITEN_SOORTEN],
+            "aquo_geladen": aquo_geladen,
+            "reden": None if aquo_geladen else
+                     "zonder de Aquo-domeintabel is 'geen geldige code' niet van 'zou te "
+                     "volgen zijn' te onderscheiden; alles valt dan in de eerste",
+        },
         "eenheden": tel("eenheid", ontdubbeld)[:8],
         "bemonstering": tel("bemonstering", ontdubbeld)[:6],
         "parameters_top": tel("parameter", ontdubbeld)[:8],

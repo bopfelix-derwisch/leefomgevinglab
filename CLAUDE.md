@@ -767,6 +767,32 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   geen waterlichaam, geen relatie tot andere vergunningen.
   **De trechter**: 782 ruw → 621 na ontdubbelen → **512 geldig op de peildatum** → 87 binnen de
   crosswalk → **28 waaruit een vracht volgt**.
+  **⚠️ "Buiten de crosswalk" was één emmer voor vier verschillende dingen**, en het woord
+  *crosswalk* stond zonder uitleg op een publieke pagina. Een crosswalk is hier niet meer dan
+  een vertaaltabel — vijf regels in `atlas_register.CROSSWALK`, drie stoffen — maar "425 vallen
+  buiten de crosswalk" leest als "425 stoffen die dit lab negeert", en dat is niet wat er
+  staat. `soort_buiten_crosswalk()` splitst die 425 nu, afgeleid uit het voorschrift zelf:
+  **103 kan nooit een vracht zijn** (zuurgraad, warmte, temperatuur — een toestand, geen
+  hoeveelheid stof), **19 somparameters** (dubbeltellingsgevaar), **74 zonder geldige
+  Aquo-code** (waaronder `Zwevende stof`, de meest voorkomende parameter in het register) en
+  **229 die te volgen zouden zijn** — een echte stof, geldige code, omrekenbare eenheid.
+  Dat laatste getal is het antwoord op "kunnen we niet meer stoffen volgen": ja, en dit is
+  hoeveel.
+  **De bindende beperking is echter niet de crosswalk maar de meetset.**
+  `scripts/13` verdicht de ruwe WKP-download met `LABSTOFFEN = {"Ntot", "Zn", "PFOA"}`, dus de
+  meetset bevat **drie** stoffen over 92 meetpunten. De ruwe CSV van 142 MB heeft de metalen
+  gewoon (±1783 metingen per metaal, plus `Ptot`, `Corg`, `O2`). De crosswalk verbreden zonder
+  die verdichting over te doen levert vergunde vrachten op waar niets tegenover staat.
+  Gemeten op 2026-12-01: van de 229 sluit de keten volledig (geldige code + toetsbaar +
+  omrekenbaar) voor **11 metalen met een chemische KRW-norm** (koper, chroom, nikkel, lood,
+  vanadium, molybdeen, arseen, kwik, antimoon, titaan, cadmium) en **2 met een KRW-doel**
+  (fosfor totaal, chloride) — 3 stoffen zouden er dus 16 kunnen worden. Bewust niet gedaan:
+  dat verschuift de gepubliceerde percentages opnieuw, en Bob koos ervoor eerst alleen de
+  uitleg te plaatsen.
+  **Eén ruwe rand, bewust niet gerepareerd:** `zuurstof` valt in "zou te volgen zijn" omdat
+  het in mg/l staat, terwijl een zuurstofvracht net zo betekenisloos is als een temperatuur.
+  Het gaat om **1 van de 229**; een handlijst met toestandsparameters onderhouden is die ene
+  rij niet waard.
   **⚠️ Hetzelfde register telt 621 én 650 voorschriften, en allebei klopt.** `toezicht`
   ontdubbelt mét het bemonsteringsregime in de sleutel (650, 132 duplicaten), de vrachtkant
   zonder (621, 161 duplicaten) — want twee eisen voor dezelfde stof met een ander regime zijn

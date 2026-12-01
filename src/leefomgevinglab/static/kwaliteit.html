@@ -490,6 +490,28 @@
         </div>`;
     }
 
+    // Wat "buiten de crosswalk" werkelijk is. Hoort bij beeld 2: die stap noemt het getal,
+    // deze kaart laat zien dat het vier verschillende dingen zijn.
+    function beeldCrosswalk(d) {
+      const c = d.crosswalk;
+      if (!c) return "";
+      const rijen = c.soorten.map(s => `<div class="veldrij">
+        <b>${nl(s.aantal)} &middot; ${esc(s.kop)}</b>
+        <span>${esc(s.wat)}
+          <span class="gevolg">${esc(s.gevolg)}</span>
+          ${s.voorbeelden.length ? `<span class="vb">${
+            s.voorbeelden.map(v => esc(v)).join(" &middot; ")}</span>` : ""}</span></div>`).join("");
+      return `<div class="wd"><h4>2b &middot; Wat &ldquo;buiten de crosswalk&rdquo; eigenlijk is</h4>
+        <p class="duiding">${esc(c.uitleg)}</p>
+        <div class="velden"><div class="kaartje mist">
+          <div class="kop">${nl(c.buiten_totaal)} voorschriften, vier soorten</div>
+          ${rijen}</div></div>
+        <p class="bijschrift">De tabel zelf telt ${nl(c.regels)} regels en
+          ${nl(c.stoffen.length)} stoffen: ${c.stoffen.map(s => esc(s)).join(", ")}.
+          ${c.aquo_geladen ? "" : esc(c.reden || "")}</p>
+        </div>`;
+    }
+
     function beeldStroom(d) {
       // Het meetpunt zit halverwege, zodat zichtbaar is wat wél en niet meetelt.
       const v = d.stroom.volgorde;
@@ -583,8 +605,8 @@
           `<div><b>${nl(d.register.voorschriften)}</b>voorschriften, na ontdubbelen</div>` +
           `<div><b>${nl(d.vracht.direct + d.vracht.uit_concentratie)}</b>waaruit een vracht volgt</div>` +
           `<div><b>${nl(d.indirect.parameters.length)}</b>grootheden begrensd bij een zuivering</div>`;
-        doos.innerHTML = beeldVelden(d) + beeldTrechter(d) + beeldStroom(d) + beeldGat(d) +
-          beeldHerkomst(d);
+        doos.innerHTML = beeldVelden(d) + beeldTrechter(d) + beeldCrosswalk(d)
+          + beeldStroom(d) + beeldGat(d) + beeldHerkomst(d);
       } catch (e) {
         doos.innerHTML = `<p class="wdfout">De uitleg kon niet worden geladen: ${esc(e.message)}</p>`;
       }

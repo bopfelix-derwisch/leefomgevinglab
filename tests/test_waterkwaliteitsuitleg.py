@@ -247,3 +247,56 @@ def test_een_lang_veldlabel_botst_niet_met_de_tekst_ernaast():
     h = _client().get("/kwaliteit").text
     regel = h.split(".veldrij b { color:")[1].split("}")[0]
     assert "overflow-wrap: break-word" in regel
+
+
+# --- Wat "buiten de crosswalk" eigenlijk is ----------------------------------------------------
+
+def test_de_vier_soorten_tellen_samen_op_tot_het_getal_in_de_trechter():
+    """De uitsplitsing mag niet naast de telling gaan zweven: wat de trechter als verlies
+    noemt, moet hieronder precies verdeeld terugkomen."""
+    d = wk.uitleg(cache_dir="/tmp", _posten=NEP)
+    c = d["crosswalk"]
+    assert sum(s["aantal"] for s in c["soorten"]) == c["buiten_totaal"]
+
+
+def test_een_eenheid_die_geen_massa_is_kan_nooit_een_vracht_zijn():
+    """Zuurgraad, warmte en temperatuur stonden in dezelfde emmer als 'stof die dit lab niet
+    volgt'. Dat is een categoriefout: het zijn toestanden, geen hoeveelheden stof."""
+    for eenheid in ("dimensieloos", "graad Celsius", "megajoule per seconde"):
+        v = {"parameter": "Zuurgraad", "eenheid": eenheid, "waarde": 7.0}
+        assert wk.soort_buiten_crosswalk(v, {"zuurgraad": "pH"}) == "geen_vracht"
+
+
+def test_een_somparameter_wordt_als_zodanig_herkend():
+    v = {"parameter": "som 6 metalen (Zn, Cu, Pb, Ni, Cr, As)",
+         "eenheid": "milligram per liter", "waarde": 1.0}
+    assert wk.soort_buiten_crosswalk(v, {}) == "somparameter"
+
+
+def test_zonder_geldige_aquo_code_is_een_stof_niet_aan_een_meting_te_koppelen():
+    """`Zwevende stof` is hiervan het geval dat ertoe doet: de meest voorkomende parameter in
+    het register, met een ingetrokken code."""
+    v = {"parameter": "Zwevende stof", "eenheid": "milligram per liter", "waarde": 30.0}
+    assert wk.soort_buiten_crosswalk(v, {}) == "geen_code"
+    assert wk.soort_buiten_crosswalk(v, {"zwevende stof": "ZS"}) == "zou_te_volgen"
+
+
+def test_zonder_de_aquo_tabel_zegt_de_uitsplitsing_dat_zelf():
+    """Anders valt alles in 'geen geldige code' en leest dat als een bevinding over de bron,
+    terwijl het een ontbrekende referentie aan onze kant is."""
+    d = wk.uitleg(cache_dir="/tmp", _posten=NEP)
+    assert d["crosswalk"]["aquo_geladen"] is False
+    assert d["crosswalk"]["reden"]
+
+
+def test_de_pagina_legt_uit_wat_een_crosswalk_is():
+    """Het woord stond op een publieke pagina zonder dat het ergens werd uitgelegd."""
+    h = _client().get("/kwaliteit").text
+    assert "beeldCrosswalk" in h
+    assert "${esc(c.uitleg)}" in h
+    assert "vertaaltabel" in wk.CROSSWALK_UITLEG
+
+
+def test_elke_soort_zegt_wat_zij_is_en_wat_het_gevolg_is():
+    for s in wk.BUITEN_SOORTEN:
+        assert s["kop"] and len(s["wat"]) > 40 and len(s["gevolg"]) > 20, s["id"]

@@ -221,7 +221,12 @@ def api_kwaliteit_waterdossier():
     de Atlas live (een dag gecachet); valt die weg, dan komt er `beschikbaar: false` met de
     reden in plaats van een plaat vol nullen."""
     ll = _config.get("leefomgevinglab", {})
-    return waterkwaliteit_mod.uitleg(cache_dir=ll.get("cache_dir", "/tmp"))
+    # De Aquo-referentie erbij: zonder die tabel valt "geen geldige code" niet te
+    # onderscheiden van "zou te volgen zijn", en juist dat onderscheid is de uitsplitsing van
+    # de crosswalk waard. Het antwoord zegt zelf of de tabel geladen is.
+    return waterkwaliteit_mod.uitleg(
+        cache_dir=ll.get("cache_dir", "/tmp"),
+        parameters_pad=ll.get("kmg", {}).get("parameters_pad"))
 
 
 @app.get("/wfs-kwaliteit", response_class=HTMLResponse)
