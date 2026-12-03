@@ -202,6 +202,7 @@
     }
 
     function watMag(d) {
+      const b = d.mag.beheer || { beschikbaar: false, reden: "niet geladen" };
       return `<div class="sectie">Wat mag — de kwaliteit van de vergunningen</div>
         <div class="kaart">
           <div class="rij"><b>het register</b><span>
@@ -213,6 +214,16 @@
             ${nl(d.mag.velden_in_bron)} kolommen per voorschrift
             <span class="gr">tot 29 november 2026 vroeg dit lab er negen op, en noemde de rest
               daardoor ten onrechte "niet in de bron"</span></span></div>
+          <div class="rij"><b>wie ze afgaf</b><span>${esc(d.mag.afgegeven_door)}</span></div>
+          ${b.beschikbaar ? `<div class="rij"><b>welk deel van het water</b><span>
+            <b style="color:var(--kan)">${nl(b.rijkswater)} van de ${nl(b.totaal)}</b>
+            waterlichamen in district ${esc(b.district)} zijn rijkswater — de andere
+            ${nl(b.regionaal)} zijn van de waterschappen, en hun vergunningen zitten niet in
+            dit register
+            <span class="gr">${b.per_beheerder.map(x =>
+              `${esc(x.beheerder)} ${nl(x.aantal)}`).join(" · ")}</span></span></div>`
+            : `<div class="rij"><b>welk deel van het water</b><span class="gr">${
+                esc(b.reden)}</span></div>`}
           <div class="rij"><b>de afbakening</b><span>
             een vertaaltabel van ${nl(d.mag.crosswalk_regels)} regels naar
             ${nl(d.mag.crosswalk_stoffen.length)} stoffen:

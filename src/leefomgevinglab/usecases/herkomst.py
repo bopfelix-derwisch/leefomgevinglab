@@ -16,7 +16,10 @@ zij haar getallen, dan gaat zij liegen zodra er één schuift. De enige constant
 teksten, en de enige lijst die met de hand is gemaakt (`kmg.koppeling.PRTR_NAAR_AQUO`) wordt
 hergebruikt in plaats van overgetypt.
 """
+import json
+from collections import Counter
 from datetime import date as _date
+from pathlib import Path
 
 from leefomgevinglab.usecases import voorschrift_geldigheid as geldigheid_mod
 from leefomgevinglab.usecases import waterkwaliteitsuitleg as wk
@@ -91,6 +94,34 @@ DRIE_STOFFEN = (
     "wat er op elke andere pagina te zien is. De normen bestaan voor tientallen stoffen meer, "
     "en de vergunningen noemen er ook meer. Wat ontbreekt is niet de norm en niet de "
     "vergunning, maar de meting: de meetset is bij het inlezen verdicht tot deze drie.")
+
+
+def beheer_per_district(waterlichamen_pad: str, district: str = "Maas") -> dict:
+    """Wie beheert de waterlichamen in dit district, en hoeveel daarvan zijn rijkswater?
+
+    **Dit getal zegt in één regel hoe smal de basis van dit lab is.** Het register dat hier
+    wordt bevraagd gaat over directe lozingen op rijkswater; de rest van het watersysteem is
+    van de waterschappen, en hun vergunningen zitten er niet in.
+    """
+    if not waterlichamen_pad:
+        return {"beschikbaar": False, "reden": "geen waterlichamenbestand geconfigureerd"}
+    pad = Path(waterlichamen_pad)
+    if not pad.exists():
+        return {"beschikbaar": False,
+                "reden": f"waterlichamenbestand ontbreekt ({_kort(pad)}); draai scripts/18"}
+    d = json.loads(pad.read_text(encoding="utf-8"))
+    rijen = list((d.get("waterlichamen") or {}).values())
+    in_district = [r for r in rijen if district.lower() in str(r.get("district") or "").lower()]
+    tel = Counter(r.get("beheerder") or "onbekend" for r in in_district)
+    rijk = sum(n for b, n in tel.items() if "rijkswaterstaat" in b.lower())
+    return {"beschikbaar": True, "district": district, "totaal": len(in_district),
+            "rijkswater": rijk, "regionaal": len(in_district) - rijk,
+            "per_beheerder": [{"beheerder": b, "aantal": n} for b, n in tel.most_common()]}
+
+
+def _kort(pad) -> str:
+    delen = Path(str(pad)).parts
+    return "/".join(delen[-2:]) if len(delen) >= 2 else str(pad)
 
 
 def _dso_velden() -> list[str]:
@@ -199,6 +230,18 @@ def overzicht(cache_dir: str, *, normen_pad: str = "", doelen_pad: str = "",
             "crosswalk_regels": len(atlas_register_mod.CROSSWALK),
             "crosswalk_stoffen": sorted(set(atlas_register_mod.CROSSWALK.values())),
             "drie_stoffen": DRIE_STOFFEN,
+            "beheer": beheer_per_district(waterlichamen_pad),
+            "afgegeven_door": (
+                "De Atlas draagt géén bevoegd-gezag-veld. De kenmerken verraden het wel: "
+                "RWS-, DLB-, DNB-, NB-, LB- en HID-nummers zijn alle van Rijkswaterstaat, "
+                "inclusief de opgeheven directies Limburg en Noord-Brabant. Dit zijn dus "
+                "rijkswatervergunningen. De vergunningen van de waterschappen staan hier "
+                "niet in: die worden bekendgemaakt in het Waterschapsblad — landelijk "
+                "vindbaar via de officiële bekendmakingen, maar als vrije tekst, zonder "
+                "voorschriften als velden en zonder coördinaat. En een provincie geeft in "
+                "het waterdomein doorgaans geen lozingsvergunning af: zij is bevoegd gezag "
+                "voor de milieubelastende activiteit, en dáár wordt juist de indirecte "
+                "lozing geregeld."),
         },
         "stoffen": tabel[:maximaal_stoffen],
         "stoffen_totaal": len(tabel),

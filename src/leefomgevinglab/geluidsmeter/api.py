@@ -936,7 +936,9 @@ def api_herkomst():
             ll.get("cache_dir", "/tmp"),
             normen_pad=_kmg_normen_pad() or "", doelen_pad=kmg.get("doelen_pad", ""),
             metingen_pad=kmg.get("metingen_pad", ""),
-            parameters_pad=kmg.get("parameters_pad", ""), _meldingen=meldingen)
+            parameters_pad=kmg.get("parameters_pad", ""),
+            waterlichamen_pad=kmg.get("waterlichamen_pad", ""),
+            _meldingen=meldingen)
     except ConnectorError as exc:
         return {"beschikbaar": False, "reden": f"het register antwoordde niet ({exc})"}
 

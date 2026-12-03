@@ -1202,6 +1202,22 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   drie gevolgde staan fosfor totaal, chloride, koper, chroom, nikkel en lood: vergund,
   genormeerd én gemeld, alleen niet gemeten. Dat maakt in één oogopslag zichtbaar wat elders
   in proza staat: **de beperking van deze POC is de meetset, niet de vergunning.**
+  **⚠️ Wie gaf die vergunningen eigenlijk af? De Atlas zegt het niet.** Er is geen
+  bevoegd-gezag-veld; de kenmerken verraden het wel — `RWS-`, `DLB`, `DNB`, `NB`, `LB` en
+  `HID` zijn alle van Rijkswaterstaat, inclusief de opgeheven directies Limburg en
+  Noord-Brabant. Dit zijn dus rijkswatervergunningen, en dat bepaalt de reikwijdte van het
+  hele dossier: **van de 163 waterlichamen in district Maas zijn er 14 van Rijkswaterstaat**
+  (Aa en Maas 48, Limburg 42, De Dommel 26, Brabantse Delta 19, Hollandse Delta 14). De
+  vergunningen op die andere 149 zitten hier niet in.
+  Waar ze wél staan: **als bekendmaking in het Waterschapsblad**, landelijk doorzoekbaar via
+  de KOOP-SRU — live geverifieerd, 1479 treffers op "watervergunning" voor alleen al
+  Waterschap Limburg. Maar vindbaar is niet bevraagbaar: het is vrije tekst, zonder
+  voorschriften als velden en zonder coördinaat. De structuur zit in de VTH-systemen van de
+  waterschappen, en die staan in het bronnenregister als `restricted`.
+  **En een provincie geeft in het waterdomein doorgaans géén lozingsvergunning af.** Zij is
+  bevoegd gezag voor de milieubelastende activiteit (uitgevoerd door een omgevingsdienst), en
+  dáár wordt juist de **indirecte** lozing geregeld — precies de route die in dit hele dossier
+  onzichtbaar is. Dat is de knip die `/lozing` beschrijft, nu ook met een getal erbij.
   **e-MJV via E-PRTR** is de enige bron in deze keten die machinaal bevraagbaar is: 96
   meldingen, 30 inrichtingen, 20 stoffen in het Maasgebied, meldjaar 2019. Een lege uitkomst
   is daar géén nul — E-PRTR dekt alleen inrichtingen boven de Europese rapportagedrempel — en

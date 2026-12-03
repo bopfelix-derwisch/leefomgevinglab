@@ -106,3 +106,35 @@ def test_de_pagina_zegt_dat_de_meetset_de_beperking_is_en_niet_de_vergunning():
     h = " ".join(_client().get("/herkomst").text.split())
     assert "echte beperking van deze" in h and "niet de vergunning" in h
     assert "meetset is bij het inlezen verdicht" in herkomst.DRIE_STOFFEN
+
+
+def test_het_beheer_van_de_waterlichamen_laat_zien_hoe_smal_de_basis_is(tmp_path):
+    """**14 van de 163.** Het register gaat over directe lozingen op rijkswater; de rest van
+    het Maassysteem is van de waterschappen en hun vergunningen zitten er niet in. Dat getal
+    hoort afgeleid te worden uit het waterlichamenbestand, niet uitgetypt."""
+    import json
+    p = tmp_path / "wl.json"
+    p.write_text(json.dumps({"waterlichamen": {
+        "A": {"district": "Maas", "beheerder": "Rijkswaterstaat"},
+        "B": {"district": "Maas", "beheerder": "Waterschap Limburg"},
+        "C": {"district": "Maas", "beheerder": "Waterschap Limburg"},
+        "D": {"district": "Rijn", "beheerder": "Rijkswaterstaat"}}}), encoding="utf-8")
+    b = herkomst.beheer_per_district(str(p))
+    assert b["totaal"] == 3, "alleen het Maasdistrict telt mee"
+    assert b["rijkswater"] == 1 and b["regionaal"] == 2
+    assert b["per_beheerder"][0] == {"beheerder": "Waterschap Limburg", "aantal": 2}
+
+
+def test_een_ontbrekend_waterlichamenbestand_wordt_gemeld_en_niet_weggelaten(tmp_path):
+    b = herkomst.beheer_per_district(str(tmp_path / "weg.json"))
+    assert b["beschikbaar"] is False and b["reden"]
+    assert "/mnt/" not in b["reden"] and "/home/" not in b["reden"], "geen absoluut pad"
+
+
+def test_de_pagina_zegt_dat_de_atlas_geen_bevoegd_gezag_veld_heeft():
+    """Dit is de nuance die de hele vraag 'waar staan de provincie- en
+    waterschapsvergunningen' draagt: de bron zegt het niet, de kenmerken verraden het."""
+    assert "géén bevoegd-gezag-veld" in herkomst.overzicht(
+        "/tmp", _posten=NEP, _meldingen=[])["mag"]["afgegeven_door"]
+    h = _client().get("/herkomst").text
+    assert "${esc(d.mag.afgegeven_door)}" in h
