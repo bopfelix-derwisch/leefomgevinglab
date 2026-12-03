@@ -490,6 +490,21 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   noemt (PFOA). Het eerste is een eigenschap van de grootheid, het tweede een bevinding over het
   register. Bij zink staan ze naast elkaar op de pagina: de fractie mét norm is niet toe te
   rekenen, de fractie die toe te rekenen is heeft geen norm.
+  **De vier knoppen zijn een laagvenster geworden (2026-12-03).** Een klik zet die laag in
+  **focus**: de andere drie doven op de kaart, en eronder klapt een venster open met de vraag
+  die de laag beantwoordt, de aantallen, **waarop haar koppeling rust** (uit `grondslag` per
+  rij, niet uit een tabel ernaast) en de grootste posten. Het oogje in de knop blijft puur
+  tonen/verbergen — twee handelingen, twee trefvlakken, met een `stopPropagation` ertussen:
+  zonder dat opent het oogje óók het venster van een laag die je net onzichtbaar maakte. De
+  geopende laag reist mee als `?laag=` in de URL, zodat je in een demo rechtstreeks naar één
+  laag kunt doorlinken.
+  **⚠️ Twee valkuilen uit die verbouwing.** (1) `const buitenFocus` stond ná de lus die hem
+  gebruikt: een **temporal dead zone**, dus een `ReferenceError` op elke paginalading.
+  (2) Erger was wat de lezer daarvan zag: de `.catch` op de fetch-keten vangt óók een fout in
+  het **tekenen**, en meldde die als *"het eindpunt /api/maaskaart antwoordde niet"* — terwijl
+  het eindpunt gewoon 200 gaf. Die twee zijn nu uit elkaar gehouden, met een test erop. Dit
+  patroon zit in meer pagina's van dit lab: een `.then(...).catch(...)` die een renderfout als
+  netwerkfout rapporteert stuurt je een half uur de verkeerde kant op.
   **⚠️ De legenda gaf twee lagen dezelfde kleur.** "Kan — waterlichamen" en "Gebeurt —
   meetpunten" stonden allebei op `--gebeurt` en `--kan` werd nergens gebruikt. Op een kaart die
   haar hele betoog op vier lagen bouwt zijn twee lagen die er hetzelfde uitzien één laag. De

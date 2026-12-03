@@ -75,6 +75,40 @@
     .knop.uit { opacity:.42; }
     .knop:hover { border-color:var(--accent2); }
     .knop.herstel { margin-left:auto; color:var(--dim); }
+    /* Klikken op een laag zet haar in focus; het oogje blijft puur tonen/verbergen. Twee
+       verschillende handelingen, dus twee verschillende trefvlakken -- één knop die beide doet
+       maakt dat je per ongeluk een laag uitzet terwijl je hem wilde lezen. */
+    .knop.actief { border-color:currentColor; background:#12283f; font-weight:600; }
+    .knop .oog { margin-left:7px; opacity:.55; font-size:11px; padding:0 3px;
+      border-radius:4px; }
+    .knop .oog:hover { opacity:1; background:#1a3a5c; }
+    svg .wl.gedoofd, svg .wllijn.gedoofd, svg text.lbl.gedoofd { opacity:.13; }
+
+    .laagvenster { background:var(--panel); border:1px solid var(--border);
+      border-left:4px solid var(--border); border-radius:12px; padding:15px 17px;
+      margin:0 0 12px; }
+    .laagvenster .kop { display:flex; align-items:baseline; gap:11px; flex-wrap:wrap;
+      margin-bottom:3px; }
+    .laagvenster h3 { font-size:17px; color:#eafff6; }
+    .laagvenster .vraag { font-size:12.5px; color:var(--dim); }
+    .laagvenster .sluit { margin-left:auto; font-size:12px; color:var(--dim); cursor:pointer;
+      border:1px solid var(--border); border-radius:8px; padding:3px 10px; }
+    .laagvenster .sluit:hover { color:var(--text); border-color:var(--accent2); }
+    .laagvenster .duiding { font-size:13px; color:var(--muted); max-width:84ch;
+      margin:7px 0 11px; }
+    .lv-tel { display:flex; gap:22px; flex-wrap:wrap; margin-bottom:11px; }
+    .lv-tel div { font-size:11.5px; color:var(--dim); }
+    .lv-tel b { display:block; font-size:20px; line-height:1.1;
+      font-variant-numeric:tabular-nums; }
+    .lv-grond { font-size:12.5px; color:var(--muted); background:var(--panel2);
+      border:1px solid var(--border); border-radius:8px; padding:9px 12px; margin-bottom:11px; }
+    .lv-grond b { color:var(--text); }
+    .lv-lijst { display:flex; flex-direction:column; gap:0; }
+    .lv-lijst .r { display:grid; grid-template-columns:1fr auto; gap:12px; font-size:12.5px;
+      padding:5px 0; border-bottom:1px solid #112a42; }
+    .lv-lijst .r:last-child { border-bottom:none; }
+    .lv-lijst .r span { color:var(--muted); font-variant-numeric:tabular-nums; }
+    .lv-lijst .r em { font-style:normal; color:var(--dim); font-size:11.5px; }
 
     .paneel { background:var(--panel); border:1px solid var(--border); border-radius:12px;
       padding:16px 18px; }
@@ -184,6 +218,7 @@
     </div>
 
     <div class="knoppen" id="knoppen"></div>
+    <div id="laagvenster"></div>
 
     <div class="vlak">
       <div class="kaartdoos"><div id="kaart">Kaart laden…</div></div>
@@ -209,14 +244,39 @@
     const nl = (n, d = 0) => (n === null || n === undefined) ? "—"
       : Number(n).toLocaleString("nl-NL", { maximumFractionDigits: d });
 
-    let D = null, gekozen = null;
+    let D = null, gekozen = null, focus = null;
     const aan = { meetpunten: true, vergunningen: true, zuiveringen: true, regels: true };
+    // `vraag` en `duiding` horen bij de laag en niet bij de pagina: wie één laag openklapt
+    // moet zonder de rest te lezen weten wat hij ziet en waar het op rust.
     const LAGEN = [
-      { id: "regels", naam: "Kan — waterlichamen", kleur: "var(--kan)" },
-      { id: "vergunningen", naam: "Mag — vergunningen", kleur: "var(--mag)" },
-      { id: "meetpunten", naam: "Gebeurt — meetpunten", kleur: "var(--gebeurt)" },
-      { id: "zuiveringen", naam: "Gemeld — zuiveringen", kleur: "var(--gemeld)" },
+      { id: "regels", naam: "Kan — waterlichamen", kleur: "var(--kan)",
+        vraag: "Wat is hier het water, en welke norm geldt erop?",
+        duiding: "De KRW-waterlichamen van het Maasdistrict. Zij zijn de kaart zelf: elke "
+               + "andere laag ligt erin of eraan. De norm hangt aan het waterlichaam, niet "
+               + "aan de lozing — en de stroomvolgorde ertussen is een keuze van dit lab." },
+      { id: "vergunningen", naam: "Mag — vergunningen", kleur: "var(--mag)",
+        vraag: "Wie mag hier wat lozen?",
+        duiding: "De vergunde directe lozingen uit de Atlas voor een Schone Maas. Zij liggen "
+               + "hier op hun eigen coördinaat; dat is betrouwbaar voor de plek, maar zegt "
+               + "niets over identiteit — twee vergunningen op één locatiecode komen voor." },
+      { id: "meetpunten", naam: "Gebeurt — meetpunten", kleur: "var(--gebeurt)",
+        vraag: "Wat wordt er werkelijk gemeten?",
+        duiding: "De KRW-meetpunten met hun gemeten waarden. Dit is de enige laag die op een "
+               + "gedeelde code koppelt, en de enige waar een getal tegen een norm te leggen "
+               + "valt. Klik een punt voor het antwoord per stof." },
+      { id: "zuiveringen", naam: "Gemeld — zuiveringen", kleur: "var(--gemeld)",
+        vraag: "Wat komt er via het riool binnen?",
+        duiding: "De rioolwaterzuiveringen in hetzelfde register. Wie op het riool loost staat "
+               + "niet in de vergunningenlaag; zijn stoffen komen via deze punten alsnog in "
+               + "het water, en de vergunning van de zuivering begrenst alleen bulkgrootheden." },
     ];
+    const LAAG = id => LAGEN.find(l => l.id === id);
+
+    //: Welke laag hoort bij welke sleutel in het antwoord, en waarop die laag koppelt. De
+    //: grondslag komt uit de data (`grondslag` per rij), niet uit deze tabel -- hier staat
+    //: alleen welke lijst bij welke laag hoort.
+    const LAAGBRON = { regels: null, vergunningen: "vergunningen",
+                       meetpunten: "meetpunten", zuiveringen: "zuiveringen" };
 
     // RD naar beeldcoördinaat. Y keert om: RD telt naar het noorden, een SVG naar beneden.
     let T = null;
@@ -243,13 +303,19 @@
       T = maakTransform(D.kaart.bbox, B, H, 22);
       const boven = gekozen ? new Set(D.bovenstrooms[gekozen.waterlichaam] || []) : null;
       const klasse = code => !boven ? "" : (boven.has(code) ? " boven" : " onder");
+      // Twee redenen om te doven, en ze stapelen: een laag die niet in focus staat, en een
+      // stip die bij een gekozen meetpunt niet bovenstrooms ligt. **Hier gedefinieerd en niet
+      // verderop**: de waterlichamen worden als eerste getekend, en een `const` die later in
+      // dezelfde scope staat is daar nog niet bereikbaar (temporal dead zone) -- dat gooide een
+      // ReferenceError die de pagina als "het eindpunt antwoordde niet" toonde.
+      const buitenFocus = laag => (focus && focus !== laag) ? " gedoofd" : "";
 
       let s = `<svg viewBox="0 0 ${B} ${H}" role="img" aria-label="Het Maasstroomgebied met vier lagen">`;
       for (const w of D.kaart.vlakken) {
-        s += `<path class="wl${klasse(w.code)}" d="${pad(w.geometrie)}"><title>${esc(w.naam)} (${esc(w.code)})</title></path>`;
+        s += `<path class="wl${klasse(w.code)}${buitenFocus("regels")}" d="${pad(w.geometrie)}"><title>${esc(w.naam)} (${esc(w.code)})</title></path>`;
       }
       for (const w of D.kaart.lijnen) {
-        s += `<path class="wllijn${klasse(w.code)}" d="${pad(w.geometrie)}"><title>${esc(w.naam)} (${esc(w.code)})</title></path>`;
+        s += `<path class="wllijn${klasse(w.code)}${buitenFocus("regels")}" d="${pad(w.geometrie)}"><title>${esc(w.naam)} (${esc(w.code)})</title></path>`;
       }
 
       const gedoofd = v => (gekozen && v.waterlichaam && boven && !boven.has(v.waterlichaam))
@@ -259,26 +325,26 @@
         if (!v.rd) continue;
         const p = T(v.rd);
         const r = Math.max(2.6, Math.min(6, 2 + Math.sqrt(v.voorschriften) * 0.75));
-        s += `<circle class="stip vg" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r.toFixed(1)}" ` +
+        s += `<circle class="stip vg${buitenFocus("vergunningen")}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r.toFixed(1)}" ` +
              `data-soort="vergunning" data-naam="${esc(v.naam)}">` +
              `<title>${esc(v.naam)} — ${v.voorschriften} voorschriften</title></circle>`;
       }
       if (aan.zuiveringen) for (const z of D.zuiveringen) {
         if (!z.rd) continue;
         const p = T(z.rd);
-        s += `<rect class="stip zv" x="${(p[0] - 4.5).toFixed(1)}" y="${(p[1] - 4.5).toFixed(1)}" ` +
+        s += `<rect class="stip zv${buitenFocus("zuiveringen")}" x="${(p[0] - 4.5).toFixed(1)}" y="${(p[1] - 4.5).toFixed(1)}" ` +
              `width="9" height="9" rx="2"><title>${esc(z.naam)} — rioolwaterzuivering</title></rect>`;
       }
       if (aan.meetpunten) for (const m of D.meetpunten) {
         if (!m.rd) continue;
         const p = T(m.rd);
         const kz = gekozen && gekozen.code === m.code;
-        s += `<circle class="stip mp${kz ? " gekozen" : ""}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" ` +
+        s += `<circle class="stip mp${kz ? " gekozen" : ""}${buitenFocus("meetpunten")}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" ` +
              `r="${kz ? 8 : 6}" data-mp="${esc(m.code)}"><title>${esc(m.naam)} — klik voor het antwoord</title></circle>`;
         // Rechts op de kaart valt een label buiten het kader; daar zetten we het links van de
         // stip en keren we de uitlijning om.
         const rechts = p[0] > B * 0.62;
-        s += `<text class="lbl${kz ? " boven" : ""}" text-anchor="${rechts ? "end" : "start"}" ` +
+        s += `<text class="lbl${kz ? " boven" : ""}${buitenFocus("meetpunten")}" text-anchor="${rechts ? "end" : "start"}" ` +
              `x="${(p[0] + (rechts ? -10 : 10)).toFixed(1)}" y="${(p[1] + 3.5).toFixed(1)}">${esc(m.naam)}</text>`;
       }
       s += `</svg>`;
@@ -467,17 +533,95 @@
         `</div></div>`;
     }
 
+    //: Het venster bij één laag: wat zij beantwoordt, hoeveel er is, waarop de koppeling rust
+    //: en de grootste posten. Alle getallen uit de data -- een laag die groeit of krimpt
+    //: verandert hier vanzelf mee.
+    function laagvensterHtml(id) {
+      const l = LAAG(id);
+      const rijen = LAAGBRON[id] ? (D[LAAGBRON[id]] || []) : [];
+      const grondslagen = [...new Set(rijen.map(r => r.grondslag).filter(Boolean))];
+      const grond = grondslagen.length
+        ? grondslagen.map(g => `<b>${esc(g)}</b> — ${esc(D.grondslagen[g] || "")}`).join("<br>")
+        : "<b>de kaart zelf</b> — deze laag is de ondergrond waar de andere drie in liggen";
+
+      let tel = "", lijst = "";
+      if (id === "regels") {
+        const t = D.kaart.telling;
+        tel = `<div><b>${nl(t.in_district)}</b>waterlichamen in het district</div>
+               <div><b>${nl(t.vlakken + t.lijnen)}</b>met een geometrie</div>
+               <div><b>${nl(D.kaart.stroomvolgorde.length)}</b>in de stroomvolgorde</div>`;
+        lijst = D.kaart.stroomvolgorde.map((w, i) => `<div class="r">
+          <div>${nl(i + 1)}. ${esc(w.naam || w[1] || w)} <em>${esc(w.code || w[0] || "")}</em></div>
+          <span>${nl(D.debiet_m3_s[w.code || w[0]] || "")} m³/s</span></div>`).join("");
+      } else {
+        const totaal = rijen.reduce((n, r) => n + (r.voorschriften || 0), 0);
+        tel = `<div><b>${nl(rijen.length)}</b>op de kaart</div>` +
+          (totaal ? `<div><b>${nl(totaal)}</b>voorschriften samen</div>` : "") +
+          (id === "meetpunten"
+            ? `<div><b>${nl(Math.max(...rijen.map(r => r.aandeel_max_pct || 0)), 1)}%</b>hoogste vergunde aandeel</div>`
+            : "");
+        const top = [...rijen].sort((a, b) =>
+          (b.voorschriften || b.aandeel_max_pct || 0) - (a.voorschriften || a.aandeel_max_pct || 0));
+        lijst = top.slice(0, 8).map(r => `<div class="r">
+          <div>${esc(r.naam)} <em>${esc(r.plaats || r.waterlichaam_naam || "")}</em></div>
+          <span>${id === "meetpunten" ? nl(r.aandeel_max_pct, 1) + "%"
+                                      : nl(r.voorschriften) + " voorschriften"}</span></div>`).join("");
+      }
+      return `<div class="laagvenster" style="border-left-color:${l.kleur}">
+        <div class="kop"><h3 style="color:${l.kleur}">${esc(l.naam)}</h3>
+          <span class="vraag">${esc(l.vraag)}</span>
+          <span class="sluit" id="lvsluit">✕ alle vier tonen</span></div>
+        <p class="duiding">${esc(l.duiding)}</p>
+        <div class="lv-tel">${tel}</div>
+        <div class="lv-grond">Waarop de koppeling rust: ${grond}</div>
+        <div class="lv-lijst">${lijst}</div></div>`;
+    }
+
+    function tekenLaagvenster() {
+      const doos = $("laagvenster");
+      if (!focus) { doos.innerHTML = ""; return; }
+      doos.innerHTML = laagvensterHtml(focus);
+      $("lvsluit").addEventListener("click", () => zetFocus(null));
+    }
+
+    //: De geopende laag reist mee in de URL, net als `?vestiging=` op /toezicht en `?blik=`
+    //: op /maquette. Twee redenen: in een demo kun je zo rechtstreeks naar één laag
+    //: doorlinken, en wie een scherm deelt deelt dan werkelijk wat hij ziet.
+    function zetFocus(id) {
+      focus = id;
+      if (focus) aan[focus] = true;
+      const u = new URL(location);
+      if (focus) u.searchParams.set("laag", focus); else u.searchParams.delete("laag");
+      history.replaceState(null, "", u);
+      tekenKnoppen(); tekenKaart(); tekenLaagvenster();
+    }
+
     function tekenKnoppen() {
       $("knoppen").innerHTML = LAGEN.map(l =>
-        `<div class="knop${aan[l.id] ? "" : " uit"}" data-laag="${esc(l.id)}">` +
-        `<i style="background:${l.kleur}"></i>${esc(l.naam)}</div>`).join("") +
+        `<div class="knop${aan[l.id] ? "" : " uit"}${focus === l.id ? " actief" : ""}" ` +
+        `style="color:${focus === l.id ? l.kleur : "inherit"}" data-laag="${esc(l.id)}" ` +
+        `title="Klik om deze laag open te klappen">` +
+        `<i style="background:${l.kleur}"></i>${esc(l.naam)}` +
+        `<span class="oog" data-oog="${esc(l.id)}" title="tonen of verbergen">` +
+        `${aan[l.id] ? "👁" : "🚫"}</span></div>`).join("") +
         `<div class="knop herstel" id="herstel">↺ selectie wissen</div>`;
-      $("knoppen").querySelectorAll("[data-laag]").forEach(el =>
-        el.addEventListener("click", () => {
-          aan[el.dataset.laag] = !aan[el.dataset.laag];
+      $("knoppen").querySelectorAll("[data-oog]").forEach(el =>
+        el.addEventListener("click", ev => {
+          // Het oogje zet alleen zichtbaarheid; zonder deze stop opent de klik óók het
+          // venster van een laag die je net onzichtbaar maakte.
+          ev.stopPropagation();
+          aan[el.dataset.oog] = !aan[el.dataset.oog];
           tekenKnoppen(); tekenKaart();
         }));
-      $("herstel").addEventListener("click", () => { gekozen = null; tekenKaart(); tekenPaneel(); });
+      $("knoppen").querySelectorAll("[data-laag]").forEach(el =>
+        el.addEventListener("click", () => {
+          const id = el.dataset.laag;
+          zetFocus(focus === id ? null : id);
+        }));
+      $("herstel").addEventListener("click", () => {
+        gekozen = null;
+        zetFocus(null); tekenPaneel();
+      });
     }
 
     function tekenVoorbehoud() {
@@ -492,8 +636,20 @@
         return;
       }
       D = d;
-      tekenKnoppen(); tekenKaart(); tekenPaneel(); tekenUitleg(); tekenVoorbehoud();
-    }).catch(() => { $("kaart").textContent = "Het eindpunt /api/maaskaart antwoordde niet."; });
+      const gevraagd = new URLSearchParams(location.search).get("laag");
+      focus = LAGEN.some(l => l.id === gevraagd) ? gevraagd : null;
+      if (focus) aan[focus] = true;
+      tekenKnoppen(); tekenKaart(); tekenLaagvenster();
+      tekenPaneel(); tekenUitleg(); tekenVoorbehoud();
+    }).catch(e => {
+      // Onderscheid de twee: een `.catch` op deze keten vangt óók een fout in het tékenen, en
+      // die als "het eindpunt antwoordde niet" tonen stuurt iedereen de verkeerde kant op.
+      // Dat gebeurde echt, bij een ReferenceError in `tekenKaart`.
+      $("kaart").textContent = D
+        ? `De kaart kon niet worden getekend (${e && e.message ? e.message : e}).`
+        : "Het eindpunt /api/maaskaart antwoordde niet.";
+      if (D) console.error(e);
+    });
   </script>
 </body>
 </html>

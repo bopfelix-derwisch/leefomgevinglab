@@ -355,3 +355,51 @@ def test_de_balk_toont_de_verhouding_tussen_twee_lagen(monkeypatch):
     baan = h.split(".spoor {")[1].split("}")[0]
     vulling = h.split(".spoor i {")[1].split("}")[0]
     assert "--gebeurt" in baan and "--mag" in vulling
+
+
+# -- Het laagvenster: van aan/uit-knopje naar een laag die je kunt openen ----------------------
+
+def test_elke_laag_draagt_een_eigen_vraag_en_duiding(monkeypatch):
+    """Wie één laag openklapt moet zonder de rest te lezen weten wat hij ziet. Een laag zonder
+    vraag levert een leeg venster op, en dat is erger dan geen venster."""
+    h = _client(monkeypatch).get("/maaskaart").text
+    blok = h.split("const LAGEN = [")[1].split("];")[0]
+    assert blok.count("vraag:") == 4, "elke laag hoort een eigen vraag te hebben"
+    assert blok.count("duiding:") == 4
+    assert blok.count("?") >= 4, "een vraag eindigt op een vraagteken"
+
+
+def test_alle_vier_de_lagen_doven_als_een_andere_in_focus_staat(monkeypatch):
+    """De focus is alleen iets waard als álle andere lagen dimmen -- blijft er één op volle
+    sterkte, dan lijkt die bij de geopende laag te horen."""
+    h = _client(monkeypatch).get("/maaskaart").text
+    for laag in ("regels", "vergunningen", "meetpunten", "zuiveringen"):
+        assert f'buitenFocus("{laag}")' in h, laag
+    assert "svg .wl.gedoofd" in h, "ook de vlakken en lijnen moeten kunnen doven"
+
+
+def test_de_geopende_laag_reist_mee_in_de_url(monkeypatch):
+    """Zelfde reden als `?vestiging=` op /toezicht: wie zijn scherm deelt, deelt dan ook
+    werkelijk wat hij ziet -- en in een demo kun je rechtstreeks naar één laag doorlinken."""
+    h = _client(monkeypatch).get("/maaskaart").text
+    assert 'searchParams.set("laag"' in h and "history.replaceState" in h
+    assert 'new URLSearchParams(location.search).get("laag")' in h
+
+
+def test_het_oogje_opent_het_venster_niet(monkeypatch):
+    """Twee handelingen op één knop: klikken opent de laag, het oogje zet haar alleen aan of
+    uit. Zonder `stopPropagation` opent het oogje óók het venster van een laag die je net
+    onzichtbaar maakte."""
+    h = _client(monkeypatch).get("/maaskaart").text
+    oogblok = h.split('querySelectorAll("[data-oog]")')[1].split('querySelectorAll("[data-laag]")')[0]
+    assert "stopPropagation" in oogblok
+
+
+def test_een_tekenfout_wordt_niet_als_een_onbereikbaar_eindpunt_gemeld(monkeypatch):
+    """**Dit ging bij het bouwen mis.** Een `ReferenceError` in `tekenKaart` werd door de
+    `.catch` op dezelfde keten gevangen en als "het eindpunt antwoordde niet" getoond -- een
+    half uur zoeken in de verkeerde richting. De twee zijn nu uit elkaar gehouden."""
+    h = _client(monkeypatch).get("/maaskaart").text
+    catch = h.split(".catch(")[-1]
+    assert "De kaart kon niet worden getekend" in catch
+    assert "antwoordde niet" in catch, "het echte netwerkgeval moet ook nog genoemd worden"
