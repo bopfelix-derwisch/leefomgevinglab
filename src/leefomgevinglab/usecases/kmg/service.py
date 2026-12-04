@@ -460,7 +460,13 @@ def beeld(code: str, pad: str, live: bool = True, straal_m: int = 250000,
                   "gecensureerd": stof.get("onder_rapportagegrens"),
                   "rapportagegrens": stof.get("rapportagegrens"),
                   "niet_aangetroffen": bool(stof.get("volledig_onder_rapportagegrens")),
-                  "mediaan_is_rapportagegrens": bool(stof.get("mediaan_is_rapportagegrens"))}
+                  "mediaan_is_rapportagegrens": bool(stof.get("mediaan_is_rapportagegrens")),
+                  # De nauwkeurigheid van het getal zelf: het exacte verdelingsvrije interval op
+                  # de mediaan, mét zijn wérkelijke dekking, en de autocorrelatie als maat voor
+                  # hoe onafhankelijk de waarnemingen zijn. Dat laatste is geen detail: bij een
+                  # positieve correlatie is het interval te smal.
+                  "ci": stof.get("ci_mediaan"),
+                  "autocorrelatie_lag1": stof.get("autocorrelatie_lag1")}
         basis = {"stof": stof.get("code"), "naam": naam,
                  "hoedanigheid": hoed, "hoedanigheid_naam": stof.get("hoedanigheid_naam") or "",
                  "hoedanigheid_uitleg": stof.get("hoedanigheid_uitleg")

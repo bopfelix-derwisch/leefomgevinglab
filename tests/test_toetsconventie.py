@@ -231,3 +231,83 @@ def test_een_volledig_gecensureerde_reeks_wordt_als_zodanig_gemarkeerd():
     c = s13._censurering(v, [0.002, 0.002])
     assert c["volledig_onder_rapportagegrens"] is True
     assert c["jaargemiddelde_conventie"] == pytest.approx(0.001)
+
+
+# ---------- 4 en 5. het label en de nauwkeurigheid ----------
+
+def test_het_interval_op_de_mediaan_is_exact_en_meldt_zijn_werkelijke_dekking():
+    """**Verdelingsvrij via ordestatistieken**, en met zijn échte dekking erbij.
+
+    Bij discrete ordestatistieken springt de dekking in stappen: de grootste *k* die 95% nog
+    haalt komt doorgaans op 97,8% uit. Dat afronden naar "95%" is een getal dat niemand kan
+    narekenen, dus `dekking_werkelijk` staat erbij — een van de vier correcties die de
+    wetenschapsreview op dit interval gaf.
+    """
+    s13 = _s13()
+    ci = s13._ci_mediaan(list(range(1, 14)))     # 13 waarnemingen, 1 t/m 13
+    assert ci["laag"] < 7 < ci["hoog"], "de mediaan hoort binnen het eigen interval te liggen"
+    assert 0.95 <= ci["dekking_werkelijk"] < 1.0
+    assert ci["dekking_werkelijk"] != 0.95, "de werkelijke dekking is zelden precies 95%"
+    assert ci["breedte_nul"] is False
+
+
+def test_onder_zes_waarnemingen_komt_er_geen_gegokt_interval():
+    """Geen interval met 95% dekking mogelijk, dus geen interval — en niet een smaller interval
+    dat precisie suggereert die er niet is. 935 van de 8666 reeksen vallen hieronder."""
+    s13 = _s13()
+    assert s13._ci_mediaan([1.0, 2.0, 3.0, 4.0, 5.0]) is None
+
+
+def test_een_interval_zonder_breedte_wordt_als_zodanig_gemarkeerd():
+    """**Dit raakt 45% van de reeksen, en in 100% van die gevallen door censurering.**
+
+    Zijn de middelste waarnemingen alle gelijk — doorgaans omdat zij alle op de rapportagegrens
+    liggen — dan heeft het interval geen breedte. Dat is afwezigheid van informatie en geen
+    precisie, en de pagina zegt dat ook.
+
+    Let op wat een nulbreedte **niet** zegt: niet dat álle metingen gelijk zijn. Nodig is dat het
+    gekozen middelste vénster constant is — bij n = 13 valt de keuze op k = 3, dus de derde en de
+    elfde waarneming moeten gelijk zijn. Elf van de dertien identiek is genoeg; zeven niet.
+    """
+    s13 = _s13()
+    ci = s13._ci_mediaan([0.01] * 11 + [0.02, 0.03])
+    assert ci["breedte_nul"] is True
+    assert ci["laag"] == ci["hoog"] == pytest.approx(0.01)
+
+    # En de tegenproef, die vastlegt dat de drempel niet te ruim staat: zeven van de dertien
+    # identiek geeft wél een interval met breedte.
+    ruim = s13._ci_mediaan([0.01] * 7 + [0.02, 0.03, 0.04, 0.05, 0.06, 0.07])
+    assert ruim["breedte_nul"] is False
+    assert ruim["laag"] == pytest.approx(0.01) and ruim["hoog"] == pytest.approx(0.05)
+
+
+def test_de_autocorrelatie_wordt_gemeten_en_niet_aangenomen():
+    """Positieve samenhang tussen opeenvolgende metingen betekent dat de effectieve
+    steekproefgrootte kleiner is dan n, en dus dat het interval **te smal** is. Over de hele
+    set is de mediane lag-1 correlatie +0,31 en in 70% van de reeksen positief; de pagina noemt
+    het voorbehoud alleen waar het getal het rechtvaardigt."""
+    s13 = _s13()
+    stijgend = [(f"2025-{m:02d}-01", float(m)) for m in range(1, 13)]
+    assert s13._autocorrelatie_lag1(stijgend) > 0.9, "een trend geeft hoge autocorrelatie"
+    # Te korte reeks: geen getal in plaats van een onbetrouwbaar getal.
+    assert s13._autocorrelatie_lag1(stijgend[:5]) is None
+    # Een constante reeks heeft geen variantie en dus geen correlatie.
+    assert s13._autocorrelatie_lag1([(f"2025-{m:02d}-01", 1.0) for m in range(1, 13)]) is None
+
+
+def test_de_paginas_lezen_de_censurering_en_de_nauwkeurigheid_uit_de_data(monkeypatch):
+    """Dat de `<`-notatie en het interval uit de **data** komen en niet uit een vaste tekst.
+
+    Deze test pint de velden die de pagina's moeten lezen, niet de regel waarin zij dat doen —
+    anders valt hij om op een herschrijving die niets aan het gedrag verandert, zoals eerder
+    gebeurde met `?laag=` op /maaskaart.
+    """
+    import leefomgevinglab.geluidsmeter.api as api
+    from fastapi.testclient import TestClient
+    kmg = TestClient(api.app).get("/kmg").text
+    kaart = TestClient(api.app).get("/maaskaart").text
+    for naam, pagina in (("kmg", kmg), ("maaskaart", kaart)):
+        assert "mediaan_is_rapportagegrens" in pagina, f"{naam} leest de censurering niet"
+        assert "&lt; " in pagina, f"{naam} gebruikt de <-notatie niet"
+    assert "dekking_werkelijk" in kmg and "dekking_werkelijk" in kaart
+    assert "autocorrelatie_lag1" in kaart, "/maaskaart noemt het voorbehoud niet"

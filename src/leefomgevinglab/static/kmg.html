@@ -541,9 +541,22 @@
           // `title`, want dit lab herschrijft geen bron maar legt hem uit.
           const onderRG = (s.onder_rapportagegrens || 0) > 0
             ? `${nl(s.onder_rapportagegrens, 0)} van ${nl(s.n, 0)}` : "—";
+          // **De `<`-notatie waar de mediaan zelf een rapportagegrens is.** "0,003 µg/l" en
+          // "< 0,003 µg/l" zijn twee verschillende uitspraken; de tweede is de juiste zodra het
+          // getal de detectiegrens van het laboratorium is en geen concentratie in de rivier.
+          // Dat geldt voor 4621 van de 8666 reeksen in de meetset.
+          const grens = s.mediaan_is_rapportagegrens;
+          const ci = s.ci_mediaan;
+          // De nauwkeurigheid in dezelfde kolom als het getal, want zij hoort erbij: negentig
+          // van de honderd gepubliceerde percentages rusten op ten hoogste dertien metingen.
+          const band = (ci && !ci.breedte_nul)
+            ? `<div class="dim" style="font-size:11px">${nl(ci.laag, 3)} – ${nl(ci.hoog, 3)} ` +
+              `(${nl(100 * ci.dekking_werkelijk, 1)}%)</div>` : "";
           return `<tr><td>${esc(s.naam || s.code || "")}</td>` +
             `<td class="dim"${hoedTitle(s)}>${esc(hoedLabel(s))}</td>` +
-            `<td>${nl(s.mediaan, 3)} ${esc(s.eenheid || "")}</td>` +
+            `<td${grens ? ' title="de mediaan is de rapportagegrens, geen gemeten concentratie"'
+                        : ""}>${grens ? "&lt; " : ""}${nl(s.mediaan, 3)} ` +
+            `${esc(s.eenheid || "")}${band}</td>` +
             `<td>${nl(s.maximum, 3)} ${esc(s.eenheid || "")}</td>` +
             `<td>${nl(s.n, 0)}</td><td class="dim">${onderRG}</td><td>${periode}</td></tr>`;
         }).join("") + `</table></div>` +
