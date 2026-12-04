@@ -102,6 +102,52 @@ def test_een_stof_in_microgram_komt_in_microgram_terug(tmp_path):
     assert v["som_bovengrens"] + v["restant"] == pytest.approx(7.4, rel=1e-9)
 
 
+@pytest.mark.parametrize("hoedanigheid,hoed_naam,vergelijkbaar", [
+    ("P", "uitgedrukt in fosfor", True),
+    ("N", "uitgedrukt in stikstof", True),
+    ("NVT", "Niet van toepassing", True),
+    ("Pnf", "uitgedrukt in fosfor / opgeloste fractie", False),
+    ("pg", "particulair gebonden", False),
+    ("nf", "opgeloste fractie (bijv. na filtratie)", False),
+])
+def test_alleen_de_hele_stof_is_met_een_vergunde_vracht_te_vergelijken(
+        tmp_path, hoedanigheid, hoed_naam, vergelijkbaar):
+    """`N`, `P` en `NVT` zijn de héle stof — alleen in een andere rekeneenheid uitgedrukt — en
+    de vier andere zijn fracties. Een vergunning begrenst de totale vracht, dus aan een fractie
+    wordt niet toegerekend.
+
+    **`P` is er op 4 december 2026 bij gekomen en niets bewaakte dat.** Fosfor totaal staat in
+    de bron in drie reeksen (`P`, `Pnf`, `pg`) en zonder `P` was fosfor de enige nieuwe stof
+    waarvan élke reeks onvergelijkbaar heette — terwijl het KRW-doel juist op het hele water
+    geldt en fosfor bij Brakel de hoogste toerekening van het hele dossier oplevert.
+
+    De lijst is bewust **toelatend**: een onbekende hoedanigheid levert géén toerekening in
+    plaats van een stille vergelijking van twee verschillende grootheden. Met 105 stoffen in de
+    meetset weegt dat zwaarder dan met drie, want er komen hoedanigheden langs die bij het
+    schrijven van deze regel niet in de set zaten.
+    """
+    punt = {**PUNT, "stoffen": [{"code": "Ptot", "naam": "fosfor totaal", "eenheid": "mg/l",
+                                 "hoedanigheid": hoedanigheid, "hoedanigheid_naam": hoed_naam,
+                                 "n": 50, "mediaan": 0.2, "maximum": 0.5,
+                                 "onder_rapportagegrens": 0,
+                                 "van": "2025-01-08", "tot": "2025-12-10"}]}
+    p = tmp_path / "m.json"
+    p.write_text(json.dumps({**SET, "punten": [punt]}), encoding="utf-8")
+    b = service.beeld("NL80_EIJSDPTN", str(p), live=True,
+                      _haal_regels=lambda rd: [], _haal_atlas=_atlas,
+                      _haal_waterlichaam=_wl_nl91bom)
+    v = b["bijdragen"][0]
+    assert v["toerekenbaar"] is vergelijkbaar, (hoedanigheid, v.get("reden"))
+    if not vergelijkbaar:
+        assert hoed_naam in (v["reden"] or ""), "de reden hoort de fractie te noemen"
+
+
+def test_de_lijst_vergelijkbare_hoedanigheden_is_toelatend_en_geen_uitsluiting():
+    """Een uitsluitende lijst zou elke nieuwe fractie stil laten toerekenen. Deze test pint de
+    inhoud, zodat een uitbreiding een bewuste keuze blijft in plaats van een bijwerking."""
+    assert service.HOEDANIGHEID_VERGELIJKBAAR == {"NVT", "N", "P", ""}
+
+
 def _voorschriften_op(x, y):
     return [{"parameter": "stikstof totaal", "waarde": 10.0,
              "eenheid": "milligram per liter", "bemonstering": None, "rd": [x, y]},

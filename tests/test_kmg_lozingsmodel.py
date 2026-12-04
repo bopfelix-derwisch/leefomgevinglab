@@ -119,6 +119,68 @@ def test_bij_meerdere_grenswaarden_wordt_het_maximum_genomen_niet_de_som():
     assert v["Ni"]["kg_jaar"] == pytest.approx(1095.0), "3 kg/d, niet 1+3"
 
 
+def test_een_jaarvracht_bindt_boven_een_concentratie_eis():
+    """**Dit is het pad dat de toerekening werkelijk neemt**, want `toerekening.bijdragen()`
+    kijkt eerst in `vrachten_aquo` en pas daarna in `vrachten`. Hier zat de duurste fout van de
+    verbreding van 4 december 2026.
+
+    Sitech (`2019-Z4532`) mag van haar vergunning **3,3 kg kwik per jaar**. Uit haar
+    concentratie-eis van 0,7 µg/l bij 5834 m³/u rolt 35,8 kg. Dit model nam het maximum van de
+    twee en kwam dus op 35,8 — een factor 10,8 boven wat de vergunning toestaat, en daarmee
+    stond de gepubliceerde kernbevinding kortstondig op 58,8 in plaats van 26,3 procent.
+
+    De twee eisen zijn geen alternatieven maar gelijktijdige grenzen: beide moeten gehaald
+    worden, dus de jaarvracht die deze vergunning toestaat is de strakste van de twee. De
+    getallen hieronder staan bewust zó dat het oude gedrag een ánder antwoord geeft.
+    """
+    post = {"voorschriften": [
+        _vs(parameter="zink", waarde=0.7, eenheid="microgram per liter"),
+        _vs(parameter="zink", waarde=3.3, eenheid="kilogram per jaar"),
+    ]}
+    v = lm.vrachten_op_code(lm.dataficeer_post(post, REF), debiet_m3_per_uur=5834.0)
+    assert v["Zn"]["kg_jaar"] == pytest.approx(3.3), "de vergunning zegt 3,3 kg per jaar"
+    assert v["Zn"]["dimensie"] == "vracht" and v["Zn"]["periode"] == "jaar"
+    # En wat de ruimere eis zou hebben opgeleverd blijft zichtbaar, zodat de keuze na te
+    # rekenen is in plaats van te geloven.
+    ruimer = {r["soort"]: r["kg_jaar"] for r in v["Zn"]["ruimere_eisen"]}
+    assert ruimer["concentratie per monster"] == pytest.approx(35.77, rel=1e-3)
+
+
+def test_een_weekgrens_bindt_niet_boven_een_jaargrens():
+    """Hetzelfde onderscheid een trap lager, en evenmin bedacht: Sitech draagt voor vanadium
+    45 kg/week (= 2340 per jaar) náást 750 kg/jaar. Het model nam 2340."""
+    post = {"voorschriften": [
+        _vs(parameter="nikkel", waarde=45.0, eenheid="kilogram per week"),
+        _vs(parameter="nikkel", waarde=750.0, eenheid="kilogram per jaar"),
+    ]}
+    v = lm.vrachten_op_code(lm.dataficeer_post(post, REF), debiet_m3_per_uur=None)
+    assert v["Ni"]["kg_jaar"] == pytest.approx(750.0)
+    assert v["Ni"]["periode"] == "jaar"
+
+
+def test_alternatieven_binnen_dezelfde_soort_eis_houden_het_maximum():
+    """De oude regel blijft staan waar zij hoort: twee jaarvrachten voor dezelfde stof zijn
+    eisen voor verschillende bedrijfssituaties of lozingspunten, en dan is de ruimste bindend.
+    Alleen het samenvoegen over soorten heen is veranderd."""
+    post = {"voorschriften": [
+        _vs(parameter="nikkel", waarde=10.0, eenheid="kilogram per jaar"),
+        _vs(parameter="nikkel", waarde=20.0, eenheid="kilogram per jaar",
+            bemonstering="Steekmonster"),
+    ]}
+    v = lm.vrachten_op_code(lm.dataficeer_post(post, REF), debiet_m3_per_uur=None)
+    assert v["Ni"]["kg_jaar"] == pytest.approx(20.0)
+    assert v["Ni"]["ruimere_eisen"] == []
+
+
+def test_de_periodetabel_dekt_elke_vrachteenheid_die_het_model_kent():
+    """`VRACHT_NAAR_JAAR` bepaalt welke eisen gelijktijdige grenzen zijn. Mist er een eenheid,
+    dan valt die eis stil helemaal weg uit de vracht in plaats van mee te wegen."""
+    vracht_eenheden = {code for code, (_c, dim) in lm.EENHEDEN.items() if dim == "vracht"}
+    codes = {lm.EENHEDEN[e][0] for e in vracht_eenheden}
+    assert codes <= set(lm.VRACHT_NAAR_JAAR), (
+        f"geen periode bekend voor {sorted(codes - set(lm.VRACHT_NAAR_JAAR))}")
+
+
 def test_de_vracht_draagt_de_herkomst_van_de_hoedanigheid_mee():
     post = {"voorschriften": [_vs(parameter="zink", waarde=1.0, eenheid="kilogram per jaar")]}
     v = lm.vrachten_op_code(lm.dataficeer_post(post, REF), debiet_m3_per_uur=None)

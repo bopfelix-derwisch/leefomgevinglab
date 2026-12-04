@@ -32,7 +32,7 @@ read-only en bevatten geen taalmodel.
 | Functie | Waar | Wat het oplevert |
 |---|---|---|
 | openstaande informatievragen | `usecases/vthagent/vragen.py` | 10 regels, elk met de bronrijen waaruit de vraag volgt |
-| aannames met gevoeligheid | `usecases/vthagent/aannames.py` | 8 aannames, elk met gevolg-als-onjuist en toetsvraag |
+| aannames met gevoeligheid | `usecases/vthagent/aannames.py` | 9 aannames, elk met gevolg-als-onjuist en toetsvraag |
 | toezichtsaanpak | `usecases/vthagent/aanpak.py` | stappen in de banden papier → bron → veld → review, plus wat níet geadviseerd wordt |
 | signalen op de vergunning | `usecases/toezicht/signalen.py` | 11 deterministische regels, 8 papier en 3 werkelijkheid |
 | geldigheid per voorschrift | `usecases/voorschrift_geldigheid.py` | geldig / verlopen / nog_niet / onbekend op een peildatum |

@@ -227,7 +227,10 @@ def api_kwaliteit_waterdossier():
     # de crosswalk waard. Het antwoord zegt zelf of de tabel geladen is.
     return waterkwaliteit_mod.uitleg(
         cache_dir=ll.get("cache_dir", "/tmp"),
-        parameters_pad=ll.get("kmg", {}).get("parameters_pad"))
+        parameters_pad=ll.get("kmg", {}).get("parameters_pad"),
+        # De meetset erbij: zij bepaalt hoe breed de crosswalk is. Zonder haar toont deze
+        # pagina de illustratieve basis van vijf regels, terwijl /kmg met 105 stoffen rekent.
+        metingen_pad=ll.get("kmg", {}).get("metingen_pad"))
 
 
 @app.get("/wfs-kwaliteit", response_class=HTMLResponse)
@@ -767,7 +770,7 @@ def _toezicht_normenset() -> dict:
 
 
 def _toezicht_metingen() -> dict:
-    """De verdichte WKP-waardenset (drie labstoffen) -- zelfde bestand en functie als `/kmg`
+    """De verdichte WKP-waardenset -- zelfde bestand en functie als `/kmg`
     (`kmg.metingen_pad`, `kmg_metingen.laad`)."""
     return kmg_metingen.laad(_kmg_pad())
 
@@ -787,7 +790,8 @@ def _toezicht_gemeten_codes() -> set[str]:
     """`context["gemeten_codes"]` voor `signalen.regel_geen_onafhankelijke_meting` -- de
     Aquo-codes die ergens op de bekende meetpunten voorkomen (`scripts/
     21_fetch_wkp_gemeten_codes.py`). Zie `toezicht.context` voor waarom dit niet uit
-    `_toezicht_metingen()` zelf komt (die draagt maar drie stoffen, zie die module)."""
+    `_toezicht_metingen()` zelf komt (die draagt alleen de verdichte stoffen, zie die
+    module)."""
     kmg_cfg = _config.get("leefomgevinglab", {}).get("kmg", {})
     gemeten_codes_pad = kmg_cfg.get("gemeten_codes_pad", "")
     if not gemeten_codes_pad:
@@ -938,6 +942,10 @@ def api_herkomst():
             metingen_pad=kmg.get("metingen_pad", ""),
             parameters_pad=kmg.get("parameters_pad", ""),
             waterlichamen_pad=kmg.get("waterlichamen_pad", ""),
+            # De voorberekende momentopname erbij: daaruit leidt deze pagina af welke begrensde
+            # stoffen geen enkel meetpunt bereiken, en dus waarom /maaskaart een lager aantal
+            # noemt. Zonder dit bestand blijft dat verschil onverklaard staan.
+            overzicht_pad=kmg.get("overzicht_pad", ""),
             _meldingen=meldingen)
     except ConnectorError as exc:
         return {"beschikbaar": False, "reden": f"het register antwoordde niet ({exc})"}

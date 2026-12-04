@@ -45,8 +45,19 @@ from pathlib import Path
 # Kwaliteitsoordelen die we meetellen. '99' (Hiaat waarde) niet — zie de moduletekst.
 GOEDE_OORDELEN = {"00", "03", "90"}
 
-# De stoffen waar dit lab mee rekent. AOX komt in deze bron niet voor.
-LABSTOFFEN = {"Ntot", "Zn", "PFOA"}
+# De drie stoffen waarmee dit lab begon. **Geen scope meer, maar een ondergrens**: sinds
+# 4 december 2026 wordt de stoffenlijst afgeleid uit de referentiebestanden met de regel in
+# `kmg/stoffenkeuze.py`, en deze drie blijven er hoe dan ook in zitten zodat de gepubliceerde
+# reeksen van vóór die verbreding vergelijkbaar blijven.
+#
+# Dat deze set jarenlang de hele scope wás, is de duurste soort fout die dit lab maakt: de ruwe
+# download draagt de metalen gewoon (±1780 metingen per metaal over 70 meetpunten), en "wij
+# volgen drie stoffen" las als een eigenschap van de bron terwijl het een eigenschap van onze
+# vraag was. Precies de negen-van-de-33-kolommen uit de Atlas, nog een keer.
+EERSTE_DRIE = {"Ntot", "Zn", "PFOA"}
+
+#: Blijft bestaan als naam, maar is nu de ondergrens en niet de keuze.
+LABSTOFFEN = EERSTE_DRIE
 
 BRON = {
     "naam": "Waterkwaliteitsportaal",
@@ -85,8 +96,37 @@ def _lees_objecten(pad: str) -> dict:
 _ZOMERMAANDEN = {"04", "05", "06", "07", "08", "09"}
 
 
+def labstoffen(aquo_pad: str | None, normen_pad: str | None,
+               doelen_pad: str | None) -> dict:
+    """De stoffen die verdicht worden, afgeleid met de regel uit `kmg/stoffenkeuze.py`.
+
+    Criterium 1 tot 3 (geldige Aquo-code, omrekenbare eenheid, een norm of een doel) zijn hier
+    te beantwoorden; criterium 4 — er is werkelijk een meting — beantwoordt de verdichting zelf
+    door alleen weg te schrijven wat zij aantreft.
+
+    Ontbreekt een referentiebestand, dan valt dit terug op `EERSTE_DRIE` en zegt dat **luid**:
+    stil drie stoffen verdichten terwijl de bron er honderd draagt is hoe deze fout is ontstaan.
+    """
+    from leefomgevinglab.usecases.kmg import doelen as doelen_mod
+    from leefomgevinglab.usecases.kmg import lozingsmodel, stoffenkeuze
+
+    if not (aquo_pad and normen_pad and doelen_pad):
+        return {"stoffen": set(EERSTE_DRIE), "afgeleid": False,
+                "reden": "geen --aquo/--normen/--doelen meegegeven; teruggevallen op de drie "
+                         "stoffen waarmee dit lab begon",
+                "keuze": {}}
+    keuze = stoffenkeuze.bepaal(lozingsmodel.laad_parameters(aquo_pad),
+                                doelen_mod.laad_normen(normen_pad),
+                                doelen_mod.laad(doelen_pad))
+    if not keuze.get("beschikbaar"):
+        return {"stoffen": set(EERSTE_DRIE), "afgeleid": False,
+                "reden": keuze.get("reden"), "keuze": keuze}
+    return {"stoffen": set(keuze["codes"]) | set(EERSTE_DRIE), "afgeleid": True,
+            "reden": None, "keuze": keuze}
+
+
 def verdicht(meetobjecten_pad: str, meetwaarden_pad: str,
-             stoffen: set[str] | None = None) -> dict:
+             stoffen: set[str] | None = None, keuze: dict | None = None) -> dict:
     """Twee CSV's in, één compacte structuur uit.
 
     Boekhouding in `telling`: `meegeteld` telt de rijen die de inhoudelijke filters doorstaan
@@ -199,6 +239,17 @@ def verdicht(meetobjecten_pad: str, meetwaarden_pad: str,
         "opgehaald_op": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "punten": sorted(punten.values(), key=lambda p: p["code"]),
         "telling": telling,
+        # Waaróm deze stoffen. Zonder dit veld is uit het bestand niet op te maken of een
+        # ontbrekende stof niet gemeten is of niet gevraagd -- en dat onderscheid is precies
+        # waar dit lab eerder op is misgegaan.
+        "stoffenkeuze": {
+            "gevraagd": sorted(stoffen),
+            "afgeleid": bool((keuze or {}).get("afgeleid")),
+            "reden": (keuze or {}).get("reden"),
+            "regel": "kmg/stoffenkeuze.py: geldige Aquo-code, omrekenbare eenheid, een norm of "
+                     "een doel, en een meting in deze bron",
+            "telling": ((keuze or {}).get("keuze") or {}).get("telling") or {},
+        },
     }
 
 
@@ -207,13 +258,30 @@ def main() -> int:
     ap.add_argument("meetobjecten", help="pad naar WKP_Meetobjecten_*.csv")
     ap.add_argument("meetwaarden", help="pad naar WKP_Meetwaarden_*.csv")
     ap.add_argument("--uit", required=True, help="pad voor het verdichte JSON-bestand")
+    ap.add_argument("--aquo", help="pad naar aquo_parameters.json (criterium 1)")
+    ap.add_argument("--normen", help="pad naar krw_normen.json (criterium 3, chemische norm)")
+    ap.add_argument("--doelen", help="pad naar krw_doelen_2025.json (criterium 3, KRW-doel)")
     a = ap.parse_args()
 
-    d = verdicht(a.meetobjecten, a.meetwaarden)
+    keuze = labstoffen(a.aquo, a.normen, a.doelen)
+    if not keuze["afgeleid"]:
+        print(f"LET OP: stoffenlijst niet afgeleid -- {keuze['reden']}", file=sys.stderr)
+    else:
+        t_ = keuze["keuze"]["telling"]
+        print(f"stoffenkeuze: {t_['stoffen']} kandidaten "
+              f"({t_['met_norm']} met een chemische norm, {t_['met_doel']} met een KRW-doel, "
+              f"{t_['zonder_toets']} benoemde uitzondering); {t_['afgewezen']} afgewezen",
+              file=sys.stderr)
+
+    d = verdicht(a.meetobjecten, a.meetwaarden, stoffen=keuze["stoffen"], keuze=keuze)
     uit = Path(a.uit)
     uit.parent.mkdir(parents=True, exist_ok=True)
     uit.write_text(json.dumps(d, ensure_ascii=False, indent=1))
     t = d["telling"]
+    stoffen_uit = {s["code"] for p in d["punten"] for s in p["stoffen"]}
+    reeksen = sum(len(p["stoffen"]) for p in d["punten"])
+    print(f"{len(stoffen_uit)} stoffen gemeten van {len(keuze['stoffen'])} gevraagd, "
+          f"{reeksen} reeksen (stof x hoedanigheid x punt)")
     print(f"meetjaar {d['meetjaar']}: {len(d['punten'])} punten, "
           f"{t['meegeteld']} metingen meegeteld van {t['rijen']} rijen "
           f"({t['hiaatwaarden']} hiaat, {t['onleesbaar']} onleesbaar, "

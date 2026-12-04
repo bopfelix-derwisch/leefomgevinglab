@@ -179,17 +179,71 @@ def test_identieke_voorschriftregels_tellen_als_een():
     assert d["register"][0]["meerdere_grenswaarden"] == []
 
 
-def test_concentratie_en_vracht_voor_dezelfde_stof_leveren_een_vracht_het_hoogste():
-    """Eén stof met zowel een concentratie-eis als een rechtstreekse vracht-eis: één vracht in
-    het resultaat, het hoogste van de twee kandidaten — niet allebei opgeteld."""
+def test_gelijktijdige_grenzen_leveren_de_strakste_jaarvracht_op():
+    """Een concentratie-eis en een jaarvracht moeten béide gehaald worden, dus de jaarvracht
+    die deze vergunning toestaat is de strakste van de twee.
+
+    Een concentratiegrens begrenst een monster; zij wordt pas een jaarvracht onder de aanname
+    dat er het hele jaar op het maximale debiet geloosd wordt. Noemt de vergunning een
+    jaarvracht, dan spreekt zij die aanname zelf tegen.
+
+    **Dit stond tot 4 december 2026 omgekeerd** — één plat maximum over alles — en dat viel niet
+    op zolang de meetset drie stoffen had. Met 105 stoffen kwamen kwik en vanadium bovenaan de
+    toerekening: Sitech mag 3,3 kg kwik per jaar en het model rekende met 35,8, omdat 0,7 µg/l
+    bij 5834 m³/u dat oplevert.
+
+    De getallen hieronder staan bewust zó dat het oude gedrag een ánder antwoord geeft: 65,7 is
+    hoger dan 10, dus een terugkeer naar het maximum laat deze test omvallen.
+    """
     d = ar.naar_register([_post(voorschriften=[
         _v("zink", 0.3, "milligram per liter"),
         _v("Debiet", 25.0, "kubieke meter per uur"),
-        _v("zink", 1000.0, "kilogram per jaar")])])
+        _v("zink", 10.0, "kilogram per jaar")])])
     post = d["register"][0]
-    # kandidaten: 0,3 * 25 * 24 * 365 / 1000 = 65,7 kg/jaar, en rechtstreeks 1000 kg/jaar
-    assert post["vrachten"]["zink"] == pytest.approx(1000.0)
+    assert post["vrachten"]["zink"] == pytest.approx(10.0)
+    # En wat de ruimere eis zou hebben opgeleverd blijft zichtbaar, zodat de keuze na te rekenen is.
+    assert post["ruimere_eisen"]["zink"]["concentratie per monster"] == pytest.approx(65.7, rel=1e-3)
+
+
+def test_een_weekgrens_wordt_niet_tot_een_jaargrens_opgeblazen_als_er_een_jaargrens_staat():
+    """45 kg/week is 2340 per jaar — maar niet als dezelfde vergunning 750 kg/jaar noemt.
+
+    Dit is hetzelfde onderscheid een trap lager, en het is geen bedacht geval: Sitech
+    (2019-Z4532) draagt voor vanadium precies deze twee eisen naast elkaar.
+    """
+    # Vanadium zit niet in de illustratieve basis-crosswalk van `/gebruiksruimte`; voor het
+    # échte Maasregister geeft `kmg/service.beeld()` een brede, afgeleide tabel mee. Hier wordt
+    # die parameter gebruikt zoals hij bedoeld is.
+    d = ar.naar_register([_post(voorschriften=[
+        _v("vanadium", 45.0, "kilogram per week"),
+        _v("vanadium", 750.0, "kilogram per jaar")])],
+        crosswalk={"vanadium": "vanadium"})
+    post = d["register"][0]
+    assert post["vrachten"]["vanadium"] == pytest.approx(750.0)
+    assert post["ruimere_eisen"]["vanadium"]["vracht per week"] == pytest.approx(2340.0)
+
+
+def test_alternatieven_binnen_dezelfde_soort_eis_houden_het_maximum():
+    """Twee jaarvrachten voor dezelfde stof zijn geen gelijktijdige grenzen maar alternatieven —
+    andere bedrijfssituatie, ander lozingspunt — en dan is de ruimste bindend. Dat is de oude
+    regel en die blijft staan; alleen het samenvoegen over soorten heen is veranderd."""
+    d = ar.naar_register([_post(voorschriften=[
+        _v("zink", 10.0, "kilogram per jaar"),
+        _v("zink", 20.0, "kilogram per jaar")])])
+    post = d["register"][0]
+    assert post["vrachten"]["zink"] == pytest.approx(20.0)
     assert post["meerdere_grenswaarden"] == ["zink"]
+    assert post["ruimere_eisen"] == {}
+
+
+def test_zonder_tweede_soort_eis_blijft_de_concentratie_de_bron_van_de_vracht():
+    """De minimumregel geldt alleen waar er iets te kiezen valt; anders verdwijnt de vracht."""
+    d = ar.naar_register([_post(voorschriften=[
+        _v("zink", 0.3, "milligram per liter"),
+        _v("Debiet", 25.0, "kubieke meter per uur")])])
+    post = d["register"][0]
+    assert post["vrachten"]["zink"] == pytest.approx(65.7, rel=1e-3)
+    assert post["ruimere_eisen"] == {}
 
 
 def test_hoogste_debiet_wordt_gebruikt_niet_het_eerst_genoemde():

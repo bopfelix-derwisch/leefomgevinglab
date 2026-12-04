@@ -105,7 +105,13 @@ def test_de_pagina_zegt_dat_de_meetset_de_beperking_is_en_niet_de_vergunning():
     kwijt te raken."""
     h = " ".join(_client().get("/herkomst").text.split())
     assert "echte beperking van deze" in h and "niet de vergunning" in h
-    assert "meetset is bij het inlezen verdicht" in herkomst.DRIE_STOFFEN
+    # De afbakeningstekst wordt opgebouwd uit wat er werkelijk in de meetset staat. Een vaste
+    # zin over "drie stoffen" stond hier tot 4 december 2026 en was onwaar zodra de meetset
+    # verbreedde -- op een pagina die over herkomst gaat.
+    tekst = herkomst.afbakening(105, 13)
+    assert "105 stoffen" in tekst and "13 van die 105" in tekst
+    assert "drie" in tekst, "de geschiedenis hoort erbij: dit waren er drie"
+    assert herkomst.afbakening(3, 3) != tekst, "de tekst moet met de getallen meebewegen"
 
 
 def test_het_beheer_van_de_waterlichamen_laat_zien_hoe_smal_de_basis_is(tmp_path):
@@ -138,3 +144,33 @@ def test_de_pagina_zegt_dat_de_atlas_geen_bevoegd_gezag_veld_heeft():
         "/tmp", _posten=NEP, _meldingen=[])["mag"]["afgegeven_door"]
     h = _client().get("/herkomst").text
     assert "${esc(d.mag.afgegeven_door)}" in h
+
+
+def test_het_verschil_met_maaskaart_wordt_verklaard_en_niet_gladgestreken():
+    """**Twee publieke pagina's noemen hier een ander aantal, en dat is geen fout.**
+
+    `/herkomst` telt de stoffen waarvoor érgens in dit register een geldige grens staat;
+    `/maaskaart` telt die waarvoor een vergunning **bovenstrooms van een meetpunt** een grens
+    stelt. Het verschil heeft één oorzaak: een vergunning op een waterlichaam dat dit lab niet
+    in de stroomvolgorde kan plaatsen (`toerekening.ZONDER_POSITIE`) bereikt geen enkel
+    meetpunt.
+
+    Op 4 december 2026 zijn dat antimoon en titaan: in het hele Maasregister begrensd door
+    precies één geldige vergunning (Sappi Maastricht, DLB2007/11507), die op NL90_1 loost.
+    Gemeten, genormeerd én vergund, en toch buiten elke toerekening.
+
+    Dit lab heeft eerder twee pagina's gehad die elkaar over hetzelfde feit tegenspraken zonder
+    dat iets omviel (het waterlichaam op /wasstraat tegen /toezicht). Daarom deze test: niet dat
+    de getallen gelijk zijn, maar dat het verschil **benoemd** staat.
+    """
+    mag = _ov()["mag"]
+    verschil = set(mag["begrensd"]) - set(mag["bereikt_meetpunt"])
+    assert set(mag["buiten_stroomvolgorde"]) == verschil
+    if verschil:
+        assert mag["buiten_stroomvolgorde_reden"], "een onverklaard verschil mag niet blijven staan"
+        assert "stroomvolgorde" in mag["buiten_stroomvolgorde_reden"]
+        assert "beperking van dit lab" in mag["buiten_stroomvolgorde_reden"], \
+            "de oorzaak is een labkeuze, geen gat in de data -- dat hoort er te staan"
+    else:
+        assert mag["buiten_stroomvolgorde_reden"] is None, \
+            "geen verschil, dus ook geen uitleg die een verschil suggereert"

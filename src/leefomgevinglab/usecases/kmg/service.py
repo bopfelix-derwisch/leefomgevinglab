@@ -16,7 +16,7 @@ from leefomgevinglab.usecases.gebruiksruimte import atlas_register, regels
 from . import doelen as doelen_mod
 from . import koppeling as kp_mod
 from . import lozingsmodel
-from . import duiding, metingen, proclaimer, stroomgebied, toerekening
+from . import duiding, metingen, proclaimer, stoffenkeuze, stroomgebied, toerekening
 
 # Straal voor de KRW-opzoeking per vergunning: klein, want het gaat om het waterlichaam ván die
 # ene coördinaat, niet om een omgeving. Los te zien van `straal_m` in `beeld()`, dat de Atlas
@@ -36,14 +36,36 @@ STANDAARD_DEBIET = 250.0
 
 # De Nederlandse naam waaronder `atlas_register` een vracht wegschrijft, per Aquo-code. Nodig om
 # een gemelde vracht naast de vergunde te kunnen leggen zolang het register nog op naam sleutelt.
+#
+# **Terugval, geen tabel.** Sinds de verbreding van 4 december 2026 wordt deze afbeelding
+# afgeleid uit de crosswalk die `beeld()` zelf opbouwt (`_nl_van_aquo()`); deze drie blijven
+# staan voor het pad zonder parameterreferentie. Bleef het een tabel van drie, dan kon de
+# **gemeld**-laag hoogstens drie stoffen naast de vergunde vracht leggen terwijl E-PRTR er
+# twintig meldt — dezelfde fout als de meetset, één laag verder.
 _NL_VAN_AQUO = {"Zn": "zink", "Ntot": "stikstof totaal", "PFOA": "perfluoroctaanzuur"}
 
+
+
+
 # Hoedanigheden waarvan een meting met een vergunde vracht te vergelijken is: de hele stof.
-# `NVT` = niet van toepassing (de stof zelf), `N` = uitgedrukt in stikstof. Alles daarbuiten is
-# een deelgrootheid — `nf` is de opgeloste fractie na filtratie — en daar rekenen we niet aan toe.
+# `NVT` = niet van toepassing (de stof zelf), `N` = uitgedrukt in stikstof, `P` = uitgedrukt in
+# fosfor. Alle drie zijn de héle stof, alleen in een andere rekeneenheid uitgedrukt.
+#
+# Alles daarbuiten is een **deelgrootheid** en daar rekenen we niet aan toe. De bron gebruikt er
+# vier: `nf` (opgeloste fractie na filtratie), `pg` (particulair gebonden), en `Nnf`/`Npg`
+# respectievelijk `Pnf`/`pg` voor diezelfde twee fracties uitgedrukt in stikstof of fosfor.
+#
+# **`P` is er op 4 december 2026 bij gekomen, en zonder hem was de verbreding half.** Fosfor
+# totaal staat in de bron in drie reeksen — `P` (1301 metingen, 91 punten), `Pnf` (630) en `pg`
+# (565) — en alleen de eerste is de hele stof. Stond `P` er niet in, dan was fosfor de enige van
+# de nieuwe stoffen waarvoor élke reeks onvergelijkbaar heette, terwijl het KRW-doel juist op het
+# hele water geldt. Dezelfde redenering als bij `N`, die er al in stond.
+#
 # Bewust een toelatende lijst en geen uitsluitende: een onbekende hoedanigheid levert dan géén
-# toerekening in plaats van een stille vergelijking van twee verschillende grootheden.
-HOEDANIGHEID_VERGELIJKBAAR = {"NVT", "N", ""}
+# toerekening in plaats van een stille vergelijking van twee verschillende grootheden. Met 105
+# stoffen in de meetset weegt dat zwaarder dan met drie — er komen hoedanigheden langs die bij
+# het schrijven van deze regel niet in de set zaten.
+HOEDANIGHEID_VERGELIJKBAAR = {"NVT", "N", "P", ""}
 
 
 def meetpunten(pad: str) -> list[dict]:
@@ -258,7 +280,8 @@ def stroomprofiel(register: list[dict], wl_per_vergunning: dict[str, str],
 
 
 def _meldingen_bij_register(posten_ruw: list[dict], register: list[dict], live: bool,
-                            _haal=None, straal_m: int = 400) -> dict:
+                            _haal=None, straal_m: int = 400,
+                            nl_van_aquo: dict | None = None) -> dict:
     """Per vergunning de gemelde emissies, met de kwaliteit van de koppeling erbij.
 
     Twee dingen die hier bewust zo staan. De bevraging gaat op álle media en pas `gemeld_per_stof`
@@ -268,6 +291,7 @@ def _meldingen_bij_register(posten_ruw: list[dict], register: list[dict], live: 
     """
     if not live:
         return {"status": "overgeslagen", "bron": eprtr.BRON, "posten": [], "telling": {}}
+    nl_van = _NL_VAN_AQUO if nl_van_aquo is None else nl_van_aquo
     haal = _haal or _meldingen_standaard
     uit, telling = [], {"gekoppeld": 0, "niets_in_de_buurt": 0, "naam_wijkt_af": 0,
                         "zonder_watermelding": 0}
@@ -292,7 +316,7 @@ def _meldingen_bij_register(posten_ruw: list[dict], register: list[dict], live: 
                         "benutting": {
                             stof: kp_mod.benutting((post.get("vrachten") or {}).get(naam_nl), g["kg_jaar"])
                             for stof, g in stoffen.items()
-                            for naam_nl in [_NL_VAN_AQUO.get(stof)] if naam_nl}})
+                            for naam_nl in [nl_van.get(stof)] if naam_nl}})
     except Exception as exc:                 # noqa: BLE001 — bron mag wegvallen
         return {"status": "onbereikbaar", "fout": type(exc).__name__,
                 "bron": eprtr.BRON, "posten": [], "telling": {}}
@@ -344,18 +368,36 @@ def beeld(code: str, pad: str, live: bool = True, straal_m: int = 250000,
         kan = {"live": False, "status": "overgeslagen", "regelingen": [],
                "bron": regels.BRON, "telling": {}}
 
+    # De parameterreferentie staat hier en niet verderop, omdat de crosswalk eruit wordt
+    # afgeleid en die vóór `naar_register()` nodig is. Stond hij later, dan rekende het register
+    # nog met de illustratieve basis van vijf regels terwijl de meetset 105 stoffen draagt.
+    ref = lozingsmodel.laad_parameters(parameters_pad) if parameters_pad else {
+        "beschikbaar": False, "op_naam": {},
+        "reden": "geen parameterreferentie meegegeven"}
+    # De stoffen die naast een meting te leggen zijn, als vertaaltabel Atlas-naam -> canonieke
+    # naam. Zonder referentie blijft de illustratieve basis over; dat is geen stille terugval
+    # maar staat als `crosswalk_regels` in de telling en op de pagina.
+    # Niet de illustratieve basis als startpunt: die draagt AOX, een parameter van
+    # `/gebruiksruimte` waarvoor in de Maas geen norm en geen meting bestaat. Hem hier meenemen
+    # zou hem als "gevolgd" laten meetellen in `buiten_crosswalk`, en dat is een getal dat dit
+    # lab publiceert.
+    gemeten_codes = stoffenkeuze.gemeten_codes(set_)
+    cw = (stoffenkeuze.crosswalk(ref, gemeten_codes)
+          if ref.get("beschikbaar") else dict(atlas_register.CROSSWALK))
+    # De **gemeld**-laag sleutelt op Aquo-code en het register op naam; deze afbeelding verbindt
+    # ze. Zonder referentie blijven de drie van vroeger over.
+    nl_van_aquo = (stoffenkeuze.naam_per_code(ref, gemeten_codes)
+                   if ref.get("beschikbaar") else dict(_NL_VAN_AQUO))
+
     # Mag — de vergunningen in de buurt, omgerekend naar vrachten
     if live and x is not None:
         try:
             posten = (_haal_atlas or _atlas_standaard)(x, y, straal_m)
-            reg = atlas_register.naar_register(posten)
+            reg = atlas_register.naar_register(posten, crosswalk=cw)
             # Het informatiemodel naast het bestaande register: dezelfde voorschriften, maar
             # gecodificeerd, met de zekerheid per veld erbij. De vrachten op Aquo-code gaan mee op
             # de registerpost zodat `toerekening.bijdragen()` erop kan koppelen in plaats van op
             # de Nederlandse omschrijving.
-            ref = lozingsmodel.laad_parameters(parameters_pad) if parameters_pad else {
-                "beschikbaar": False, "op_naam": {},
-                "reden": "geen parameterreferentie meegegeven"}
             gedataficeerd = [lozingsmodel.dataficeer_post(p_, ref) for p_ in posten]
             model_per_sleutel = {toerekening.sleutel_post(g, i): g
                                  for i, g in enumerate(gedataficeerd)}
@@ -374,7 +416,8 @@ def beeld(code: str, pad: str, live: bool = True, straal_m: int = 250000,
             # Gemeld — wat de inrichting zelf rapporteert te lozen (E-PRTR). Als enige bron in
             # deze keten machinaal bevraagbaar. De koppeling is een heuristiek en draagt dat mee.
             gemeld = _meldingen_bij_register(
-                posten, reg["register"], live=bool(meldingen), _haal=_haal_meldingen)
+                posten, reg["register"], live=bool(meldingen), _haal=_haal_meldingen,
+                nl_van_aquo=nl_van_aquo)
             mag = {"status": "ok", **reg,
                    "buiten_toerekening": _buiten_toerekening(reg["register"], redenen),
                    "gemeld": gemeld,

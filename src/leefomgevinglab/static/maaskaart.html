@@ -120,6 +120,33 @@
       margin-bottom:12px; }
     .antwoordregel b { color:#eafff6; }
 
+    /* De stofkiezer. Met drie stoffen was een doorlopende lijst genoeg; met 105 is zij een
+       muur, en bovenal verbergt zij de bevinding: de vier lagen sluiten maar voor dertien
+       stoffen. Daarom eerst de drie groepen met hun aantal, dan de begrensde uitgeklapt en de
+       rest als chip. */
+    .stofkiezer { margin:12px 0 2px; }
+    .stofkiezer .groepen { display:flex; gap:7px; flex-wrap:wrap; }
+    .stofkiezer .g { background:var(--panel2); border:1px solid var(--border); border-radius:7px;
+      padding:7px 10px; cursor:pointer; font:inherit; color:var(--muted); text-align:left;
+      border-left:3px solid var(--l,var(--border)); }
+    .stofkiezer .g[aria-pressed="true"] { color:#eafff6; border-color:var(--accent2);
+      border-left-color:var(--l,var(--accent2)); }
+    .stofkiezer .g b { display:block; font-size:15px; color:#eafff6; }
+    .stofkiezer .g span { font-size:11px; color:var(--dim); }
+    .stofkiezer .g.begrensd { --l:var(--mag); }
+    .stofkiezer .g.onbegrensd { --l:var(--gebeurt); }
+    .stofkiezer .g.onvergelijkbaar { --l:var(--dim); }
+    .stofkiezer .zoek { margin-top:8px; width:100%; max-width:320px; background:var(--panel2);
+      border:1px solid var(--border); border-radius:7px; padding:7px 9px; color:var(--text);
+      font:inherit; }
+    .stofkiezer .zoek:focus-visible { outline:2px solid var(--accent2); outline-offset:1px; }
+    .chips { display:flex; gap:6px; flex-wrap:wrap; margin:9px 0 2px; }
+    .chips button { background:var(--panel2); border:1px solid var(--border); border-radius:20px;
+      padding:4px 10px; font:inherit; font-size:12px; color:var(--muted); cursor:pointer; }
+    .chips button:hover, .chips button:focus-visible { color:#eafff6; border-color:var(--accent2); }
+    .chips button[aria-pressed="true"] { color:#eafff6; border-color:var(--accent2);
+      background:var(--panel); }
+    .geenstof { font-size:12.5px; color:var(--dim); padding:10px 0; }
     .stofrij { border-top:1px solid var(--border); padding:11px 0 4px; }
     .stofrij .kop { display:flex; justify-content:space-between; align-items:baseline; gap:10px;
       font-size:13.5px; margin-bottom:8px; }
@@ -353,9 +380,17 @@
         el.addEventListener("click", () => kies(el.dataset.mp)));
     }
 
+    //: Het gekozen meetpunt reist mee in de URL, net als `?laag=` hierboven en `?vestiging=`
+    //: op /toezicht. Dat is hier geen gemak maar noodzaak geworden: met 105 stoffen en een
+    //: stofkiezer is "kijk eens bij Brakel naar kwik" niet meer in woorden door te geven.
     function kies(code) {
       gekozen = (gekozen && gekozen.code === code) ? null
               : D.meetpunten.find(m => m.code === code) || null;
+      stofGroep = "begrensd"; stofZoek = ""; stofOpen.clear();
+      const u = new URL(location);
+      if (gekozen) u.searchParams.set("meetpunt", gekozen.code);
+      else u.searchParams.delete("meetpunt");
+      history.replaceState(null, "", u);
       tekenKaart(); tekenPaneel();
     }
 
@@ -379,7 +414,7 @@
       const m = gekozen;
       const boven = new Set(D.bovenstrooms[m.waterlichaam] || []);
       const namen = (D.kaart.stroomvolgorde || []).filter(w => boven.has(w.code)).map(w => w.naam);
-      const stoffen = (m.stoffen || []).filter(s => s.gemeten !== null && s.gemeten !== undefined);
+      const tel = m.stoffen_telling || {};
       const top = m.aandeel_max_pct;
 
       let h = `<h3>${esc(m.naam)}</h3>` +
@@ -388,17 +423,13 @@
         `<div class="antwoordregel">Bovenstrooms liggen <b>${namen.length}</b> waterlichamen: ` +
         `${esc(namen.join(" · "))}. De vergunningen daar verklaren hoogstens ` +
         `<b>${top === null || top === undefined ? "—" : nl(top, 1) + " procent"}</b> van wat hier ` +
-        `gemeten wordt.</div>`;
-
-      for (const s of stoffen) {
-        h += `<div class="stofrij"><div class="kop"><b>${esc(s.naam || s.code)}</b>` +
-          `<span class="wv">${esc(s.hoedanigheid_naam || "")}</span></div>` +
-          `<div class="velden">${veldNorm(s)}${veldVergund(s)}${veldGemeten(s)}` +
-          `${veldOptelling(s)}</div></div>`;
-      }
+        `gemeten wordt. Van de <b>${nl(tel.totaal || 0)}</b> gemeten reeksen op dit punt ` +
+        `begrenst een vergunning er <b>${nl(tel.begrensd || 0)}</b>.</div>` +
+        stofkiezerHtml(m) + stoffenHtml(m);
       h += `<div class="telling" style="margin-top:12px"><span>Koppeling meetpunt → waterlichaam: ` +
         `<b>op code</b></span></div>` + grondslagen();
       $("paneel").innerHTML = h;
+      bindStofkiezer(m);
     }
 
     // -- De vier velden per stof ---------------------------------------------------------------
@@ -410,6 +441,22 @@
 
     function veldNorm(s) {
       if (s.doel_waarde === null || s.doel_waarde === undefined) {
+        // **Twee verschillende leegtes, en ze mogen niet samenvallen.** "Er is geen norm voor
+        // deze stof" is iets anders dan "er is een norm, maar op een andere fractie dan hier
+        // gemeten is". Dat tweede geldt bij élk metaal — alle twaalf metaalnormen in deze bron
+        // staan op de opgeloste fractie — en "geen meetlat" zou daar de verkeerde conclusie
+        // onderwijzen.
+        const andere = s.norm_andere_fracties || [];
+        if (andere.length) {
+          const a = andere[0];
+          return `<div class="veld norm"><span class="lbl">Wat is de norm?</span>` +
+            `<span class="v leeg">wél een norm — andere fractie</span>` +
+            `<div class="bij"><b>${nl(a.norm, 3)} ${esc(a.eenheid || "")}</b> op ` +
+            `<b>${esc(a.hoedanigheid)}</b>` +
+            (a.grondslag ? ` (${esc(a.grondslag)})` : "") +
+            `, en deze reeks is ${esc(s.hoedanigheid_naam || "een andere grootheid")}. ` +
+            `Een norm op een andere grootheid is geen norm op deze meting.</div></div>`;
+        }
         return `<div class="veld norm"><span class="lbl">Wat is de norm?</span>` +
           `<span class="v leeg">geen meetlat</span>` +
           `<div class="bij">${esc(s.doel_soort || "niet gevonden")} — zonder meetlat is er ` +
@@ -508,6 +555,85 @@
         `</span></div>`;
     }
 
+    //: Welke groep er open staat en welke stoffen de lezer er los bij heeft gekozen. Geen
+    //: localStorage: dit is de stand van één blik op één meetpunt, niet een voorkeur.
+    let stofGroep = "begrensd";
+    let stofZoek = "";
+    const stofOpen = new Set();
+
+    function stofkiezerHtml(m) {
+      const tel = m.stoffen_telling || {};
+      const g = Object.entries(D.groepen || {}).map(([k, uitleg]) =>
+        `<button type="button" class="g ${k}" data-groep="${k}" ` +
+        `aria-pressed="${stofGroep === k}" title="${esc(uitleg)}">` +
+        `<b>${nl(tel[k] || 0)}</b><span>${esc(k === "begrensd" ? "begrensd door een vergunning"
+          : k === "onbegrensd" ? "gemeten, nergens begrensd" : "niet te vergelijken")}</span>` +
+        `</button>`).join("");
+      return `<div class="stofkiezer"><div class="groepen">${g}</div>` +
+        `<input class="zoek" id="stofzoek" type="search" placeholder="zoek een stof…" ` +
+        `value="${esc(stofZoek)}" aria-label="zoek een stof"></div>`;
+    }
+
+    //: De begrensde groep klapt uit, de andere twee komen als chip. Met 91 stoffen die door
+    //: geen enkele vergunning begrensd worden is 91 keer hetzelfde lege kaartje geen informatie
+    //: maar ruis; het áántal is de informatie, en één voorbeeld openklikken kan altijd.
+    function stoffenHtml(m) {
+      const alle = (m.stoffen || []).filter(s => s.gemeten !== null && s.gemeten !== undefined);
+      const zoek = stofZoek.trim().toLowerCase();
+      const past = s => !zoek || (s.naam || s.code || "").toLowerCase().includes(zoek);
+      const inGroep = alle.filter(s => s.groep === stofGroep && past(s));
+      if (!inGroep.length) {
+        return `<div class="geenstof">Geen stof in deze groep` +
+          (zoek ? ` die “${esc(stofZoek)}” bevat` : "") + `.</div>`;
+      }
+      // Uitklappen: de begrensde groep altijd, de andere twee alleen wat is aangeklikt — of
+      // alles wat aan een zoekterm voldoet, want dan heeft de lezer er zelf om gevraagd.
+      const uit = s => stofGroep === "begrensd" || zoek || stofOpen.has(s.code + "|" + (s.hoedanigheid_naam || ""));
+      const dicht = inGroep.filter(s => !uit(s));
+      let h = "";
+      if (dicht.length) {
+        h += `<div class="chips">` + dicht.map(s => {
+          const id = s.code + "|" + (s.hoedanigheid_naam || "");
+          return `<button type="button" data-stof="${esc(id)}" aria-pressed="false">` +
+            `${esc(s.naam || s.code)}` +
+            (s.hoedanigheid_naam ? ` <em style="color:var(--dim)">${esc(kortHoed(s))}</em>` : "") +
+            `</button>`;
+        }).join("") + `</div>`;
+      }
+      for (const s of inGroep.filter(uit)) {
+        h += `<div class="stofrij"><div class="kop"><b>${esc(s.naam || s.code)}</b>` +
+          `<span class="wv">${esc(s.hoedanigheid_naam || "")}</span></div>` +
+          `<div class="velden">${veldNorm(s)}${veldVergund(s)}${veldGemeten(s)}` +
+          `${veldOptelling(s)}</div></div>`;
+      }
+      return h;
+    }
+
+    //: "opgeloste fractie (bijv. na filtratie)" past niet op een chip; dit is de kern ervan.
+    function kortHoed(s) {
+      const h = (s.hoedanigheid_naam || "").toLowerCase();
+      if (h.startsWith("opgeloste")) return "opgelost";
+      if (h.startsWith("particulair")) return "particulair";
+      if (h.startsWith("niet van toepassing")) return "";
+      return s.hoedanigheid_naam;
+    }
+
+    function bindStofkiezer(m) {
+      for (const b of document.querySelectorAll(".stofkiezer .g")) {
+        b.addEventListener("click", () => {
+          stofGroep = b.dataset.groep; stofOpen.clear(); tekenPaneel();
+        });
+      }
+      const z = $("stofzoek");
+      if (z) z.addEventListener("input", () => {
+        stofZoek = z.value; tekenPaneel();
+        const n = $("stofzoek"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
+      });
+      for (const b of document.querySelectorAll(".chips button[data-stof]")) {
+        b.addEventListener("click", () => { stofOpen.add(b.dataset.stof); tekenPaneel(); });
+      }
+    }
+
     function tekenUitleg() {
       const m = D.meetlatten || {};
       const doel = m["doel per waterlichaam"], norm = m["chemische norm"];
@@ -558,7 +684,9 @@
         tel = `<div><b>${nl(rijen.length)}</b>op de kaart</div>` +
           (totaal ? `<div><b>${nl(totaal)}</b>voorschriften samen</div>` : "") +
           (id === "meetpunten"
-            ? `<div><b>${nl(Math.max(...rijen.map(r => r.aandeel_max_pct || 0)), 1)}%</b>hoogste vergunde aandeel</div>`
+            ? `<div><b>${nl(Math.max(...rijen.map(r => r.aandeel_max_pct || 0)), 1)}%</b>hoogste vergunde aandeel</div>` +
+              `<div><b>${nl(new Set(rijen.flatMap(r => (r.stoffen || []).map(s => s.code))).size)}</b>stoffen gemeten</div>` +
+              `<div><b>${nl(new Set(rijen.flatMap(r => (r.stoffen || []).filter(s => s.groep === "begrensd").map(s => s.code))).size)}</b>daarvan door een vergunning begrensd</div>`
             : "");
         const top = [...rijen].sort((a, b) =>
           (b.voorschriften || b.aandeel_max_pct || 0) - (a.voorschriften || a.aandeel_max_pct || 0));
@@ -636,9 +764,19 @@
         return;
       }
       D = d;
-      const gevraagd = new URLSearchParams(location.search).get("laag");
+      const q = new URLSearchParams(location.search);
+      const gevraagd = q.get("laag");
       focus = LAGEN.some(l => l.id === gevraagd) ? gevraagd : null;
       if (focus) aan[focus] = true;
+      const mp = q.get("meetpunt");
+      if (mp) gekozen = D.meetpunten.find(m => m.code === mp) || null;
+      const stof = q.get("stof");
+      if (stof && gekozen) {
+        // Een losse stof in de URL opent haar groep én haar kaartje, zodat een deelbare link
+        // werkelijk toont wat de deler zag.
+        const s = (gekozen.stoffen || []).find(x => x.code === stof);
+        if (s) { stofGroep = s.groep; stofZoek = ""; stofOpen.add(s.code + "|" + (s.hoedanigheid_naam || "")); }
+      }
       tekenKnoppen(); tekenKaart(); tekenLaagvenster();
       tekenPaneel(); tekenUitleg(); tekenVoorbehoud();
     }).catch(e => {

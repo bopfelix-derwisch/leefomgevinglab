@@ -102,6 +102,7 @@ def meetpunten(overzicht_pad: str, metingen_pad: str) -> list[dict]:
     for b in (json.loads(p.read_text()).get("punten") or []):
         stoffen = [s for s in (b.get("stoffen") or []) if s.get("aandeel_pct") is not None]
         top = max((s["aandeel_pct"] for s in stoffen), default=None)
+        alle = [_stof(s, b.get("waterlichaam")) for s in (b.get("stoffen") or [])]
         uit.append({
             "code": b["code"], "naam": b.get("naam"),
             "rd": rd_van.get(b["code"]),
@@ -109,12 +110,43 @@ def meetpunten(overzicht_pad: str, metingen_pad: str) -> list[dict]:
             "waterlichaam_naam": b.get("waterlichaam_naam"),
             "register": b.get("register"),
             "aandeel_max_pct": top,
-            "stoffen": [_stof(s, b.get("waterlichaam")) for s in (b.get("stoffen") or [])],
+            "stoffen": alle,
+            "stoffen_telling": _groepen(alle),
             # Hoe het meetpunt aan zijn waterlichaam komt: uit het meetobjectenbestand, dus
             # op een code. Dit is de enige koppeling in dit hele dossier die zo gelegd is.
             "grondslag": "code",
         })
     return uit
+
+
+#: De drie groepen waarin een gemeten stof op dit meetpunt valt. Sinds de meetset van drie naar
+#: 105 stoffen ging is dit geen presentatiedetail meer maar de bevinding zelf: het paneel toont
+#: 123 stofrijen per punt, en zonder deze indeling is niet te zien dat de vier lagen maar voor
+#: een handvol stoffen werkelijk sluiten.
+#:
+#: De drie zijn met opzet niet samen te vatten als "wel of geen vracht". `onvergelijkbaar` en
+#: `onbegrensd` zijn béide nul in de vergunde kolom, en het verschil ertussen is precies wat dit
+#: dossier uit elkaar houdt: bij de eerste is de vráág niet te stellen (de meting betreft een
+#: fractie, de vergunning de hele stof), bij de tweede is zij te stellen en is het antwoord nul.
+GROEPEN = {
+    "begrensd": "een vergunning bovenstrooms begrenst deze stof",
+    "onbegrensd": "te toetsen, maar géén enkele vergunning noemt deze stof",
+    "onvergelijkbaar": "de gemeten fractie en de vergunde grootheid zijn niet gelijksoortig",
+}
+
+
+def groep(s: dict) -> str:
+    """In welke van de drie groepen valt deze stofrij?"""
+    if s.get("toerekenbaar") is False:
+        return "onvergelijkbaar"
+    return "begrensd" if (s.get("posten") or 0) > 0 else "onbegrensd"
+
+
+def _groepen(stoffen: list[dict]) -> dict:
+    tel = {k: 0 for k in GROEPEN}
+    for s in stoffen:
+        tel[groep(s)] += 1
+    return {**tel, "totaal": len(stoffen)}
 
 
 # µg/l en mg/l naar kg per jaar, bij een debiet in m³/s. Dezelfde eenheidsval als elders in dit
@@ -139,7 +171,16 @@ def _kg_jaar(waarde: float | None, eenheid: str | None,
     if deler is None:
         return None
     debiet = kmg_service.DEBIET_M3_S.get(waterlichaam or "", kmg_service.STANDAARD_DEBIET)
-    return round(waarde * debiet * toerekening.SECONDEN_PER_JAAR / deler)
+    kg = waarde * debiet * toerekening.SECONDEN_PER_JAAR / deler
+    # Afronden op hele kilo's, **behalve waar dat een echte hoeveelheid tot nul maakt.** Met drie
+    # stoffen in de meetset kwam dat niet voor; met 105 wel, en het gaat juist om de scherpste
+    # gevallen: 3·10⁻⁵ µg/l ruimte bij 260 m³/s is 0,25 kg per jaar, en `round()` maakte daar 0
+    # van. Nul leest als "hier kan niets bij", terwijl er wel iets kan — precies het soort
+    # stille nul dat dit dossier elders expliciet uit elkaar houdt. Twee tests op `/maaskaart`
+    # bewaken dat het teken van de vracht dat van de concentratie volgt, en die vielen hierop om.
+    if kg and abs(kg) < 1:
+        return round(kg, 3) or round(kg, 6)
+    return round(kg)
 
 
 def _stof(s: dict, waterlichaam: str | None) -> dict:
@@ -174,12 +215,17 @@ def _stof(s: dict, waterlichaam: str | None) -> dict:
         "onverklaard": onverklaard,
         "onverklaard_kg_jaar": _kg_jaar(onverklaard, eenheid, waterlichaam),
         "aandeel_pct": s.get("aandeel_pct"), "posten": s.get("posten"),
+        # In welke van de drie groepen deze rij valt. Afgeleid, zodat de pagina en een test
+        # dezelfde indeling lezen en niet elk hun eigen voorwaarde schrijven.
+        "groep": groep(s),
         "toerekenbaar": s.get("toerekenbaar"), "reden": s.get("reden"),
         "klasse": s.get("klasse"),
         "doel_waarde": s.get("doel_waarde"),
         "doel_soort": s.get("doel_soort"),
         "doel_grondslag": s.get("doel_grondslag"),
         "doel_element": s.get("doel_element"),
+        "doel_reden": s.get("doel_reden"),
+        "norm_andere_fracties": s.get("norm_andere_fracties"),
         "ruimte": ruimte,
         "ruimte_kg_jaar": _kg_jaar(ruimte, eenheid, waterlichaam),
         "meetlat": MEETLATTEN.get(s.get("doel_soort") or ""),
@@ -229,6 +275,17 @@ def lagen(kaart: dict, overzicht_pad: str, metingen_pad: str,
         "meldingen": meldingen,
         "atlas_fout": fout,
         "grondslagen": GRONDSLAG,
+        "groepen": GROEPEN,
+        # De verbreding in één getal per groep, over alle meetpunten. Dit is de bevinding van
+        # 4 december 2026: wij kunnen 105 stoffen naast een norm of doel leggen, en voor een
+        # dertiental stelt een vergunning in dit register werkelijk een grens.
+        "stoffen": {
+            "codes": len({s["code"] for p in punten for s in (p.get("stoffen") or [])}),
+            "codes_begrensd": len({s["code"] for p in punten for s in (p.get("stoffen") or [])
+                                   if s.get("groep") == "begrensd"}),
+            **{k: sum((p.get("stoffen_telling") or {}).get(k, 0) for p in punten)
+               for k in (*GROEPEN, "totaal")},
+        },
     }
 
 

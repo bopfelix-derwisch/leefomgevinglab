@@ -127,8 +127,8 @@
         Vier vragen die in elk gesprek terugkomen, op één pagina.
         <b>Wat kan</b> — waar staat de norm eigenlijk, en waarom levert de Omgevingswet-API
         hem niet? <b>Wat biedt het Waterkwaliteitsportaal echt?</b>
-        <b>Wat mag</b> — hoe goed is de vergunning opgeschreven, en waarom werkt deze
-        proof of concept met drie stoffen? En: <b>welke stoffen zitten er nog meer</b> in de
+        <b>Wat mag</b> — hoe goed is de vergunning opgeschreven, en hoeveel stoffen volgt deze
+        proof of concept werkelijk? En: <b>welke stoffen zitten er nog meer</b> in de
         vergunningen, de metingen en wat bedrijven zelf melden?
       </p>
     </div>
@@ -230,7 +230,15 @@
             ${d.mag.crosswalk_stoffen.map(s => esc(s)).join(", ")}</span></div>
         </div>
         <div class="uitroep" style="border-left-color:var(--mag); background:#1a1608">
-          <b>Waarom drie stoffen?</b> ${esc(d.mag.drie_stoffen)}</div>`;
+          <b>Waarom deze stoffen?</b> ${esc(d.mag.afbakening)}` +
+          (d.mag.buiten_stroomvolgorde && d.mag.buiten_stroomvolgorde.length
+            // Twee publieke pagina's noemen hier een ander aantal, en dat heeft één concrete
+            // oorzaak. Haar weglaten zou de lezer laten raden welke van de twee fout is.
+            ? `<div style="margin-top:8px"><b>En waarom /maaskaart een lager aantal noemt:</b>
+               ${esc(d.mag.buiten_stroomvolgorde_reden)} Het betreft
+               <b>${(d.mag.buiten_stroomvolgorde_namen || d.mag.buiten_stroomvolgorde)
+                     .map(esc).join(" en ")}</b>.</div>`
+            : "") + `</div>`;
     }
 
     function stoffen(d) {

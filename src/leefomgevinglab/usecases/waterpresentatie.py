@@ -50,9 +50,22 @@ CIJFERS = {
     "voorschriften_volledig": 5454,
     "voorschriften_zonder_geldigheid": 99,
     "meetpunten": 9,
-    "aandeel_max_pct": 21.5,
-    "aandeel_nul": 6,
-    "aandeel_gevallen": 22,
+    # ⚠️ Deze drie verschoven op 4 december 2026 met de verbreding van de meetset: van drie
+    # stoffen naar 105. Twee dingen bewogen tegelijk, en ze horen niet verward te worden.
+    # (a) Er kwamen 1105 stofrijen in beeld in plaats van 31, dus veel meer gevallen.
+    # (b) Het maximum ging van 21,5 naar 26,3 procent — maar niet alleen omhoog: op de brede
+    #     set stond het eerst op 58,8, en dat bleek een modelfout. Een vergunning die zowel een
+    #     concentratie- als een jaarvrachteis stelt, werd op het máximum van de twee gelezen in
+    #     plaats van op de strakste. Zie `kmg/lozingsmodel.vrachten_op_code`.
+    "aandeel_max_pct": 26.3,
+    "aandeel_nul": 799,
+    "aandeel_gevallen": 899,
+    # De verbreding in twee getallen. Het verschil ertussen ís de bevinding: wij kunnen 105
+    # stoffen naast een norm of doel leggen, en voor dertien daarvan stelt een vergunning in dit
+    # register werkelijk een grens.
+    "stoffen_in_meetset": 105,
+    "stoffen_met_vergunning": 13,
+    "stofrijen": 1105,
     "register_maas": 69,
     "rwzi_in_register": 7,
     "rwzi_voorschriften": 30,
@@ -260,28 +273,30 @@ DIAS = [
     _dia(
         10, "Het resultaat", "Het register verklaart hoogstens een kwart",
         ["Per stof en meetpunt: welk deel van de gemeten waarde is vergund?",
-         "Hoogste uitkomst: 21,5 procent (zink bij Brakel)",
-         "De enige nullen die overblijven zijn PFOA — die stof staat in géén vergunning",
-         "Keizersveer stond op 0 procent zolang wij in een cirkel van 50 km zochten"],
+         "Hoogste uitkomst: 26,3 procent (fosfor totaal bij Brakel)",
+         "En het scherpere getal: 799 van de 899 toetsbare combinaties worden door géén "
+         "enkele vergunning begrensd",
+         "Wij volgden 3 stoffen; dezelfde download draagt er 105 met een norm of doel"],
         {"soort": "rivier", "punten": [
-            {"naam": "Eijsden ponton", "pct": 2.1, "wl": "Bovenmaas"},
-            {"naam": "Stevensweert", "pct": 0.0, "wl": "Grensmaas"},
-            {"naam": "Belfeld boven", "pct": 14.4, "wl": "Zandmaas"},
-            {"naam": "Heel (innamewerk)", "pct": 15.9, "wl": "Zandmaas"},
-            {"naam": "Brakel", "pct": 21.5, "wl": "Beneden Maas"},
-            {"naam": "Keizersveer", "pct": 13.3, "wl": "Bergsche Maas"},
+            {"naam": "Eijsden ponton", "pct": 1.6, "wl": "Bovenmaas"},
+            {"naam": "Stevensweert", "pct": 10.5, "wl": "Grensmaas"},
+            {"naam": "Belfeld boven", "pct": 14.8, "wl": "Zandmaas"},
+            {"naam": "Heel (innamewerk)", "pct": 16.3, "wl": "Zandmaas"},
+            {"naam": "Brakel", "pct": 26.3, "wl": "Beneden Maas"},
+            {"naam": "Keizersveer", "pct": 14.1, "wl": "Bergsche Maas"},
             {"naam": "Bovensluis", "pct": 15.4, "wl": "Haringvliet-oost"},
-            {"naam": "Haringvlietsluis", "pct": 18.6, "wl": "Haringvliet-west"},
+            {"naam": "Stad aan \u2019t Haringvliet", "pct": 19.4, "wl": "Haringvliet-oost"},
+            {"naam": "Haringvlietsluis", "pct": 21.2, "wl": "Haringvliet-west"},
         ]},
-        "Nu de uitkomst. We rekenen per stof en per meetpunt uit welk deel van de gemeten waarde "
-        "toe te rekenen is aan vergunningen bovenstrooms. Uitdrukkelijk een bovengrens, nooit een "
-        "vaststelling — wij zeggen niet wie iets veroorzaakt. De hoogste uitkomst is "
-        "eenentwintig komma vijf procent, voor zink bij Brakel. De enige nullen die overblijven zijn PFOA, en "
-        "die stof staat in geen enkele vergunning. Eén getal is leerzamer dan de rest: Keizersveer "
-        "stond tot deze week op nul. Niet omdat daar niets bovenstrooms ligt, maar omdat wij "
-        "zochten in een cirkel van vijftig kilometer, en de Maas is tweehonderd kilometer lang. "
-        "Sinds we het stroomgebieddistrict gebruiken telt Keizersveer vierenveertig vergunningen "
-        "mee in plaats van geen.",
+        "Nu de uitkomst. Per stof en per meetpunt: welk deel van de gemeten waarde is toe te "
+        "rekenen aan vergunningen bovenstrooms? Een bovengrens, nooit een vaststelling. Het "
+        "hoogste is zesentwintig komma drie procent, fosfor bij Brakel. Maar het leerzaamste "
+        "getal staat niet op deze kaart. Wij volgden drie stoffen, en dat leek een eigenschap "
+        "van de bron. Het was een eigenschap van onze vraag: dezelfde download draagt er "
+        "honderdvijf met een norm of een doel. Leg die er allemaal naast, en van de "
+        "achthonderdnegenennegentig toetsbare combinaties stelt in zevenhonderdnegenennegentig "
+        "géén enkele vergunning een grens. Dertien stoffen worden begrensd. PFOA was geen "
+        "uitzondering — het was de regel die wij niet zagen omdat wij er niet naar vroegen.",
         "Toerekeningsmodel van dit lab — bovengrens, geen vaststelling", "/kmg", 40),
 
     _dia(

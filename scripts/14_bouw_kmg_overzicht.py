@@ -75,6 +75,11 @@ def _stof_regel(bijdrage: dict) -> dict:
         "doel_element": (bijdrage.get("doel") or {}).get("element_naam"),
         "getoetste_waarde": (bijdrage.get("doel") or {}).get("getoetste_waarde"),
         "doel_grondslag": (bijdrage.get("doel") or {}).get("grondslag"),
+        # Waarom er géén meetlat is, als die er niet is. "Geen norm gevonden" en "er is een norm
+        # maar op een andere fractie" zijn twee verschillende uitspraken, en de tweede is bij
+        # elk metaal het geval.
+        "doel_reden": (bijdrage.get("doel") or {}).get("reden"),
+        "norm_andere_fracties": (bijdrage.get("doel") or {}).get("andere_fracties"),
     }
 
 

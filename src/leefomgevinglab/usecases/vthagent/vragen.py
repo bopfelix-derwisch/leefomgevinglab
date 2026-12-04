@@ -28,7 +28,19 @@ BLOKKADES = ("de geldende norm", "de vergelijkbaarheid", "de vracht", "de herlei
 #: Stoffen waarvoor de gemeten fractie (totaal of opgelost) bepalend is voor het oordeel. Niet
 #: elke stof: voor stikstof totaal is de vraag betekenisloos, voor zink beslist zij alles — de
 #: KRW-norm geldt daar op de opgeloste fractie en een vergunning begrenst de totale vracht.
-FRACTIE_BEPALEND = {"zink", "koper", "nikkel", "lood", "cadmium"}
+#:
+#: **Dit zijn de twaalf metalen waarvan de chemische KRW-norm in `krw_normen.json` uitsluitend
+#: op hoedanigheid `nf` staat.** Tot 4 december 2026 stonden er vijf, met de hand gekozen; de
+#: verbreding van de meetset liet zien dat het er twaalf zijn en dat er geen enkele uitzondering
+#: op is — élke metaalnorm in die bron geldt op de opgeloste fractie. Dat maakt dit geen
+#: lijstje maar een eigenschap van de hele stofgroep.
+#:
+#: De lijst staat getypt omdat deze module een zuivere regelfunctie is zonder referentiebestanden.
+#: `tests/test_vthagent_live.py::test_fractie_bepalend_dekt_precies_de_metalen_met_een_nf_norm`
+#: leidt hem af uit de echte normbron en valt om zodra die uiteenloopt — een getypte lijst
+#: zónder zo'n test is precies hoe de vijf hier jaren bleven staan.
+FRACTIE_BEPALEND = {"zink", "koper", "chroom", "nikkel", "lood", "vanadium", "molybdeen",
+                    "arseen", "kwik", "antimoon", "titaan", "cadmium"}
 
 #: Hoedanigheidsteksten die géén antwoord geven op "totaal of opgelost". Ze komen letterlijk uit
 #: de bron en zijn dus geen ontbrekend veld — ze zijn een gevuld veld dat de vraag niet
