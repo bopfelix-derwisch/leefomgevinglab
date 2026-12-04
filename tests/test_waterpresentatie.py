@@ -113,11 +113,21 @@ def test_nul_volledig_was_onze_eigen_query_en_niet_de_bron(poc):
 
 
 def test_het_aandeel_dat_het_register_verklaart_klopt_met_de_momentopname(poc):
-    aandelen = [s["aandeel_pct"] for p in poc["punten"] for s in (p.get("stoffen") or [])
-                if s.get("aandeel_pct") is not None]
-    assert wp.CIJFERS["aandeel_gevallen"] == len(aandelen)
-    assert wp.CIJFERS["aandeel_max_pct"] == pytest.approx(round(max(aandelen), 1))
-    assert wp.CIJFERS["aandeel_nul"] == sum(1 for a in aandelen if a == 0)
+    """**Twee maxima, en ze mogen niet verwisseld worden.** `aandeel_max_pct` hoort bij de
+    hoofdstroom — vier van de negen punten liggen op getijden- of overgangswater en daar geldt
+    het verdunningsmodel niet (bevinding D3 in het datakwaliteitsdossier). `aandeel_gevallen` en
+    `aandeel_nul` gaan over het **register** en tellen daarom wél alle punten."""
+    alle = [s["aandeel_pct"] for p in poc["punten"] for s in (p.get("stoffen") or [])
+            if s.get("aandeel_pct") is not None]
+    hoofd = [s["aandeel_pct"] for p in poc["punten"] if p.get("hoofdstroom") is True
+             for s in (p.get("stoffen") or []) if s.get("aandeel_pct") is not None]
+    assert hoofd, "geen hoofdstroompunten in de momentopname"
+    assert wp.CIJFERS["aandeel_gevallen"] == len(alle)
+    assert wp.CIJFERS["aandeel_nul"] == sum(1 for a in alle if a == 0)
+    assert wp.CIJFERS["aandeel_max_pct"] == pytest.approx(round(max(hoofd), 1))
+    assert wp.CIJFERS["aandeel_max_pct_alle"] == pytest.approx(round(max(alle), 1))
+    assert wp.CIJFERS["aandeel_max_pct"] < wp.CIJFERS["aandeel_max_pct_alle"], \
+        "de getijdenpunten dragen de hoogste aandelen; zijn die twee gelijk, dan is het filter weg"
 
 
 def test_het_aantal_meetpunten_klopt(poc):
@@ -125,10 +135,18 @@ def test_het_aantal_meetpunten_klopt(poc):
 
 
 def test_de_dia_over_het_resultaat_noemt_hetzelfde_maximum_als_de_cijfers():
-    """De plaat en de tekst mogen niet uit elkaar lopen: beide komen uit CIJFERS' bron."""
+    """De plaat en de tekst mogen niet uit elkaar lopen: beide komen uit CIJFERS' bron.
+
+    Sinds de getijdenpunten apart staan zijn er twee maxima, en de plaat draagt ze beide: het
+    hoogste niet-getijdepunt hoort bij `aandeel_max_pct`, het hoogste van allemaal bij
+    `aandeel_max_pct_alle`. De gesproken kern noemt het eerste, want dát is de kernbevinding.
+    """
     dia = next(d for d in wp.DIAS if d["beeld"]["soort"] == "rivier")
-    top = max(p["pct"] for p in dia["beeld"]["punten"])
-    assert top == pytest.approx(wp.CIJFERS["aandeel_max_pct"])
+    punten = dia["beeld"]["punten"]
+    hoofd = [p for p in punten if not p.get("getijde")]
+    assert hoofd, "de plaat onderscheidt geen hoofdstroompunten meer"
+    assert max(p["pct"] for p in hoofd) == pytest.approx(wp.CIJFERS["aandeel_max_pct"])
+    assert max(p["pct"] for p in punten) == pytest.approx(wp.CIJFERS["aandeel_max_pct_alle"])
     assert str(wp.CIJFERS["aandeel_max_pct"]).replace(".", ",") in " ".join(dia["kern"])
 
 

@@ -33,7 +33,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from leefomgevinglab.usecases.kmg import service
+from leefomgevinglab.usecases.kmg import service, stroomgebied
 
 
 def _stof_regel(bijdrage: dict) -> dict:
@@ -83,6 +83,14 @@ def _stof_regel(bijdrage: dict) -> dict:
         # elk metaal het geval.
         "doel_reden": (bijdrage.get("doel") or {}).get("reden"),
         "norm_andere_fracties": (bijdrage.get("doel") or {}).get("andere_fracties"),
+        # **Waarop het oordeel rust**: een meting, de toetsconventie voor een niet-aangetroffen
+        # stof, of een volledig niet-aantreffen. Zonder dit veld is "Voldoet" op grond van een
+        # halve rapportagegrens niet te onderscheiden van "Voldoet" op grond van een gemeten
+        # concentratie -- en dat verschil is de kern van bevinding A1 in het datakwaliteitsdossier.
+        "toets_waarde": (bijdrage.get("doel") or {}).get("toets_waarde"),
+        # De censurering van de méting, los van de toets: ook een stof zonder norm kan een
+        # reeks hebben waarin niets boven de rapportagegrens uitkwam.
+        "meting": bijdrage.get("meting"),
     }
 
 
@@ -90,6 +98,10 @@ def bouw(metingen_pad: str, straal_m: int = 250000, doelen_pad: str | None = Non
          parameters_pad: str | None = None, normen_pad: str | None = None,
          waterlichamen_pad: str | None = None) -> dict:
     punten = service.meetpunten(metingen_pad)
+    # Het waterlichaamregister één keer, voor het watertype per punt. Zonder register blijft
+    # `hoofdstroom` op None staan -- uitdrukkelijk niet op True, want dan zou de uitzondering
+    # stil wegvallen juist waar het register ontbreekt.
+    register_wl = stroomgebied.laad(waterlichamen_pad)
     uit = []
     for i, p in enumerate(punten, 1):
         t0 = time.time()
@@ -103,6 +115,13 @@ def bouw(metingen_pad: str, straal_m: int = 250000, doelen_pad: str | None = Non
             "code": p["code"], "naam": p.get("naam"),
             "waterlichaam": p.get("waterlichaam"),
             "waterlichaam_naam": p.get("waterlichaam_naam"),
+            # Het watertype uit het KRW-register, en daaruit of een eendimensionaal
+            # verdunningsmodel hier geldig is. Vier van de negen punten liggen op zoet
+            # getijdenwater (R8) of overgangswater (O2b) en dragen zes van de tien hoogste
+            # aandelen -- zie `kmg/stroomgebied.is_hoofdstroom` en bevinding D3 in het
+            # datakwaliteitsdossier.
+            "watertype": stroomgebied.watertype(register_wl, p.get("waterlichaam")),
+            "hoofdstroom": stroomgebied.is_hoofdstroom(register_wl, p.get("waterlichaam")),
             "register": len(reg),
             # Hoeveel registerposten een herleidbare vracht dragen. Dit is de maat voor hoe ver je
             # komt met vergunningen zoals ze nu zijn opgeslagen, en daarmee het cijfer waar het

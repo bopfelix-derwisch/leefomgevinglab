@@ -390,8 +390,12 @@ def beeld(code: str, pad: str, live: bool = True, straal_m: int = 250000,
             for i, post in enumerate(reg["register"]):
                 g = model_per_sleutel.get(toerekening.sleutel_post(post, i))
                 if g is not None:
+                    # Het **effectieve** debiet (jaarvolume / 8760) en niet de piek: een eis in
+                    # m³/uur is een piekcapaciteit en niet het volume dat er een jaar door gaat.
+                    # Zie `atlas_register.jaarvolume_m3()`.
                     post["vrachten_aquo"] = lozingsmodel.vrachten_op_code(
-                        g, post.get("debiet_m3_per_uur"))
+                        g, post.get("debiet_effectief_m3_per_uur")
+                        or post.get("debiet_m3_per_uur"))
             wl_per_vergunning, redenen = _waterlichaam_per_vergunning(
                 posten, live=True, _haal_waterlichaam=_haal_waterlichaam)
             # Het stroomgebied in plaats van de cirkel: wat niet kán bijdragen valt hier af, met
@@ -448,10 +452,20 @@ def beeld(code: str, pad: str, live: bool = True, straal_m: int = 250000,
     for stof in gebeurt["stoffen"]:
         naam = stof.get("naam")
         hoed = (stof.get("hoedanigheid") or "").strip()
+        # De censurering hoort bij de **meting** en niet bij de toets: ook een stof zonder norm
+        # kan een reeks hebben waarin geen enkele waarneming boven de rapportagegrens uitkwam,
+        # en dan is het getal op de pagina de grens van het laboratorium. Zonder dit veld stond
+        # "gemeten 0,0002 µg/l" bij stoffen die nooit zijn aangetroffen.
+        meting = {"n": stof.get("n"),
+                  "gecensureerd": stof.get("onder_rapportagegrens"),
+                  "rapportagegrens": stof.get("rapportagegrens"),
+                  "niet_aangetroffen": bool(stof.get("volledig_onder_rapportagegrens")),
+                  "mediaan_is_rapportagegrens": bool(stof.get("mediaan_is_rapportagegrens"))}
         basis = {"stof": stof.get("code"), "naam": naam,
                  "hoedanigheid": hoed, "hoedanigheid_naam": stof.get("hoedanigheid_naam") or "",
                  "hoedanigheid_uitleg": stof.get("hoedanigheid_uitleg")
-                 or lozingsmodel.hoedanigheid_leesbaar(hoed, stof.get("hoedanigheid_naam"))}
+                 or lozingsmodel.hoedanigheid_leesbaar(hoed, stof.get("hoedanigheid_naam")),
+                 "meting": meting}
         if hoed not in HOEDANIGHEID_VERGELIJKBAAR:
             # Een vergunning begrenst de totale vracht van een stof. Een meting van een deel
             # daarvan — opgelost zink na filtratie bijvoorbeeld — is een andere grootheid, en de

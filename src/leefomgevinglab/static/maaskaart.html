@@ -448,6 +448,19 @@
         `<b>${top === null || top === undefined ? "—" : nl(top, 1) + " procent"}</b> van wat hier ` +
         `gemeten wordt. Van de <b>${nl(tel.totaal || 0)}</b> gemeten reeksen op dit punt ` +
         `begrenst een vergunning er <b>${nl(tel.begrensd || 0)}</b>.</div>` +
+        // Vier van de negen punten liggen op zoet getijdenwater of overgangswater. Daar deelt
+        // de toerekening een vracht door een jaarafvoer die er niet eenduidig is -- hetzelfde
+        // argument waarmee dit lab kustwater al uitsluit. De kernbevinding laat ze erbuiten,
+        // dus de pagina hoort dat hier te zeggen in plaats van het percentage gewoon te tonen.
+        (m.hoofdstroom === false
+          ? `<div class="antwoordregel" style="border-left-color:var(--dim)">` +
+            `Let op: dit meetpunt ligt op <b>${esc(m.watertype === "O2b" ? "overgangswater"
+               : "zoet getijdenwater")}</b> (${esc(m.watertype || "")}). Het ` +
+            `toerekeningsmodel deelt een vracht door een jaarafvoer, en die is hier niet ` +
+            `eenduidig — bij de Haringvlietsluis ligt chloride op 87 mg/l, boven zowel de Maas ` +
+            `als de Rijn. De percentages hieronder staan er wél, maar tellen niet mee in de ` +
+            `kernbevinding van dit lab.</div>`
+          : "") +
         stofkiezerHtml(m) + stoffenHtml(m);
       h += `<div class="telling" style="margin-top:12px"><span>Koppeling meetpunt → waterlichaam: ` +
         `<b>op code</b></span></div>` + grondslagen();
@@ -527,12 +540,26 @@
       // ander getal te gaan dan het doet.
       const anders = s.getoetste_waarde !== null && s.getoetste_waarde !== undefined
         && Math.abs(s.getoetste_waarde - s.gemeten) > 1e-9;
+      // **Waarop het oordeel rust.** Een stof die nooit boven de rapportagegrens is
+      // aangetroffen heeft geen concentratie; het getal is dan de grens van het laboratorium.
+      // Dit lab publiceerde daardoor 31 normoverschrijdingen die de bron zelf als `Voldoet`
+      // beoordeelt. Zie `kmg/doelen.getoetste_waarde` en bevinding A1 in het dossier.
+      const tw = s.toets_waarde || {}, mt = s.meting || {};
+      const grond = mt.niet_aangetroffen
+        ? `<b>niet aangetroffen</b> in alle ${nl(mt.n)} metingen; dit getal is de ` +
+          `rapportagegrens van het laboratorium (${nl(mt.rapportagegrens, 4)} ${eh(s)}), ` +
+          `geen concentratie in de rivier`
+        : (mt.gecensureerd || 0) > 0
+        ? `${nl(mt.gecensureerd)} van de ${nl(mt.n)} metingen bleef onder de rapportagegrens` +
+          (tw.conventie ? `; die tellen voor een <b>${esc(tw.conventie)}</b> mee in de toets, ` +
+                          `zoals de bron zelf doet` : "")
+        : null;
       return `<div class="veld gemeten"><span class="lbl">Wat is gemeten?</span>` +
         `<span class="v">${nl(s.gemeten, 3)} ${eh(s)}</span>` +
-        `<div class="bij">` + (anders
+        `<div class="bij">` + (grond || (anders
           ? `getoetst is <b>${nl(s.getoetste_waarde, 3)} ${eh(s)}</b> ` +
             `(${esc(s.doel_grondslag || "andere grondslag")})`
-          : `Waterkwaliteitsportaal, meetjaar 2025`) + `</div></div>`;
+          : `Waterkwaliteitsportaal, meetjaar 2025`)) + `</div></div>`;
     }
 
     function veldOptelling(s) {
