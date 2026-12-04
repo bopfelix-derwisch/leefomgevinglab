@@ -47,6 +47,9 @@ def _stof_regel(bijdrage: dict) -> dict:
         "naam": bijdrage.get("naam"),
         "hoedanigheid": bijdrage.get("hoedanigheid"),
         "hoedanigheid_naam": bijdrage.get("hoedanigheid_naam"),
+        # De hoedanigheid in leesbare vorm, mét de brontekst erin. "Niet van toepassing" naast
+        # een stofnaam leest als "deze stof is niet van toepassing"; zie lozingsmodel.
+        "hoedanigheid_uitleg": bijdrage.get("hoedanigheid_uitleg"),
         "eenheid": bijdrage.get("eenheid"),
         "toerekenbaar": toerekenbaar,
         "reden": bijdrage.get("reden"),

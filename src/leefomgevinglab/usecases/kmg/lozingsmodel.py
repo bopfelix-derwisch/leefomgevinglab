@@ -81,6 +81,69 @@ VRACHT_NAAR_JAAR = {
     "kg/u": (8760.0, "uur"),
 }
 
+#: Hoedanigheden waarvan een meting met een vergunde vracht te vergelijken is: de hele stof.
+#: `NVT` = niet van toepassing (de stof zelf), `N` = uitgedrukt in stikstof, `P` = uitgedrukt in
+#: fosfor. Alle drie zijn de héle stof, alleen in een andere rekeneenheid uitgedrukt.
+#:
+#: Alles daarbuiten is een **deelgrootheid** en daar rekenen we niet aan toe. De bron gebruikt er
+#: vijf: `nf` (opgeloste fractie na filtratie), `pg` (particulair gebonden), en `Nnf`/`Npg`
+#: respectievelijk `Pnf` voor diezelfde fracties uitgedrukt in stikstof of fosfor.
+#:
+#: Bewust een toelatende lijst en geen uitsluitende: een onbekende hoedanigheid levert dan géén
+#: toerekening in plaats van een stille vergelijking van twee verschillende grootheden.
+#:
+#: **Staat hier en niet in `service.py`** (waar hij tot 4 december 2026 stond) omdat hij een
+#: eigenschap van de hoedanigheid is en niet van die ene pagina — en omdat `hoedanigheid_leesbaar`
+#: hieronder eruit afleidt of iets een fractie is. Twee lijstjes die dat los vastleggen gaan
+#: uiteenlopen, en dan zegt de pagina "de hele stof" bij een reeks waaraan zij niet toerekent.
+HOEDANIGHEID_VERGELIJKBAAR = {"NVT", "N", "P", ""}
+
+#: Aquo-hoedanigheid → hoe de pagina haar noemt.
+#:
+#: **Waarom dit bestaat.** De Aquo-omschrijving van `NVT` is letterlijk "Niet van toepassing", en
+#: die stond op `/kmg` in een kolom naast de stofnaam — 327 keer op één pagina, want 6791 van de
+#: 8666 reeksen in de meetset dragen `NVT`. Voor een lezer leest dat als *"deze stof is niet van
+#: toepassing"*, en dat is niet wat het zegt: het veld bedoelt dat er géén fractie is opgegeven,
+#: dus dat de meting over de stof als zodanig gaat. Met drie stoffen in de meetset viel die
+#: rariteit niet op; met 105 is het de meest voorkomende tekst op de pagina.
+#:
+#: De brontekst verdwijnt niet — `hoedanigheid_leesbaar()` geeft haar als `bron` terug en de
+#: pagina's zetten haar in een `title`. Dit lab herschrijft geen bron, het legt hem uit.
+HOEDANIGHEID_LABEL = {
+    "NVT": "de hele stof",
+    "N": "de hele stof, in stikstof",
+    "P": "de hele stof, in fosfor",
+    "nf": "opgelost",
+    "pg": "particulair gebonden",
+    "Nnf": "opgelost, in stikstof",
+    "Pnf": "opgelost, in fosfor",
+    "Npg": "particulair gebonden, in stikstof",
+}
+
+
+def hoedanigheid_leesbaar(code: str | None, naam_bron: str | None = None) -> dict:
+    """De hoedanigheid zoals een lezer haar kan begrijpen, met de brontekst ernaast.
+
+    Drie velden, en het derde is waar het dossier op rust:
+
+    * `label` — hoe de pagina haar noemt. Onbekende code? Dan de brontekst, en als die ook
+      ontbreekt de code zelf. Nooit een gok, nooit leeg waar de bron iets zei.
+    * `bron` — wat de Aquo-domeintabel letterlijk schrijft, zodat de lezer kan nagaan dat het
+      label een vertaling is en geen vervanging.
+    * `fractie` — of dit een deelgrootheid is. **Afgeleid uit `HOEDANIGHEID_VERGELIJKBAAR`**, de
+      set die ook bepaalt of er toegerekend wordt. Eén waarheid: een reeks die als "de hele stof"
+      op de pagina staat is precies een reeks waaraan wordt toegerekend.
+    """
+    c = (code or "").strip()
+    return {
+        "code": c or None,
+        "label": HOEDANIGHEID_LABEL.get(c) or (naam_bron or "").strip() or c or None,
+        "bron": (naam_bron or "").strip() or None,
+        "fractie": c not in HOEDANIGHEID_VERGELIJKBAAR,
+        "bekend": c in HOEDANIGHEID_LABEL,
+    }
+
+
 # Eenheden zoals de Atlas ze schrijft, naar een code en een dimensie. De dimensie bepaalt wat je
 # met de waarde kunt: een concentratie is pas een vracht als er een debiet bij staat.
 EENHEDEN = {

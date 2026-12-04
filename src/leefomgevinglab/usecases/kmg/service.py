@@ -47,25 +47,11 @@ _NL_VAN_AQUO = {"Zn": "zink", "Ntot": "stikstof totaal", "PFOA": "perfluoroctaan
 
 
 
-# Hoedanigheden waarvan een meting met een vergunde vracht te vergelijken is: de hele stof.
-# `NVT` = niet van toepassing (de stof zelf), `N` = uitgedrukt in stikstof, `P` = uitgedrukt in
-# fosfor. Alle drie zijn de héle stof, alleen in een andere rekeneenheid uitgedrukt.
-#
-# Alles daarbuiten is een **deelgrootheid** en daar rekenen we niet aan toe. De bron gebruikt er
-# vier: `nf` (opgeloste fractie na filtratie), `pg` (particulair gebonden), en `Nnf`/`Npg`
-# respectievelijk `Pnf`/`pg` voor diezelfde twee fracties uitgedrukt in stikstof of fosfor.
-#
-# **`P` is er op 4 december 2026 bij gekomen, en zonder hem was de verbreding half.** Fosfor
-# totaal staat in de bron in drie reeksen — `P` (1301 metingen, 91 punten), `Pnf` (630) en `pg`
-# (565) — en alleen de eerste is de hele stof. Stond `P` er niet in, dan was fosfor de enige van
-# de nieuwe stoffen waarvoor élke reeks onvergelijkbaar heette, terwijl het KRW-doel juist op het
-# hele water geldt. Dezelfde redenering als bij `N`, die er al in stond.
-#
-# Bewust een toelatende lijst en geen uitsluitende: een onbekende hoedanigheid levert dan géén
-# toerekening in plaats van een stille vergelijking van twee verschillende grootheden. Met 105
-# stoffen in de meetset weegt dat zwaarder dan met drie — er komen hoedanigheden langs die bij
-# het schrijven van deze regel niet in de set zaten.
-HOEDANIGHEID_VERGELIJKBAAR = {"NVT", "N", "P", ""}
+# Welke hoedanigheden met een vergunde vracht te vergelijken zijn, staat sinds 4 december 2026
+# in `lozingsmodel` — het is een eigenschap van de hoedanigheid en niet van deze pagina, en
+# `lozingsmodel.hoedanigheid_leesbaar()` leidt eruit af of iets een fractie is. Hier alleen nog
+# de naam waaronder de rest van dit lab hem kent.
+HOEDANIGHEID_VERGELIJKBAAR = lozingsmodel.HOEDANIGHEID_VERGELIJKBAAR
 
 
 def meetpunten(pad: str) -> list[dict]:
@@ -441,6 +427,9 @@ def beeld(code: str, pad: str, live: bool = True, straal_m: int = 250000,
         redenen_vergunning = {}
 
     # Gebeurt — de metingen
+    #
+    # De hoedanigheid staat er in leesbare vorm bij; `metingen.laad()` zet die op elke reeks,
+    # zodat /kmg, /maaskaart en /toezicht niet elk hun eigen vertaling maken.
     gebeurt = {"beschikbaar": bool(set_.get("beschikbaar")),
                "reden": set_.get("reden", ""), "meetjaar": set_.get("meetjaar"),
                "stoffen": punt.get("stoffen") or []}
@@ -460,7 +449,9 @@ def beeld(code: str, pad: str, live: bool = True, straal_m: int = 250000,
         naam = stof.get("naam")
         hoed = (stof.get("hoedanigheid") or "").strip()
         basis = {"stof": stof.get("code"), "naam": naam,
-                 "hoedanigheid": hoed, "hoedanigheid_naam": stof.get("hoedanigheid_naam") or ""}
+                 "hoedanigheid": hoed, "hoedanigheid_naam": stof.get("hoedanigheid_naam") or "",
+                 "hoedanigheid_uitleg": stof.get("hoedanigheid_uitleg")
+                 or lozingsmodel.hoedanigheid_leesbaar(hoed, stof.get("hoedanigheid_naam"))}
         if hoed not in HOEDANIGHEID_VERGELIJKBAAR:
             # Een vergunning begrenst de totale vracht van een stof. Een meting van een deel
             # daarvan — opgelost zink na filtratie bijvoorbeeld — is een andere grootheid, en de
@@ -471,9 +462,11 @@ def beeld(code: str, pad: str, live: bool = True, straal_m: int = 250000,
                           "restant_label": "niet toe te rekenen",
                           "eenheid": stof.get("eenheid") or "mg/l",
                           "toerekenbaar": False,
-                          "reden": f"de meting betreft {stof.get('hoedanigheid_naam') or hoed}, "
-                                   f"terwijl een vergunning de totale vracht begrenst; die twee "
-                                   f"zijn niet met elkaar te vergelijken",
+                          "reden": (
+                              f"de meting betreft "
+                              f"{lozingsmodel.hoedanigheid_leesbaar(hoed, stof.get('hoedanigheid_naam'))['label']} "
+                              f"(Aquo-hoedanigheid {hoed}), terwijl een vergunning de totale "
+                              f"vracht begrenst; die twee zijn niet met elkaar te vergelijken"),
                           "voorbehoud": toerekening.VOORBEHOUD,
                           "doel": doelen_mod.toets(doelenset, wl, stof, normenset, code)})
             continue

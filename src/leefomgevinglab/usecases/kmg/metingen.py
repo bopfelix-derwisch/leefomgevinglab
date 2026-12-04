@@ -8,6 +8,8 @@ twee lagen tonen en zeggen waarom de derde ontbreekt.
 import json
 from pathlib import Path
 
+from . import lozingsmodel
+
 
 def laad(pad: str) -> dict:
     p = Path(pad)
@@ -30,6 +32,22 @@ def laad(pad: str) -> dict:
     # vandaag niet, maar mag ze in een latere versie niet stilzwijgend gaan overschrijven.
     d["beschikbaar"] = True
     d.setdefault("reden", "")
+    # Elke reeks krijgt de hoedanigheid er in leesbare vorm bij, hier en niet bij de aanroepers.
+    #
+    # De Aquo-omschrijving van `NVT` is letterlijk "Niet van toepassing" en 6791 van de 8666
+    # reeksen dragen die code. Naast een stofnaam leest dat als "deze stof is niet van
+    # toepassing", terwijl het zegt dat er géén fractie is opgegeven — de meting gaat over de
+    # stof als zodanig. Met drie stoffen in de set viel die rariteit niet op; met 105 was het
+    # de meest voorkomende tekst op `/kmg`.
+    #
+    # **Bij de bron en niet bij de aanroeper**, want er zijn er drie: `/kmg` via `service.beeld`,
+    # `/maaskaart` via de voorberekende momentopname en `/toezicht` via `toezicht.context`. Elk
+    # hun eigen vertaling geven is precies hoe twee pagina's ooit een ander label voor dezelfde
+    # reeks gingen tonen. De brontekst blijft staan in `hoedanigheid_naam` én in `uitleg.bron`.
+    for q in d.get("punten") or []:
+        for s in q.get("stoffen") or []:
+            s["hoedanigheid_uitleg"] = lozingsmodel.hoedanigheid_leesbaar(
+                s.get("hoedanigheid"), s.get("hoedanigheid_naam"))
     return d
 
 

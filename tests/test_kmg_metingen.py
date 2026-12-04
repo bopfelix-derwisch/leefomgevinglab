@@ -115,3 +115,39 @@ def test_codes_set_geeft_een_platte_set():
 
 def test_codes_set_zonder_codes_geeft_een_lege_set():
     assert metingen.codes_set({"beschikbaar": False}) == set()
+
+
+def test_elke_reeks_krijgt_de_hoedanigheid_in_leesbare_vorm(tmp_path):
+    """**Bij de bron en niet bij de aanroeper**, want er zijn er drie: `/kmg` via
+    `service.beeld`, `/maaskaart` via de voorberekende momentopname en `/toezicht` via
+    `toezicht.context`. Elk hun eigen vertaling laten maken is precies hoe twee pagina's ooit
+    een ander label voor dezelfde reeks gingen tonen."""
+    p = tmp_path / "m.json"
+    p.write_text(json.dumps({"punten": [{"code": "NL80_X", "stoffen": [
+        {"code": "Zn", "hoedanigheid": "NVT", "hoedanigheid_naam": "Niet van toepassing"},
+        {"code": "Zn", "hoedanigheid": "nf",
+         "hoedanigheid_naam": "opgeloste fractie (bijv. na filtratie)"}]}]}),
+        encoding="utf-8")
+    s = metingen.laad(str(p))
+    labels = [x["hoedanigheid_uitleg"]["label"] for x in s["punten"][0]["stoffen"]]
+    assert labels == ["de hele stof", "opgelost"]
+    # De brontekst blijft op haar eigen veld staan én in de uitleg.
+    assert s["punten"][0]["stoffen"][0]["hoedanigheid_naam"] == "Niet van toepassing"
+    assert s["punten"][0]["stoffen"][0]["hoedanigheid_uitleg"]["bron"] == "Niet van toepassing"
+
+
+@pytest.mark.live
+def test_de_labeltabel_dekt_elke_hoedanigheid_in_de_echte_meetset():
+    """De ondergrens die een nieuwe hoedanigheid luid laat opvallen.
+
+    Op 4 december 2026 draagt de meetset acht hoedanigheden: NVT (6791 reeksen), nf (1536), P,
+    N, Pnf, Nnf, Npg en pg. Komt er een negende bij, dan valt deze test om in plaats van dat de
+    pagina stil de ruwe Aquo-omschrijving gaat tonen — en dat laatste is precies wat hier is
+    opgelost.
+    """
+    s = metingen.laad("/mnt/nvme/geluidsmeter/data/external/wkp/metingen_2025.json")
+    assert s.get("beschikbaar"), s.get("reden")
+    onbekend = {(x["hoedanigheid"], x.get("hoedanigheid_naam"))
+                for q in s["punten"] for x in q["stoffen"]
+                if not x["hoedanigheid_uitleg"]["bekend"]}
+    assert not onbekend, f"geen leesbaar label voor {sorted(onbekend)}"

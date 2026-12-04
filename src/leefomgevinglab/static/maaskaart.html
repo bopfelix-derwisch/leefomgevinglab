@@ -268,6 +268,29 @@
   <script>
     const $ = id => document.getElementById(id);
     const esc = s => { const t = document.createElement("span"); t.textContent = s == null ? "" : String(s); return t.innerHTML; };
+
+    // -- De hoedanigheid leesbaar ---------------------------------------------------------------
+    //
+    // De Aquo-omschrijving van `HoedanigheidCode = NVT` is letterlijk "Niet van toepassing", en
+    // 6791 van de 8666 reeksen in de meetset dragen die code. Naast een stofnaam leest dat als
+    // "deze stof is niet van toepassing", terwijl het zegt dat er géén fractie is opgegeven —
+    // de meting gaat over de stof als zodanig.
+    //
+    // Het label komt uit de API (`hoedanigheid_uitleg`, afgeleid in `kmg/lozingsmodel.py`) zodat
+    // elke pagina hetzelfde zegt. De brontekst gaat mee in de `title`: dit lab herschrijft geen
+    // bron, het legt hem uit.
+    const hoedLabel = s => (s && s.hoedanigheid_uitleg && s.hoedanigheid_uitleg.label)
+      || (s && (s.hoedanigheid_naam || s.hoedanigheid)) || "";
+    const hoedBronTekst = s => (s && s.hoedanigheid_uitleg && s.hoedanigheid_uitleg.bron) || "";
+    const hoedTitle = s => {
+      const b = hoedBronTekst(s);
+      return b && b !== hoedLabel(s) ? ` title="Aquo-hoedanigheid: ${esc(b)}"` : "";
+    };
+    //: Of deze reeks een deelgrootheid is. Afgeleid in de API uit dezelfde set die bepaalt of er
+    //: toegerekend wordt, dus "de hele stof" op de pagina en "toerekenbaar" in het model kunnen
+    //: niet uit elkaar lopen.
+    const isFractie = s => !!(s && s.hoedanigheid_uitleg && s.hoedanigheid_uitleg.fractie);
+
     const nl = (n, d = 0) => (n === null || n === undefined) ? "—"
       : Number(n).toLocaleString("nl-NL", { maximumFractionDigits: d });
 
@@ -454,7 +477,7 @@
             `<div class="bij"><b>${nl(a.norm, 3)} ${esc(a.eenheid || "")}</b> op ` +
             `<b>${esc(a.hoedanigheid)}</b>` +
             (a.grondslag ? ` (${esc(a.grondslag)})` : "") +
-            `, en deze reeks is ${esc(s.hoedanigheid_naam || "een andere grootheid")}. ` +
+            `, en deze reeks is <b>${esc(hoedLabel(s) || "een andere grootheid")}</b>. ` +
             `Een norm op een andere grootheid is geen norm op deze meting.</div></div>`;
         }
         return `<div class="veld norm"><span class="lbl">Wat is de norm?</span>` +
@@ -596,26 +619,23 @@
           const id = s.code + "|" + (s.hoedanigheid_naam || "");
           return `<button type="button" data-stof="${esc(id)}" aria-pressed="false">` +
             `${esc(s.naam || s.code)}` +
-            (s.hoedanigheid_naam ? ` <em style="color:var(--dim)">${esc(kortHoed(s))}</em>` : "") +
+            (hoedLabel(s) ? ` <em style="color:var(--dim)"${hoedTitle(s)}>${esc(kortHoed(s))}</em>` : "") +
             `</button>`;
         }).join("") + `</div>`;
       }
       for (const s of inGroep.filter(uit)) {
         h += `<div class="stofrij"><div class="kop"><b>${esc(s.naam || s.code)}</b>` +
-          `<span class="wv">${esc(s.hoedanigheid_naam || "")}</span></div>` +
+          `<span class="wv"${hoedTitle(s)}>${esc(hoedLabel(s))}</span></div>` +
           `<div class="velden">${veldNorm(s)}${veldVergund(s)}${veldGemeten(s)}` +
           `${veldOptelling(s)}</div></div>`;
       }
       return h;
     }
 
-    //: "opgeloste fractie (bijv. na filtratie)" past niet op een chip; dit is de kern ervan.
+    //: Op een chip is zelfs het korte label nog lang, en "de hele stof" zegt daar niets extra:
+    //: dat is de normale reeks. Alleen een fractie verdient daar een vermelding.
     function kortHoed(s) {
-      const h = (s.hoedanigheid_naam || "").toLowerCase();
-      if (h.startsWith("opgeloste")) return "opgelost";
-      if (h.startsWith("particulair")) return "particulair";
-      if (h.startsWith("niet van toepassing")) return "";
-      return s.hoedanigheid_naam;
+      return isFractie(s) ? hoedLabel(s) : "";
     }
 
     function bindStofkiezer(m) {

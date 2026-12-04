@@ -208,6 +208,7 @@ def _stof(s: dict, waterlichaam: str | None) -> dict:
     return {
         "code": s.get("code"), "naam": s.get("naam"),
         "hoedanigheid_naam": s.get("hoedanigheid_naam"),
+        "hoedanigheid_uitleg": s.get("hoedanigheid_uitleg"),
         "gemeten": gemeten, "eenheid": eenheid,
         "getoetste_waarde": s.get("getoetste_waarde"),
         "vergund": vergund,
