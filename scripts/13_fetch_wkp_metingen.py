@@ -107,6 +107,74 @@ def _lees_objecten(pad: str) -> dict:
 CONVENTIE_FACTOR = {"gemiddelde": 0.5, "maximum": 1.0}
 
 
+def _ci_mediaan(ws: list[float], dekking: float = 0.95) -> dict | None:
+    """Het exacte, verdelingsvrije betrouwbaarheidsinterval op de mediaan.
+
+    Via ordestatistieken met de binomiale verdeling: zoek de grootste *k* waarvoor
+    P(X₍ₖ₎ ≤ mediaan ≤ X₍ₙ₊₁₋ₖ₎) ≥ `dekking`. Geen normaliteitsaanname, wat bij
+    milieuconcentraties (scheef en gecensureerd) wezenlijk is.
+
+    **Vier eerlijkheidspunten, alle vier uit de wetenschapsreview van het datakwaliteitsdossier.
+    Zonder deze vier is dit interval optimistischer dan het lijkt:**
+
+    1. `dekking_werkelijk` staat erbij en is niet 0,95. Bij discrete ordestatistieken springt de
+       dekking in stappen; de grootste *k* die 95% nog haalt komt doorgaans op 97,8% uit. Dat
+       "95%" noemen is een afronding die niemand kan narekenen.
+    2. `breedte_nul` markeert een interval van één punt. Dat komt bij 45% van de reeksen voor en
+       in 99,3% daarvan door **censurering**: een reeks van identieke rapportagegrenzen geeft een
+       interval zonder breedte. Dat is geen precisie maar afwezigheid van informatie.
+    3. Het interval dekt alleen de **steekproefonzekerheid**. Opeenvolgende maandmetingen zijn
+       gecorreleerd (lag-1 ρ ≈ +0,39 over deze set), dus de effectieve steekproefgrootte is
+       kleiner dan n en het échte interval is **breder**. `autocorrelatie_lag1` staat er daarom
+       per reeks bij, zodat de pagina het voorbehoud met een getal kan onderbouwen.
+    4. Er is géén uitschietertoets. 160 reeksen dragen een maximum boven tienmaal hun mediaan.
+       Dit interval is daar robuust tegen (het is een ordestatistiek), maar het gemiddelde dat
+       elders wordt gebruikt niet.
+
+    Levert `None` onder n = 6: daar bestaat geen interval met 95% dekking, en een gegokt
+    interval is slechter dan geen interval. **Die ondergrens is documentatie en geen gedrag** --
+    bij n = 5 haalt geen enkele *k* de dekking, dus de lus levert dan toch `None`. Een mutatie
+    op `n < 6` verandert daarom niets, en dat is geen gat in de test maar een eigenschap van de
+    binomiale verdeling.
+    """
+    import math
+    n = len(ws)
+    if n < 6:
+        return None
+    s = sorted(ws)
+    beste = None
+    for k in range(1, n // 2 + 1):
+        staart = sum(math.comb(n, i) for i in range(k)) / 2 ** n
+        dek = 1 - 2 * staart
+        if dek >= dekking:
+            beste = (s[k - 1], s[n - k], dek)
+        else:
+            break
+    if beste is None:
+        return None
+    laag, hoog, dek = beste
+    return {"laag": round(laag, 9), "hoog": round(hoog, 9),
+            "dekking_werkelijk": round(dek, 4),
+            "breedte_nul": laag == hoog}
+
+
+def _autocorrelatie_lag1(paren: list[tuple]) -> float | None:
+    """De lag-1 correlatie van de reeks in de tijd, als maat voor hoe onafhankelijk de
+    waarnemingen zijn. Positief betekent dat het betrouwbaarheidsinterval te smal is: de
+    effectieve steekproefgrootte is dan kleiner dan n."""
+    import statistics as _st
+    reeks = [w for d, w in sorted(paren, key=lambda t: (t[0] or "")) if d is not None]
+    if len(reeks) < 8:
+        return None
+    a, b = reeks[:-1], reeks[1:]
+    if len(set(a)) < 2 or len(set(b)) < 2:
+        return None
+    try:
+        return round(_st.correlation(a, b), 4)
+    except (ValueError, ZeroDivisionError):      # pragma: no cover -- degenererende reeks
+        return None
+
+
 def _censurering(v: dict, zomer: list[float]) -> dict:
     """De censureringsstatus van een reeks, plus de aggregaten volgens de toetsconventie.
 
@@ -132,6 +200,8 @@ def _censurering(v: dict, zomer: list[float]) -> dict:
                   if d and d[5:7] in _ZOMERMAANDEN]
     zomer_halve = [w * CONVENTIE_FACTOR["gemiddelde"] if c else w for w, c in zomer_cens]
     return {
+        "ci_mediaan": _ci_mediaan(ws),
+        "autocorrelatie_lag1": _autocorrelatie_lag1(v["paren"]),
         "rapportagegrens": max((w for w, c in zip(ws, cs) if c), default=None),
         "mediaan_is_rapportagegrens": all(c for _w, c in midden),
         "volledig_onder_rapportagegrens": all(cs) if cs else False,

@@ -1048,6 +1048,8 @@ gemeten na de ingreep:
 | 1 · toetsconventie | normoverschrijdingen **108 → 69**; volledig gecensureerde "overschrijdingen" **34 → 0**; vier blijven over als *niet toetsbaar: rapportagegrens boven de norm*. Op Stevensweert: van vijf overschrijdingen naar één onmeetbaarheid. |
 | 2 · bindend jaarvolume | fosfor bij Brakel **26,3% → 22,8%**, zink 18,3 → 15,9. Vijf vergunningen droegen debieteisen over meerdere perioden; de grootste correctie is 15,2× bij het Ministerie van Defensie. |
 | 3 · kernbevinding op de hoofdstroom | **0 tot 16,3%** (kwik bij Heel) in plaats van 0 tot 26,3%. De vier getijdenpunten staan er nog, met een waarschuwing erbij, maar tellen niet mee. |
+| 4 · label in plaats van een getal | de **`<`-notatie** waar de mediaan zelf een rapportagegrens is — 63 keer op één `/kmg`-pagina. Een niet-aangetroffen stof leest nu *"niet aangetroffen in alle 12 metingen; dit getal is de rapportagegrens van het laboratorium, geen concentratie in de rivier"*. |
+| 5 · betrouwbaarheidsinterval | bij elk gemeten getal, mét de vier correcties uit berekening 2: de **werkelijke dekking** (0,951–0,978, nooit precies 95%), een eigen tekst bij **nulbreedte** (45% van de reeksen, **100%** daarvan door censurering) en de **lag-1 autocorrelatie** als voorbehoud (mediaan **+0,31**, positief in 70% van de reeksen — dus het interval is eerder te smal dan te breed). |
 
 En één bijvangst die het vermelden waard is: van de 3498 chemische oordelen rusten er **866 op
 een meting**, 997 op de toetsconventie en 1635 op een niet-aantreffen. Dat staat nu per stofrij

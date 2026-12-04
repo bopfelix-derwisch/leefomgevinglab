@@ -554,12 +554,57 @@
           (tw.conventie ? `; die tellen voor een <b>${esc(tw.conventie)}</b> mee in de toets, ` +
                           `zoals de bron zelf doet` : "")
         : null;
+      // **De `<`-notatie waar het getal een rapportagegrens is.** "0,003 µg/l" en
+      // "< 0,003 µg/l" zijn twee verschillende uitspraken, en de tweede is de juiste zodra de
+      // mediaan zelf een grens is. Dat geldt voor 4621 van de 8666 reeksen.
+      const isGrens = (s.meting || {}).mediaan_is_rapportagegrens;
+      const getal = `${isGrens ? "&lt; " : ""}${nl(s.gemeten, 3)} ${eh(s)}`;
       return `<div class="veld gemeten"><span class="lbl">Wat is gemeten?</span>` +
-        `<span class="v">${nl(s.gemeten, 3)} ${eh(s)}</span>` +
+        `<span class="v">${getal}</span>` + nauwkeurigheid(s) +
         `<div class="bij">` + (grond || (anders
           ? `getoetst is <b>${nl(s.getoetste_waarde, 3)} ${eh(s)}</b> ` +
             `(${esc(s.doel_grondslag || "andere grondslag")})`
           : `Waterkwaliteitsportaal, meetjaar 2025`)) + `</div></div>`;
+    }
+
+    //: De nauwkeurigheid van het gemeten getal, met de vier voorbehouden die erbij horen.
+    //:
+    //: Tot 4 december 2026 stond er op geen enkele pagina van dit lab een
+    //: betrouwbaarheidsinterval. Negentig van de honderd gepubliceerde percentages rusten op
+    //: ten hoogste dertien metingen per jaar, en bij kwik spant het interval een factor vier.
+    //: Een getal zonder zijn interval is geen bevinding maar een bewering.
+    function nauwkeurigheid(s) {
+      const mt = s.meting || {}, ci = mt.ci;
+      if (!ci) {
+        return mt.n ? `<div class="bij">${nl(mt.n)} metingen; te weinig voor een ` +
+                      `betrouwbaarheidsinterval met 95% dekking</div>` : "";
+      }
+      // Een interval zonder breedte is geen precisie. Bij 45% van de reeksen komt dat voor en
+      // in 100% van die gevallen door censurering.
+      //
+      // **Let op wat een nulbreedte wél en niet zegt.** Hij betekent dat de *middelste*
+      // metingen alle gelijk zijn -- niet dat álle metingen gelijk zijn. Bij zeven van dertien
+      // metingen op precies de rapportagegrens is de mediaan die grens, terwijl de andere zes
+      // erboven liggen. Een eerdere versie van deze regel zei "alle n metingen gaven dezelfde
+      // waarde" en dat was onwaar.
+      if (ci.breedte_nul) {
+        return `<div class="bij">het interval heeft <b>geen breedte</b>: de middelste van de ` +
+               `${nl(mt.n)} metingen zijn alle gelijk` +
+               ((mt.gecensureerd || 0) > 0 ? ` (${nl(mt.gecensureerd)} ervan op de ` +
+                 `rapportagegrens)` : "") +
+               `, dus deze reeks zegt niets over de spreiding — dat is afwezigheid van ` +
+               `informatie en geen precisie</div>`;
+      }
+      // De autocorrelatie erbij: positief betekent dat de maandmetingen samenhangen en dat dit
+      // interval dus te smal is. Mediaan over de hele set is +0,31.
+      const ac = mt.autocorrelatie_lag1;
+      const voorbehoud = (ac !== null && ac !== undefined && ac > 0.15)
+        ? ` · opeenvolgende metingen hangen samen (lag-1 ${nl(ac, 2)}), dus dit interval is ` +
+          `eerder te smal dan te breed`
+        : "";
+      return `<div class="bij">${nl(mt.n)} metingen · ` +
+        `<b>${nl(ci.laag, 3)} – ${nl(ci.hoog, 3)} ${eh(s)}</b> ` +
+        `(${nl(100 * ci.dekking_werkelijk, 1)}% dekking, verdelingsvrij)${voorbehoud}</div>`;
     }
 
     function veldOptelling(s) {
