@@ -854,9 +854,9 @@ LABLIJN = [
     {
         "thema": "samenhang",
         "wat": "De optelsom die volgens de Rekenkamer niet te maken is, maakt dit lab wél — op "
-               "één publiek register, voor één stroomgebied. Over negen meetpunten verklaart "
-               "het vergunde deel 0 tot 26,3% van wat er gemeten wordt. Dat weerlegt niets: het "
-               "laat zien hoe ver je komt met wat openbaar is, en waar het ophoudt.",
+               "één publiek register, voor één stroomgebied. Op de hoofdstroom van de Maas "
+               "verklaart het vergunde deel 0 tot 16,3% van wat er gemeten wordt. Dat weerlegt "
+               "niets: het laat zien hoe ver je komt met wat openbaar is, en waar het ophoudt.",
         "waar": "/maaskaart",
         "hoe": "Vergunde vrachten uit de Atlas voor een Schone Maas, opgeteld per waterlichaam "
                "met de stroomvolgorde als labkeuze — geen brongegeven.",
@@ -879,10 +879,10 @@ LABLIJN = [
     },
     {
         "thema": "achteraf",
-        "wat": "Het vergunde deel verklaart 0 tot 26,3% van wat er in de rivier gemeten wordt. "
-               "Scherper nog: van de 899 stof-puntcombinaties die te toetsen zijn, stelt in 799 "
-               "géén enkele vergunning een grens. Wie alleen naar vergunningen kijkt, kijkt "
-               "hoogstens naar een kwart van één achtste van het probleem.",
+        "wat": "Op de hoofdstroom van de Maas verklaart het vergunde deel 0 tot 16,3% van wat "
+               "er in de rivier gemeten wordt; de getijdenpunten blijven erbuiten omdat een "
+               "verdunningsmodel daar niet geldt. Scherper nog: van de 561 stof-puntcombinaties "
+               "die te toetsen zijn, stelt in 547 géén enkele vergunning een grens.",
         "waar": "/kmg",
         "hoe": "Vergunde vrachten uit de Atlas tegen gemeten waarden uit het "
                "Waterkwaliteitsportaal, met de stroomvolgorde als labkeuze.",

@@ -1040,6 +1040,27 @@ toe leidt.
 
 ## 8. Wat ik zou veranderen, naar effect en kosten
 
+**Stand op 4 december 2026: de eerste drie zijn gebouwd.** Wat zij werkelijk opleverden,
+gemeten na de ingreep:
+
+| maatregel | effect, gemeten |
+|---|---|
+| 1 · toetsconventie | normoverschrijdingen **108 → 69**; volledig gecensureerde "overschrijdingen" **34 → 0**; vier blijven over als *niet toetsbaar: rapportagegrens boven de norm*. Op Stevensweert: van vijf overschrijdingen naar één onmeetbaarheid. |
+| 2 · bindend jaarvolume | fosfor bij Brakel **26,3% → 22,8%**, zink 18,3 → 15,9. Vijf vergunningen droegen debieteisen over meerdere perioden; de grootste correctie is 15,2× bij het Ministerie van Defensie. |
+| 3 · kernbevinding op de hoofdstroom | **0 tot 16,3%** (kwik bij Heel) in plaats van 0 tot 26,3%. De vier getijdenpunten staan er nog, met een waarschuwing erbij, maar tellen niet mee. |
+
+En één bijvangst die het vermelden waard is: van de 3498 chemische oordelen rusten er **866 op
+een meting**, 997 op de toetsconventie en 1635 op een niet-aantreffen. Dat staat nu per stofrij
+op `/maaskaart`.
+
+**Wat bewust níet is gedaan.** De drempel van `norm_overschreden_bovenstrooms` staat op 1 en
+geeft daardoor zwaarte `hoog` op tien van de tien waterlichamen — ook ná maatregel 1, want de
+omvang daalde van 14–3 naar 9–2 maar bleef overal boven de drempel. Het signaal waarmee een
+inspecteur sorteert onderscheidt dus nog steeds niets. **Een nieuwe drempel kiezen is een
+oordeel over wat urgent is, en dat is vragenset T4** — niet iets om in dit lab te verzinnen.
+
+---
+
 **⚠️ Deze rangorde is na review omgegooid.** Versie 1 zette het repareren van de wéérgave
 bovenaan; drie reviewers wezen erop dat de **beslissing** eronder fout is, en dan repareert het
 display het verkeerde.

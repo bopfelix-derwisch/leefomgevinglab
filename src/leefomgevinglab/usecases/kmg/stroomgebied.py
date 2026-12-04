@@ -69,6 +69,45 @@ def codes_in_district(register: dict, district: str = DISTRICT_MAAS) -> list[str
     return list((register.get("per_district") or {}).get(district) or [])
 
 
+#: KRW-watertypen waarop een eendimensionaal verdunningsmodel niet geldt. `R8` is zoet
+#: getijdenwater, `O2b` overgangswater, `K0`/`K1` kustwater.
+#:
+#: **Waarom dit erin moet.** Dit lab sluit kustwater al uit met een expliciet argument: het
+#: toerekeningsmodel deelt een vracht door een jaarafvoer, en voor kustwater bestaat die
+#: grootheid niet (`toerekening.ZONDER_POSITIE`). Dat argument werd niet consistent toegepast:
+#: vier van de negen Maas-meetpunten liggen op R8 of O2b, en zij dragen zes van de tien hoogste
+#: toegerekende aandelen, inclusief het hoogste.
+#:
+#: Chloride bevestigt het empirisch — het bezinkt niet en breekt niet af, dus het is de
+#: conservatieve tracer bij uitstek. Mediane concentratie: 34 mg/l bij Eijsden (het zoete
+#: Maas-eindlid), 48 bij Brakel, 67–68 bij Bovensluis en Stad aan 't Haringvliet, en **87 bij
+#: Haringvlietsluis** — boven zowel de Maas (34) als de Rijn (65). Er mengt daar een zoute derde
+#: bron bij, en dan is er geen één-op-één verdunning meer.
+#:
+#: Zie `docs/datakwaliteitsdossier-maas.md` bevinding D3.
+GETIJDE_WATERTYPEN = frozenset({"R8", "O2b", "K0", "K1"})
+
+
+def watertype(register: dict, code: str | None) -> str | None:
+    if not code:
+        return None
+    return (register.get("waterlichamen") or {}).get(code, {}).get("watertype")
+
+
+def is_hoofdstroom(register: dict, code: str | None) -> bool | None:
+    """Of op dit waterlichaam een eendimensionaal verdunningsmodel geldig is.
+
+    Drie uitkomsten, en de derde is er met opzet: `True` (rivier of meer zonder getijde),
+    `False` (getijden-, overgangs- of kustwater) en **`None`** als het register het watertype
+    niet kent. Dat laatste als `True` behandelen zou de uitzondering stil laten wegvallen op
+    precies de plekken waar het register onvolledig is.
+    """
+    wt = watertype(register, code)
+    if not wt:
+        return None
+    return wt not in GETIJDE_WATERTYPEN
+
+
 def naam_van(register: dict, code: str | None) -> str | None:
     if not code:
         return None

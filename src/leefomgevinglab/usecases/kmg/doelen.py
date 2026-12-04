@@ -60,6 +60,53 @@ def laad_normen(pad: str) -> dict:
     return {**d, "beschikbaar": True}
 
 
+#: Het veld in de verdichte meetset dat bij een grondslag hoort, in twee varianten: zoals
+#: gemeten, en met de toetsconventie voor niet-aangetroffen stoffen toegepast (`scripts/13`,
+#: `CONVENTIE_FACTOR`). De conventie is uit `krw_normen.json` afgeleid en niet aangenomen.
+_GRONDSLAGVELD = {
+    "jaargemiddelde": ("jaargemiddelde", "jaargemiddelde_conventie"),
+    "maximum": ("maximum", "maximum_conventie"),
+    "zomergemiddelde": ("zomergemiddelde", "zomergemiddelde_conventie"),
+}
+
+
+def getoetste_waarde(stof: dict, grondslag: str) -> dict:
+    """De waarde waartegen getoetst wordt, met de toetsconventie toegepast en benoemd.
+
+    **Dit is de reparatie van de duurste fout in het datakwaliteitsdossier (A1/A5).** Dit lab
+    gebruikte de ruwe `<`-waarde van een niet-aangetroffen stof en publiceerde daardoor 31
+    normoverschrijdingen die Rijkswaterstaat in hetzelfde bestand als `Voldoet` beoordeelt — alle
+    vijf bij Stevensweert bijvoorbeeld, waar de rapportagegrens boven de norm ligt.
+
+    Drie uitkomsten, en het onderscheid ertussen is de hele winst:
+
+    * **meting** — niets gecensureerd, het getal is een concentratie;
+    * **conventie** — er zijn gecensureerde waarnemingen, en die gaan bij een gemiddelde voor
+      een halve rapportagegrens mee en bij een maximum voor de volle grens. Het oordeel rust dan
+      deels op een afspraak en niet op een meting, en dat hoort erbij te staan;
+    * **niet aangetroffen** — élke waarneming is een grens. Er ís dan geen concentratie; het
+      enige dat de reeks zegt, is dat de stof onder de grens bleef.
+    """
+    veld, veld_conv = _GRONDSLAGVELD.get(grondslag, (grondslag, None))
+    ruw = stof.get(veld)
+    conv = stof.get(veld_conv) if veld_conv else None
+    gecensureerd = int(stof.get("onder_rapportagegrens") or 0)
+    niet_aangetroffen = bool(stof.get("volledig_onder_rapportagegrens"))
+    if not gecensureerd or conv is None:
+        return {"waarde": ruw, "herkomst": "meting", "gecensureerd": gecensureerd,
+                "niet_aangetroffen": False, "rapportagegrens": stof.get("rapportagegrens")}
+    return {
+        "waarde": conv,
+        "herkomst": "niet aangetroffen" if niet_aangetroffen else "conventie",
+        "gecensureerd": gecensureerd,
+        "niet_aangetroffen": niet_aangetroffen,
+        "rapportagegrens": stof.get("rapportagegrens"),
+        "conventie": ("halve rapportagegrens" if grondslag != "maximum"
+                      else "volle rapportagegrens"),
+        "ruw": ruw,
+    }
+
+
 def chemisch(normenset: dict, meetpunt: str | None, stof: dict) -> dict | None:
     """De chemische norm voor deze stof op dit meetpunt, of None als die er niet is.
 
@@ -77,11 +124,33 @@ def chemisch(normenset: dict, meetpunt: str | None, stof: dict) -> dict | None:
     if not kandidaten:
         return None
     leidend = next((n for n in kandidaten if n["grondslag"] == "jaargemiddelde"), kandidaten[0])
-    waarde = stof.get(leidend["grondslag"])
+    toets_waarde = getoetste_waarde(stof, leidend["grondslag"])
+    waarde = toets_waarde["waarde"]
     if waarde is None:
         return None
+    # **Een niet-aangetroffen stof waarvan zelfs de conventiewaarde boven de norm ligt, is geen
+    # overschrijding maar een onmeetbaarheid.** De rapportagegrens van het laboratorium ligt dan
+    # boven de norm, en dan kan geen enkele meting ooit aantonen dat de norm gehaald wordt --
+    # in beide richtingen. Dit als overschrijding melden is wat dit lab 31 keer deed; het is een
+    # eigenschap van het meetnet en hoort een eigen uitkomst te krijgen.
+    if toets_waarde["niet_aangetroffen"] and waarde > leidend["norm"]:
+        return {"beschikbaar": False, "soort": "niet toetsbaar: rapportagegrens boven de norm",
+                "element": leidend["parameter"], "element_naam": stof.get("naam"),
+                "eenheid": leidend["eenheid"], "grondslag": leidend["grondslag"],
+                "goed_tot": leidend["norm"], "getoetste_waarde": waarde,
+                "toets_waarde": toets_waarde,
+                "reden": (f"{stof.get('naam') or leidend['parameter']} is op dit meetpunt in geen "
+                          f"enkele van de {stof.get('n')} metingen aangetroffen; de "
+                          f"rapportagegrens ({toets_waarde['rapportagegrens']} "
+                          f"{leidend['eenheid']}) ligt zelfs na toepassing van de "
+                          f"toetsconventie boven de norm ({leidend['norm']}). Of de norm "
+                          f"gehaald wordt, is met dit meetnet niet vast te stellen")}
     return {
         "beschikbaar": True, "soort": "chemische norm",
+        # Waarop het oordeel rust: een meting, een conventie, of een niet-aantreffen. Zonder dit
+        # veld is 'Voldoet' op grond van een halve rapportagegrens niet te onderscheiden van
+        # 'Voldoet' op grond van een gemeten concentratie.
+        "toets_waarde": toets_waarde,
         "element": leidend["parameter"], "element_naam": stof.get("naam"),
         "eenheid": leidend["eenheid"], "grondslag": leidend["grondslag"],
         "goed_tot": leidend["norm"], "getoetste_waarde": waarde,
@@ -216,7 +285,8 @@ def toets(doelenset: dict, waterlichaam: str | None, stof: dict,
                 "reden": (f"voor {stof.get('naam') or code} staat geen doel bij dit waterlichaam, "
                           f"en op dit meetpunt is er ook geen KRW-toets voor deze stof")}
 
-    waarde = stof.get("zomergemiddelde")
+    toets_waarde = getoetste_waarde(stof, doel.get("grondslag") or "zomergemiddelde")
+    waarde = toets_waarde["waarde"]
     if waarde is None:
         return {"beschikbaar": False, "soort": "grondslag ontbreekt",
                 "reden": (f"het doel geldt voor het {doel.get('grondslag') or 'zomergemiddelde'}, "
@@ -229,6 +299,7 @@ def toets(doelenset: dict, waterlichaam: str | None, stof: dict,
         # pagina, en dat is juist het onderscheid dat ertoe doet: een doel wordt pér waterlichaam
         # vastgesteld, een norm geldt landelijk voor alle oppervlaktewater.
         "soort": "doel per waterlichaam",
+        "toets_waarde": toets_waarde,
         "element": doel.get("code"), "element_naam": doel.get("naam"),
         "eenheid": doel.get("eenheid"), "grondslag": doel.get("grondslag"),
         "goed_tot": goed_tot,

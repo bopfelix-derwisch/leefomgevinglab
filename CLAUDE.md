@@ -611,6 +611,89 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   getallen bewust omgekeerd aan de intuïtieve "neem de bovengrens", zodat een terugkeer naar het
   maximum omvalt.
 
+- **⚠️⚠️ De toetsconventie: dit lab publiceerde 31 normoverschrijdingen die de bron zelf
+  `Voldoet` noemt** (gevonden en gerepareerd 2026-12-04; volledige analyse in
+  `docs/datakwaliteitsdossier-maas.md`, reviews in `docs/reviews/`).
+  **`Limietsymbool = '<'` betekent dat de stof niet boven de rapportagegrens is aangetroffen en
+  dat de waarde ín het veld die grens is — geen meting.** Dat geldt voor **4621 van de 8666**
+  reeksen (de mediaan zélf is daar een grens) en voor **3461** is élke waarneming dat. Op de
+  negen Maas-punten: 577 van 1105 stofrijen.
+  **Het was geen presentatiefout maar een beslissingsfout.** `doelen.toets()` kende
+  `onder_rapportagegrens` niet, dus de censurering werkte door in de normtoetsing: van de 108
+  berekende overschrijdingen rustten er 58 op een gecensureerde reeks en **34 op een reeks
+  waarin élke meting een non-detect is**. Die gingen als `t:Overschrijding` de toezichtgraaf in.
+  **En de conventie stond in een bestand dat dit lab al in huis had.** In `krw_normen.json` is
+  `getoetst / rapportagegrens` bij grondslag **jaargemiddelde exact 0,500 in 1026 van de 1513**
+  gevallen en bij **maximum exact 1,000 in 843 van 1156**. RWS vult dus een halve
+  rapportagegrens in; dit lab gebruikte de ruwe waarde en kwam op het dubbele uit. Alle vijf
+  "overschrijdingen" bij Stevensweert krijgen van RWS het oordeel **`Voldoet`**.
+  Gerepareerd in `scripts/13` (`CONVENTIE_FACTOR`, plus `rapportagegrens`,
+  `mediaan_is_rapportagegrens`, `volledig_onder_rapportagegrens` en de conventie-aggregaten per
+  reeks) en `kmg/doelen.getoetste_waarde()`. Uitkomst: **108 → 69 overschrijdingen**, volledig
+  gecensureerde van **34 → 0**.
+  **Een rapportagegrens bóven de norm is geen overschrijding maar een onmeetbaarheid.** Blijft
+  ook de halve grens boven de norm, dan kan met dit meetnet niet worden vastgesteld of de norm
+  gehaald wordt — in geen van beide richtingen. Dat is nu een eigen uitkomst
+  (`soort: "niet toetsbaar: rapportagegrens boven de norm"`, 4 gevallen) waarop
+  `context.is_overschreden` niet aanslaat.
+  **⚠️ Let op bij het testen hiervan.** Een test die zijn reeks met de hand bouwt en
+  `jaargemiddelde_conventie` zelf invult, raakt `scripts/13` nooit — zet `CONVENTIE_FACTOR` daar
+  terug op 1,0 en zo'n test blijft groen terwijl élke gepubliceerde toets weer op de volle grens
+  rust. Dat gat bleek uit een mutatie en is gedicht met een test op `_censurering` zelf.
+  **De verdeling die hieruit volgt is de eerlijkste uitspraak die dit lab over zijn eigen data
+  doet:** van de 3498 chemische oordelen rusten er **866 op een meting**, 997 op de conventie en
+  1635 op een niet-aantreffen. Dat staat per stofrij op `/maaskaart`.
+
+- **⚠️ Het bindende jaarvolume: een piekdebiet is niet het volume dat er een jaar door gaat**
+  (gerepareerd 2026-12-04, `atlas_register.jaarvolume_m3`).
+  `_debiet_m3_per_uur()` nam het **maximum** over alle debieteisen en rekende dat ×8760. Alle
+  debieteisen moeten echter **gelijktijdig** gehaald worden, dus het jaarvolume is het
+  **minimum** van hun jaarequivalenten — dezelfde regel als bij de vrachteisen, één laag lager.
+  Vijf vergunningen dragen eisen over meerdere perioden die een gepubliceerde vracht raken; bij
+  het Ministerie van Defensie (`LB1994/11341`) rekende dit lab met 1825 m³/jaar waar de
+  vergunning er 120 toestaat — **factor 15,2**. De piek blijft apart bestaan als
+  `debiet_m3_per_uur` (dat is wat de vergunning per uur toestaat en hoort op de pagina); het
+  nieuwe `jaarvolume_m3` is wat een concentratie naar een jaarvracht omrekent.
+  **Dit kwam uit de weerlegging van een bevinding van dit lab zelf.** Het dossier meldde eerst
+  dat één vergunning intern een factor 599 uiteenliep (O-I Manufacturing). Een reviewer stelde
+  de toets voor die dat omkeerde: **deel de jaarvracht door de concentratie-eis en het bedoelde
+  debiet valt eruit.** O-I geeft over vier stoffen 125.000 / 133.333 / 133.333 / 133.333
+  m³/**jaar** — spreiding 1,07×, volkomen consistent. Het was óns debietgetal dat 598,6× te hoog
+  stond. Die deling is nu `scripts/datakwaliteit/11_verifieer_vergunning.py` en zij hoort bij
+  elke nieuwe vergunningbron als plausibiliteitstoets te draaien.
+  **En het veld dat het antwoord al droeg:** 54 van de 58 debietrijen hebben
+  `Bewerkingsmethode = "Maximum waarde"`. Dat veld wordt opgehaald en in nul berekeningen
+  gebruikt — de negen-van-de-33-kolommen nog een keer, één laag dieper.
+
+- **⚠️⚠️ Vier van de negen meetpunten liggen op water waar het eigen model niet geldt**
+  (`kmg/stroomgebied.is_hoofdstroom`, 2026-12-04).
+  Dit lab sluit kustwater uit met een expliciet argument: het toerekeningsmodel deelt een vracht
+  door een jaarafvoer, en die grootheid bestaat daar niet. **Dat argument werd niet consistent
+  toegepast.** `krw_waterlichamen.json` zegt zelf dat `NL94_11` (Haringvlietsluis) categorie
+  **Overgangswater** is (type O2b) en dat `NL94_1/_5/_6/_10` type **R8** dragen — zoet
+  getijdenwater — en alle vijf stonden in de stroomvolgorde. Omgekeerd zit `NL91JK`
+  (Julianakanaal, categorie **Meer**) er wél in terwijl `NL90_1` (óók Meer, 18 vergunningen) er
+  juist om die reden uit is.
+  **Chloride bewijst het, als conservatieve tracer** — het bezinkt niet en breekt niet af.
+  Mediaan: **34 mg/l** bij Eijsden (het zoete Maas-eindlid), 48 bij Brakel, 67 en 68 bij
+  Bovensluis en Stad aan 't Haringvliet, **87 bij de Haringvlietsluis** — boven zowel de Maas
+  (34) als de Rijn (65). Daar mengt een zoute derde bron bij.
+  **Gevolg voor de kernbevinding:** zes van de tien hoogste toegerekende aandelen stonden op dat
+  water, inclusief het hoogste. Hoogste op de **hoofdstroom** (R7/R16): **16,3%**; op
+  getijdenwater 22,8%. De gepubliceerde zin is daarom **"op de hoofdstroom van de Maas verklaart
+  het vergunde deel 0 tot 16,3%"**, en `test_kernbevinding` filtert op `hoofdstroom is True`.
+  `is_hoofdstroom()` heeft **drie** uitkomsten: `None` bij een onbekend watertype is geen `True`
+  — niet weten of het model geldt, is geen grond om te publiceren.
+
+- **⚠️ Een drempel die iedereen haalt, sorteert niets — en dat staat nog open.**
+  `signalen.DREMPELS["norm_overschreden_bovenstrooms"]` is 1, en `zwaarte()` geeft `hoog` zodra
+  de drempel gehaald is. Omvang per waterlichaam is 9·8·8·8·7·7·7·5·5·2, dus **zwaarte `hoog` op
+  tien van de tien** — het signaal waarmee een inspecteur sorteert onderscheidt niets. Dit is de
+  `wasstraat.op_orde`-fout voor de derde keer, nu in de prioritering. Maatregel 1 haalde de
+  vals-positieven eruit (omvang was 14–3) maar niet dit. **Een nieuwe drempel kiezen is een
+  oordeel over wat urgent is en hoort bij een toezichthouder**, niet bij dit lab; de vraag staat
+  als T4 in het dossier.
+
 - **⚠️ "Niet van toepassing" stond 327 keer op één pagina** (gecorrigeerd 2026-12-04, naar aan
   leiding van Bobs vraag *"waarom staat overal niet van toepassing"*). De Aquo-omschrijving van
   `HoedanigheidCode = NVT` is letterlijk "Niet van toepassing", en **6791 van de 8666 reeksen**

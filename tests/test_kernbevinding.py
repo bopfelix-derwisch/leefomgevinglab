@@ -23,14 +23,52 @@ PLEKKEN = (STATIC / "index.html", STATIC / "demo.html", BEVINDINGEN)
 
 
 def _bereik() -> tuple[float, float]:
-    """Het laagste en hoogste toegerekende aandeel in de snapshot. Een stof zonder toerekening
-    (`aandeel_pct is None`, bv. een opgeloste fractie tegen een totaalvergunning) telt niet mee:
-    dat is geen nul maar een onvergelijkbaarheid."""
+    """Het laagste en hoogste toegerekende aandeel **op de hoofdstroom**.
+
+    Twee filters, en elk ervan is een bevinding uit `docs/datakwaliteitsdossier-maas.md`:
+
+    * een stof zonder toerekening (`aandeel_pct is None`, bijvoorbeeld een opgeloste fractie
+      tegen een totaalvergunning) telt niet mee — dat is geen nul maar een onvergelijkbaarheid;
+    * een meetpunt dat **niet op de hoofdstroom** ligt telt niet mee. Vier van de negen punten
+      liggen op zoet getijdenwater (R8) of overgangswater (O2b), en dit lab sluit kustwater al
+      uit met precies het argument dat een jaarafvoer daar niet bestaat (bevinding D3). Zij
+      dragen zes van de tien hoogste aandelen, dus zonder dit filter publiceert de homepagina
+      een maximum dat op water staat waar het model niet geldt.
+
+    `hoofdstroom is None` (register onbekend) telt óók niet mee: niet weten of het model geldt
+    is geen grond om te publiceren.
+    """
     d = json.loads(OVERZICHT.read_text(encoding="utf-8"))
-    aandelen = [s["aandeel_pct"] for p in d["punten"] for s in p["stoffen"]
+    punten = [p for p in d["punten"] if p.get("hoofdstroom") is True]
+    assert punten, ("de snapshot draagt geen enkel hoofdstroompunt; draai "
+                    "scripts/14_bouw_kmg_overzicht.py met --waterlichamen")
+    aandelen = [s["aandeel_pct"] for p in punten for s in p["stoffen"]
                 if s.get("aandeel_pct") is not None]
-    assert aandelen, "de snapshot draagt geen enkel toegerekend aandeel"
+    assert aandelen, "de snapshot draagt geen enkel toegerekend aandeel op de hoofdstroom"
     return min(aandelen), max(aandelen)
+
+
+def test_de_getijdenpunten_worden_uitgesloten_en_niet_stil_meegeteld():
+    """**De regressie die deze hele correctie ongedaan zou maken.**
+
+    Het maximum over álle punten is hoger dan dat over de hoofdstroom, want de getijdenpunten
+    dragen de hoogste aandelen. Verdwijnt het filter, dan verschijnt dat hogere getal weer op de
+    homepagina — zonder dat er iets omvalt. Daarom pint deze test dat de twee verschíllen.
+    """
+    if not OVERZICHT.exists():
+        pytest.skip(f"{OVERZICHT} ontbreekt; draai scripts/14_bouw_kmg_overzicht.py")
+    d = json.loads(OVERZICHT.read_text(encoding="utf-8"))
+    alles = [s["aandeel_pct"] for p in d["punten"] for s in p["stoffen"]
+             if s.get("aandeel_pct") is not None]
+    _laag, hoofd = _bereik()
+    assert max(alles) > hoofd, (
+        "het maximum over alle punten is niet hoger dan dat over de hoofdstroom; als dat "
+        "werkelijk zo is, controleer of `hoofdstroom` in de snapshot nog gevuld wordt")
+    # En elk uitgesloten punt draagt een watertype dat de uitsluiting verklaart.
+    from leefomgevinglab.usecases.kmg import stroomgebied
+    for p in d["punten"]:
+        if p.get("hoofdstroom") is False:
+            assert p.get("watertype") in stroomgebied.GETIJDE_WATERTYPEN, p["code"]
 
 
 def _nl(x: float) -> str:

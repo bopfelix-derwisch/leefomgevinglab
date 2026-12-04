@@ -75,17 +75,30 @@ _CONCENTRATIE = {
     "microgram per liter": 0.001,
 }
 
-# Eenheid → factor naar kubieke meter per uur. "kubieke met per etmaal" is een tikfout in de
-# bron; hij staat er echt zo in, dus hij wordt hier ook zo herkend.
-_DEBIET = {
-    "kubieke meter per uur": 1.0,
-    "kubieke meter per dag": 1 / 24,
-    "kubieke met per etmaal": 1 / 24,
-    "kubieke meter per etmaal": 1 / 24,
-    "kubieke meter per week": 1 / 168,
-    "kubieke meter per jaar": 1 / 8760,
-    "kubieke meter per seconde": 3600.0,
+# Eenheid → (factor naar kubieke meter per uur, de periode waarover de eis geldt). "kubieke met
+# per etmaal" is een tikfout in de bron; hij staat er echt zo in, dus hij wordt hier ook zo
+# herkend.
+#
+# **De periode is er op 4 december 2026 bij gekomen en zij is wezenlijk.** Een eis in m³/uur is
+# een piekcapaciteit; een eis in m³/jaar is het jaarvolume. Beide naar m³/uur omrekenen en dan
+# het maximum nemen — wat dit lab deed — levert bij het Ministerie van Defensie
+# (`LB1994/11341`) een jaarvolume van 1825 m³ waar de vergunning 120 m³ toestaat: **15,2× te
+# hoog**. Vijf vergunningen dragen debieteisen over meerdere perioden die een gepubliceerde
+# vracht raken, waaronder Nutricia en Sitech, die beide de kernbevinding voeden.
+_DEBIET_PERIODE = {
+    "kubieke meter per uur": (1.0, "uur"),
+    "kubieke meter per seconde": (3600.0, "uur"),
+    "kubieke meter per dag": (1 / 24, "dag"),
+    "kubieke met per etmaal": (1 / 24, "dag"),
+    "kubieke meter per etmaal": (1 / 24, "dag"),
+    "kubieke meter per week": (1 / 168, "week"),
+    "kubieke meter per jaar": (1 / 8760, "jaar"),
 }
+
+#: Behouden onder de oude naam: `_debiet_m3_per_uur()` leest hem nog als eenheid → factor, en
+#: dat getal is de **piekcapaciteit**, die de pagina ook hoort te tonen. De periode staat in
+#: `_DEBIET_PERIODE` en wordt gebruikt door `jaarvolume_m3()`.
+_DEBIET = {eenheid: factor for eenheid, (factor, _p) in _DEBIET_PERIODE.items()}
 
 
 def _norm(s) -> str:
@@ -124,6 +137,41 @@ def _debiet_m3_per_uur(voorschriften: list[dict]) -> float | None:
     return max(waarden) if waarden else None
 
 
+def jaarvolume_m3(voorschriften: list[dict]) -> dict:
+    """Het **bindende jaarvolume** van deze vergunning, in m³ per jaar.
+
+    `_debiet_m3_per_uur()` hierboven geeft de hóógste debieteis — de piekcapaciteit, en dat is
+    een legitiem getal dat de pagina ook toont. Maar voor het omrekenen van een concentratie-eis
+    naar een jaarvracht is de piek het verkeerde getal: alle debieteisen moeten **gelijktijdig**
+    gehaald worden, dus het jaarvolume is het **minimum** van hun jaarequivalenten.
+
+    Dezelfde regel als bij de vrachteisen in `_post()`, één laag lager toegepast. Zonder haar
+    rekende dit lab bij het Ministerie van Defensie met 1825 m³/jaar waar de vergunning 120 m³
+    toestaat (factor 15,2), en bij Bavaria met 1.752.000 waar 800.000 vergund is (factor 2,2).
+
+    Levert ook `grondslag` — de periode van de eis die bindt — zodat op de pagina te zien is
+    waaróp het volume rust, en `kandidaten` met alle jaarequivalenten erin.
+    """
+    kandidaten: dict[str, float] = {}
+    for v in voorschriften:
+        if _norm(v.get("parameter")) != "debiet" or v.get("waarde") is None:
+            continue
+        pp = _DEBIET_PERIODE.get(_norm(v.get("eenheid")))
+        if not pp:
+            continue
+        factor, periode = pp
+        jaar = float(v["waarde"]) * factor * 8760.0
+        # Binnen één periode zijn twee eisen alternatieven (ander lozingspunt, andere
+        # bedrijfssituatie); daar bindt de ruimste.
+        kandidaten[periode] = max(kandidaten.get(periode, 0.0), jaar)
+    if not kandidaten:
+        return {"m3_jaar": None, "grondslag": None, "kandidaten": {}}
+    grondslag = min(kandidaten, key=lambda pp: kandidaten[pp])
+    return {"m3_jaar": kandidaten[grondslag], "grondslag": f"eis per {grondslag}",
+            "kandidaten": {f"per {k}": round(v, 2) for k, v in sorted(
+                kandidaten.items(), key=lambda kv: kv[1])}}
+
+
 def _debiet_onherkende_eenheden(voorschriften: list[dict]) -> list[str]:
     """De originele eenheden van Debiet-voorschriften die er wél zijn, maar niet worden herkend.
 
@@ -159,8 +207,14 @@ def _post(post: dict, telling: dict, peildatum: date | None = None,
     for v in buiten:
         st = geldigheid.status(v, peil)
         telling[f"niet_geldig_{st}"] = telling.get(f"niet_geldig_{st}", 0) + 1
+    # Twee debietgetallen, en ze betekenen iets anders. `debiet` is de **piekcapaciteit** (de
+    # hoogste eis) en hoort op de pagina. `jv["m3_jaar"]` is het **bindende jaarvolume** (het
+    # minimum over de perioden) en is het enige juiste getal om een concentratie-eis mee naar
+    # een jaarvracht om te rekenen -- zie `jaarvolume_m3()`.
     debiet = _debiet_m3_per_uur(voors)
-    debiet_onherkend = _debiet_onherkende_eenheden(voors) if debiet is None else []
+    jv = jaarvolume_m3(voors)
+    debiet_eff = (jv["m3_jaar"] / 8760.0) if jv["m3_jaar"] else None
+    debiet_onherkend = _debiet_onherkende_eenheden(voors) if debiet_eff is None else []
     # Twee emmers per stof, want een expliciete vrachteis en een concentratie-eis worden niet
     # tegen elkaar afgewogen maar geordend — zie de toelichting bij het samenvoegen hieronder.
     kandidaten: dict[str, dict[str, list[float]]] = {}
@@ -190,7 +244,7 @@ def _post(post: dict, telling: dict, peildatum: date | None = None,
                 ("vracht", periode), []).append(float(waarde) * naar_jaar)
             telling["vracht_direct"] += 1
         elif eenheid in _CONCENTRATIE:
-            if debiet is None:
+            if debiet_eff is None:
                 if debiet_onherkend:
                     eenheden = ", ".join(debiet_onherkend)
                     reden = (f"debiet-voorschrift aanwezig maar in een niet-herkende eenheid "
@@ -204,7 +258,7 @@ def _post(post: dict, telling: dict, peildatum: date | None = None,
                 continue
             mg_l = float(waarde) * _CONCENTRATIE[eenheid]
             kandidaten.setdefault(lab, {}).setdefault(
-                ("concentratie", "monster"), []).append(vracht_kg_jaar(debiet, mg_l))
+                ("concentratie", "monster"), []).append(vracht_kg_jaar(debiet_eff, mg_l))
             telling["vracht_uit_concentratie"] += 1
         else:
             onbepaald.append({"parameter": lab, "eenheid": v.get("eenheid"),
@@ -243,7 +297,15 @@ def _post(post: dict, telling: dict, peildatum: date | None = None,
             "kenmerk": post.get("kenmerk"), "locatiecode": post.get("locatiecode"),
             "besluitdatum": post.get("besluitdatum"),
             "locatie": post.get("locatie"), "url": post.get("url"),
-            "debiet_m3_per_uur": debiet, "vrachten": vrachten,
+            "debiet_m3_per_uur": debiet,
+            # Het bindende jaarvolume en waaróp het rust, naast de piek. Zonder dit onderscheid
+            # rekende dit lab bij vijf vergunningen met een piekdebiet alsof dat het hele jaar
+            # liep -- bij het Ministerie van Defensie een factor 15,2.
+            "jaarvolume_m3": jv["m3_jaar"],
+            "jaarvolume_grondslag": jv["grondslag"],
+            "jaarvolume_kandidaten": jv["kandidaten"],
+            "debiet_effectief_m3_per_uur": debiet_eff,
+            "vrachten": vrachten,
             # Wat de andere, ruimere eisen zouden hebben opgeleverd. Staat erbij zodat de keuze
             # na te rekenen is in plaats van te geloven.
             "ruimere_eisen": ruimere,

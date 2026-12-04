@@ -57,7 +57,16 @@ CIJFERS = {
     #     set stond het eerst op 58,8, en dat bleek een modelfout. Een vergunning die zowel een
     #     concentratie- als een jaarvrachteis stelt, werd op het máximum van de twee gelezen in
     #     plaats van op de strakste. Zie `kmg/lozingsmodel.vrachten_op_code`.
-    "aandeel_max_pct": 26.3,
+    # **Twee maxima, en ze beschrijven iets anders.** `aandeel_max_pct` is het maximum op de
+    # **hoofdstroom**; `aandeel_max_pct_alle` dat over alle negen punten. Vier punten liggen op
+    # zoet getijdenwater (R8) of overgangswater (O2b) en dragen de hoogste aandelen, en daar
+    # deelt dit model een vracht door een jaarafvoer die er niet eenduidig is — hetzelfde
+    # argument waarmee dit lab kustwater al uitsluit. Zie `kmg/stroomgebied.is_hoofdstroom`.
+    "aandeel_max_pct": 16.3,
+    "aandeel_max_pct_alle": 22.8,
+    # Deze twee gaan over het **register** en niet over één watertype, dus zij tellen alle negen
+    # punten: hoeveel stof-puntcombinaties zijn toe te rekenen, en in hoeveel daarvan noemt geen
+    # enkele vergunning de stof.
     "aandeel_nul": 799,
     "aandeel_gevallen": 899,
     # De verbreding in twee getallen. Het verschil ertussen ís de bevinding: wij kunnen 105
@@ -273,30 +282,34 @@ DIAS = [
     _dia(
         10, "Het resultaat", "Het register verklaart hoogstens een kwart",
         ["Per stof en meetpunt: welk deel van de gemeten waarde is vergund?",
-         "Hoogste uitkomst: 26,3 procent (fosfor totaal bij Brakel)",
+         "Hoogste op de hoofdstroom: 16,3 procent (kwik bij Heel)",
+         "De vier punten benedenstrooms liggen op getijdenwater — daar geldt dit model niet",
          "En het scherpere getal: 799 van de 899 toetsbare combinaties worden door géén "
          "enkele vergunning begrensd",
          "Wij volgden 3 stoffen; dezelfde download draagt er 105 met een norm of doel"],
         {"soort": "rivier", "punten": [
             {"naam": "Eijsden ponton", "pct": 1.6, "wl": "Bovenmaas"},
-            {"naam": "Stevensweert", "pct": 10.5, "wl": "Grensmaas"},
-            {"naam": "Belfeld boven", "pct": 14.8, "wl": "Zandmaas"},
+            {"naam": "Stevensweert", "pct": 9.3, "wl": "Grensmaas"},
+            {"naam": "Belfeld boven", "pct": 14.5, "wl": "Zandmaas"},
             {"naam": "Heel (innamewerk)", "pct": 16.3, "wl": "Zandmaas"},
-            {"naam": "Brakel", "pct": 26.3, "wl": "Beneden Maas"},
-            {"naam": "Keizersveer", "pct": 14.1, "wl": "Bergsche Maas"},
-            {"naam": "Bovensluis", "pct": 15.4, "wl": "Haringvliet-oost"},
-            {"naam": "Stad aan \u2019t Haringvliet", "pct": 19.4, "wl": "Haringvliet-oost"},
-            {"naam": "Haringvlietsluis", "pct": 21.2, "wl": "Haringvliet-west"},
+            # Vanaf hier getijdenwater: het model deelt een vracht door een jaarafvoer die er
+            # niet eenduidig is, dus deze vier staan apart en niet in de kernbevinding.
+            {"naam": "Brakel", "pct": 22.8, "wl": "Beneden Maas", "getijde": True},
+            {"naam": "Keizersveer", "pct": 14.1, "wl": "Bergsche Maas", "getijde": True},
+            {"naam": "Bovensluis", "pct": 13.5, "wl": "Haringvliet-oost", "getijde": True},
+            {"naam": "Stad aan \u2019t Haringvliet", "pct": 19.4,
+             "wl": "Haringvliet-oost", "getijde": True},
+            {"naam": "Haringvlietsluis", "pct": 21.2,
+             "wl": "Haringvliet-west", "getijde": True},
         ]},
         "Nu de uitkomst. Per stof en per meetpunt: welk deel van de gemeten waarde is toe te "
-        "rekenen aan vergunningen bovenstrooms? Een bovengrens, nooit een vaststelling. Het "
-        "hoogste is zesentwintig komma drie procent, fosfor bij Brakel. Maar het leerzaamste "
-        "getal staat niet op deze kaart. Wij volgden drie stoffen, en dat leek een eigenschap "
-        "van de bron. Het was een eigenschap van onze vraag: dezelfde download draagt er "
-        "honderdvijf met een norm of een doel. Leg die er allemaal naast, en van de "
-        "achthonderdnegenennegentig toetsbare combinaties stelt in zevenhonderdnegenennegentig "
-        "géén enkele vergunning een grens. Dertien stoffen worden begrensd. PFOA was geen "
-        "uitzondering — het was de regel die wij niet zagen omdat wij er niet naar vroegen.",
+        "rekenen aan vergunningen bovenstrooms? Een bovengrens, nooit een vaststelling. Op de "
+        "hoofdstroom is het hoogste zestien komma drie procent, kwik bij Heel. De vier punten "
+        "benedenstrooms geven meer, maar die liggen op getijdenwater en daar deelt dit model een "
+        "vracht door een jaarafvoer die er niet is. Het leerzaamste getal staat echter niet op "
+        "deze kaart. Wij volgden drie stoffen, en dat leek een eigenschap van de bron. Het was "
+        "onze vraag: dezelfde download draagt er honderdvijf. En in bijna negentig procent van "
+        "de toetsbare combinaties stelt géén enkele vergunning een grens.",
         "Toerekeningsmodel van dit lab — bovengrens, geen vaststelling", "/kmg", 40),
 
     _dia(

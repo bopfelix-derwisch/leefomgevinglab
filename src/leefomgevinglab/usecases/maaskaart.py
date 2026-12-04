@@ -108,6 +108,11 @@ def meetpunten(overzicht_pad: str, metingen_pad: str) -> list[dict]:
             "rd": rd_van.get(b["code"]),
             "waterlichaam": b.get("waterlichaam"),
             "waterlichaam_naam": b.get("waterlichaam_naam"),
+            # Het watertype en of hier een verdunningsmodel geldt. Vier van de negen punten
+            # liggen op zoet getijdenwater of overgangswater; daar deelt de toerekening een
+            # vracht door een jaarafvoer die er niet eenduidig is.
+            "watertype": b.get("watertype"),
+            "hoofdstroom": b.get("hoofdstroom"),
             "register": b.get("register"),
             "aandeel_max_pct": top,
             "stoffen": alle,
@@ -226,6 +231,8 @@ def _stof(s: dict, waterlichaam: str | None) -> dict:
         "doel_grondslag": s.get("doel_grondslag"),
         "doel_element": s.get("doel_element"),
         "doel_reden": s.get("doel_reden"),
+        "toets_waarde": s.get("toets_waarde"),
+        "meting": s.get("meting"),
         "norm_andere_fracties": s.get("norm_andere_fracties"),
         "ruimte": ruimte,
         "ruimte_kg_jaar": _kg_jaar(ruimte, eenheid, waterlichaam),

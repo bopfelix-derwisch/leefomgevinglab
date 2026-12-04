@@ -92,6 +92,59 @@ def _lees_objecten(pad: str) -> dict:
     return uit
 
 
+#: De conventie die Rijkswaterstaat in haar eigen toetsresultaten toepast op een stof die niet
+#: boven de rapportagegrens is aangetroffen. **Afgeleid uit `krw_normen.json`, niet aangenomen**:
+#: de verhouding `getoetst / rapportagegrens` is daar bij grondslag *jaargemiddelde* exact 0,500
+#: in 1026 van 1513 gevallen, en bij *maximum* exact 1,000 in 843 van 1156.
+#:
+#: Waarom dit erin moet: dit lab gebruikte de ruwe `<`-waarde en publiceerde daardoor **31
+#: normoverschrijdingen die de bron zelf als `Voldoet` beoordeelt** -- alle vijf bij Stevensweert
+#: bijvoorbeeld. Zie `docs/datakwaliteitsdossier-maas.md` bevinding A1 en A5.
+#:
+#: Let op wat dit *niet* is: een schatter voor de werkelijke concentratie. Substitutie is daar
+#: ongeschikt voor (vragenset D3/W5 in het dossier). Dit is de conventie waarmee de **toets**
+#: wordt uitgevoerd, en zij wordt als conventie gelabeld in plaats van als meting.
+CONVENTIE_FACTOR = {"gemiddelde": 0.5, "maximum": 1.0}
+
+
+def _censurering(v: dict, zomer: list[float]) -> dict:
+    """De censureringsstatus van een reeks, plus de aggregaten volgens de toetsconventie.
+
+    Vier velden die de verdichte set tot nu toe niet droeg, en zonder welke noch de
+    nauwkeurigheid noch de toetsconventie buiten dit script te bepalen is:
+
+    * `rapportagegrens` -- de hoogste gecensureerde waarde die in de reeks voorkomt;
+    * `mediaan_is_rapportagegrens` -- of het getal dat dit lab publiceert een grens is en geen
+      concentratie. Over de hele set geldt dat voor 4621 van de 8666 reeksen;
+    * `volledig_onder_rapportagegrens` -- geen enkele meting boven de grens (3461 reeksen);
+    * de aggregaten met de conventie toegepast, zodat `kmg/doelen.py` de toets kan uitvoeren
+      zoals de bron haar uitvoert.
+    """
+    import statistics as _st
+    ws, cs = v["waarden"], v["gecensureerd"]
+    n = len(ws)
+    paren = sorted(zip(ws, cs), key=lambda t: t[0])
+    midden = [paren[n // 2]] if n % 2 else [paren[n // 2 - 1], paren[n // 2]]
+    halve = [w * CONVENTIE_FACTOR["gemiddelde"] if c else w for w, c in zip(ws, cs)]
+    # Het zomergemiddelde kent zijn eigen waardenlijst; de censureringsvlaggen staan in dezelfde
+    # volgorde als `paren` in `v`, dus die moeten hier opnieuw worden gekoppeld.
+    zomer_cens = [(w, c) for (d, w), c in zip(v["paren"], cs)
+                  if d and d[5:7] in _ZOMERMAANDEN]
+    zomer_halve = [w * CONVENTIE_FACTOR["gemiddelde"] if c else w for w, c in zomer_cens]
+    return {
+        "rapportagegrens": max((w for w, c in zip(ws, cs) if c), default=None),
+        "mediaan_is_rapportagegrens": all(c for _w, c in midden),
+        "volledig_onder_rapportagegrens": all(cs) if cs else False,
+        "mediaan_conventie": round(_st.median(halve), 9),
+        "jaargemiddelde_conventie": round(_st.fmean(halve), 9) if halve else None,
+        "zomergemiddelde_conventie": (round(_st.fmean(zomer_halve), 9)
+                                      if zomer_halve else None),
+        # Het maximum krijgt de volle grens, precies zoals de bron doet -- dus gelijk aan het
+        # gewone maximum. Het staat er expliciet bij zodat de conventie compleet af te lezen is.
+        "maximum_conventie": round(max(ws), 9) if ws else None,
+    }
+
+
 # Het KRW-zomerhalfjaar voor de fysisch-chemische parameters: april tot en met september.
 _ZOMERMAANDEN = {"04", "05", "06", "07", "08", "09"}
 
@@ -173,11 +226,15 @@ def verdicht(meetobjecten_pad: str, meetwaarden_pad: str,
                 "eenheid": eenheid,
                 "hoedanigheid": hoed,
                 "hoedanigheid_naam": (r.get("HoedanigheidOmschrijving") or "").strip(),
-                "waarden": [], "onder_rapportagegrens": 0, "data": [], "eenheden": set(),
-                "paren": [],
+                "waarden": [], "gecensureerd": [], "onder_rapportagegrens": 0,
+                "data": [], "eenheden": set(), "paren": [],
             })
             v["eenheden"].add(eenheid)
             v["waarden"].append(waarde)
+            # Of déze waarde een rapportagegrens is en geen meting. Nodig voor twee dingen die
+            # zonder deze vlag niet te doen zijn: weten of de mediaan zelf een grens is, en de
+            # toetsconventie toepassen (zie `_conventie` hieronder).
+            v["gecensureerd"].append((r.get("Limietsymbool") or "").strip() == "<")
             # Datum bij de waarde bewaren: het KRW-oordeel voor de fysisch-chemische parameters
             # gaat over het **zomergemiddelde**, niet over een jaargemiddelde of -mediaan. Zonder
             # de maand bij elke waarde is dat achteraf niet meer te berekenen.
@@ -209,6 +266,7 @@ def verdicht(meetobjecten_pad: str, meetwaarden_pad: str,
         p = punten.setdefault(puntcode, {**obj, "stoffen": []})
         data = sorted(v["data"])
         zomer = [w for d, w in v["paren"] if d and d[5:7] in _ZOMERMAANDEN]
+        cens = _censurering(v, zomer)
         p["stoffen"].append({
             "code": v["code"], "naam": v["naam"], "eenheid": v["eenheid"],
             "hoedanigheid": v["hoedanigheid"], "hoedanigheid_naam": v["hoedanigheid_naam"],
@@ -228,6 +286,7 @@ def verdicht(meetobjecten_pad: str, meetwaarden_pad: str,
             "jaargemiddelde": round(statistics.fmean(v["waarden"]), 6) if v["waarden"] else None,
             "van": data[0] if data else None,
             "tot": data[-1] if data else None,
+            **cens,
         })
 
     for p in punten.values():
