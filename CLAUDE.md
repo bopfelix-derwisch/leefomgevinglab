@@ -611,6 +611,38 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   getallen bewust omgekeerd aan de intuïtieve "neem de bovengrens", zodat een terugkeer naar het
   maximum omvalt.
 
+- **⚠️ "Niet van toepassing" stond 327 keer op één pagina** (gecorrigeerd 2026-12-04, naar aan
+  leiding van Bobs vraag *"waarom staat overal niet van toepassing"*). De Aquo-omschrijving van
+  `HoedanigheidCode = NVT` is letterlijk "Niet van toepassing", en **6791 van de 8666 reeksen**
+  in de meetset dragen die code. Naast een stofnaam leest dat als *"deze stof is niet van
+  toepassing"*, terwijl het veld zegt dat er géén fractie is opgegeven — de meting gaat over de
+  stof als zodanig. Met drie stoffen was dat een rariteit; met 105 was het de meest voorkomende
+  tekst op `/kmg`.
+  `lozingsmodel.hoedanigheid_leesbaar()` geeft nu per hoedanigheid een `label`, de `bron` (de
+  letterlijke Aquo-tekst, die de pagina's in een `title` zetten) en `fractie`. De acht
+  hoedanigheden in de set: `NVT` → "de hele stof", `N`/`P` → "de hele stof, in stikstof/fosfor",
+  `nf` → "opgelost", `pg` → "particulair gebonden", `Nnf`/`Pnf` → "opgelost, in …", `Npg` →
+  "particulair gebonden, in stikstof".
+  **`fractie` wordt afgeleid uit `HOEDANIGHEID_VERGELIJKBAAR`**, en daarvoor is die set van
+  `kmg/service.py` naar `kmg/lozingsmodel.py` verhuisd — het is een eigenschap van de
+  hoedanigheid, niet van één pagina. Eén waarheid: een reeks die op de pagina "de hele stof"
+  heet is precies een reeks waaraan het model toerekent. Twee lijstjes die dat los vastleggen
+  lopen uiteen, en dan spreekt de pagina het model tegen over de kern van dit dossier.
+  **De verrijking gebeurt in `metingen.laad()`, bij de bron.** Drie pagina's lezen die set
+  (`/kmg` via `service.beeld`, `/maaskaart` via de momentopname, `/toezicht` via
+  `toezicht.context`) en elk hun eigen vertaling laten maken is hoe twee pagina's ooit een ander
+  label voor dezelfde reeks gingen tonen.
+  **⚠️ Twee plekken houden de letterlijke tekst met opzet.** Op `/toezicht` staat de ruwe
+  Atlas-rij als bewijsregel (`hoedanigheid: Niet van toepassing · bewerkingsmethode: …`) — dat
+  is een bewijsstuk en geen weergave, en hem relabelen zou het bewijs vervalsen. En op
+  `/eindbeeld` staat de tekst **tussen aanhalingstekens** als bevinding over het
+  vergunningveld: "gevuld in 780 van de 782 rijen, maar zegt bij zink 32 van de 35 keer 'Niet
+  van toepassing'". Wie die twee ooit "ook nog opschoont", haalt juist de vindplaats en de
+  bevinding weg.
+  Een live test eist dat de labeltabel élke hoedanigheid in de echte meetset dekt
+  (`hoedanigheid_uitleg.bekend`), zodat een negende code luid omvalt in plaats van stil als
+  ruwe Aquo-tekst op de pagina te belanden.
+
 - **⚠️ `maaskaart._kg_jaar` rondde een echte hoeveelheid tot nul af**, en dat kwam pas boven met
   105 stoffen. 3·10⁻⁵ µg/l ruimte bij 260 m³/s is 0,25 kg per jaar, en `round()` maakte daar 0
   van — en nul leest als "hier kan niets bij". Twee bestaande tests op `/maaskaart` die het teken

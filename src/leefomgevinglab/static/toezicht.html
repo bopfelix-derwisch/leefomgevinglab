@@ -459,8 +459,15 @@
           ? `${nl(oordeel.goed_tot, 3)} ${esc(oordeel.eenheid || "")}` : "—";
         return `<tr><td>${esc(r.meetpunt_naam || r.meetpunt)}</td>` +
           `<td class="naam">${esc(stof.naam || stof.code)}` +
-          (stof.hoedanigheid_naam || stof.hoedanigheid
-            ? `<br><span class="hoedanigheid">${esc(stof.hoedanigheid_naam || stof.hoedanigheid)}</span>`
+          // Het leesbare label en niet de Aquo-omschrijving: die van `NVT` is "Niet van
+          // toepassing", en dat leest naast een stofnaam als "deze stof is niet van toepassing".
+          // Het label komt uit `kmg/metingen.laad()`; de brontekst gaat mee in de title.
+          ((stof.hoedanigheid_uitleg && stof.hoedanigheid_uitleg.label) || stof.hoedanigheid_naam
+            || stof.hoedanigheid
+            ? `<br><span class="hoedanigheid" title="Aquo-hoedanigheid: ${esc(
+                 stof.hoedanigheid_naam || stof.hoedanigheid || "")}">${esc(
+                 (stof.hoedanigheid_uitleg && stof.hoedanigheid_uitleg.label)
+                 || stof.hoedanigheid_naam || stof.hoedanigheid)}</span>`
             : "") + `</td>` +
           `<td>${waarde}</td><td>${norm}</td><td>${oordeelKlasse(oordeel)}</td></tr>`;
       }).join("");

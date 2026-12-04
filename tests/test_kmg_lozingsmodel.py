@@ -203,3 +203,63 @@ def test_een_geldige_referentie_wordt_gelezen(tmp_path):
     p = tmp_path / "ref.json"
     p.write_text(json.dumps(REF), encoding="utf-8")
     assert lm.laad_parameters(str(p))["op_naam"]["zink"] == "Zn"
+
+
+# ---------- de hoedanigheid leesbaar ----------
+
+def test_niet_van_toepassing_wordt_de_hele_stof_en_niet_letterlijk_doorgegeven():
+    """**De Aquo-omschrijving van `NVT` is letterlijk "Niet van toepassing".**
+
+    Die stond op `/kmg` 327 keer in een kolom naast de stofnaam, en op `/maaskaart` achter elke
+    stof. Voor een lezer leest dat als *"deze stof is niet van toepassing"* — terwijl het veld
+    bedoelt dat er géén fractie is opgegeven, dus dat de meting over de stof als zodanig gaat.
+    6791 van de 8666 reeksen in de meetset dragen die code; met drie stoffen viel de rariteit
+    niet op, met 105 was het de meest voorkomende tekst op de pagina.
+    """
+    u = lm.hoedanigheid_leesbaar("NVT", "Niet van toepassing")
+    assert u["label"] == "de hele stof"
+    assert u["fractie"] is False
+    assert u["bron"] == "Niet van toepassing", "de brontekst verdwijnt niet, hij verhuist"
+
+
+def test_de_brontekst_reist_altijd_mee():
+    """Dit lab herschrijft geen bron, het legt hem uit — dus moet de lezer kunnen nagaan wat er
+    werkelijk staat. De pagina's zetten `bron` in een `title`."""
+    for code, bron in (("nf", "opgeloste fractie (bijv. na filtratie)"),
+                       ("Npg", "uitgedrukt in stikstof particulair gebonden")):
+        assert lm.hoedanigheid_leesbaar(code, bron)["bron"] == bron
+
+
+def test_een_onbekende_hoedanigheid_wordt_niet_gegokt_maar_doorgegeven():
+    """Een code die deze tabel niet kent krijgt de brontekst als label, met `bekend: False`.
+
+    Verzinnen zou erger zijn dan niets, en weglaten zou de kolom leeg maken terwijl de bron wél
+    iets zei. `bekend` is er zodat een live test kan eisen dat de tabel de werkelijke set dekt.
+    """
+    u = lm.hoedanigheid_leesbaar("xyz", "iets wat de bron nieuw verzint")
+    assert u["label"] == "iets wat de bron nieuw verzint"
+    assert u["bekend"] is False
+    # En zonder brontekst blijft de code over -- nog altijd beter dan leeg.
+    assert lm.hoedanigheid_leesbaar("xyz")["label"] == "xyz"
+
+
+def test_een_lege_hoedanigheid_is_geen_fractie_en_geen_label():
+    """De bron laat dit veld soms leeg. Dat is géén fractie (dus toerekenbaar) en er valt niets
+    te labelen; een verzonnen 'de hele stof' zou een bewering zijn die de bron niet doet."""
+    u = lm.hoedanigheid_leesbaar("", None)
+    assert u["label"] is None and u["fractie"] is False and u["code"] is None
+
+
+def test_of_iets_een_fractie_is_komt_uit_dezelfde_set_die_de_toerekening_beslist():
+    """**Eén waarheid, en dat is hier wezenlijk.** Een reeks die op de pagina "de hele stof"
+    heet, is precies een reeks waaraan wordt toegerekend. Twee lijstjes die dat los vastleggen
+    lopen uiteen, en dan zegt de pagina "de hele stof" bij iets wat het model een fractie noemt
+    — op een dossier waarvan dit onderscheid de kern is."""
+    for code in lm.HOEDANIGHEID_LABEL:
+        verwacht = code not in lm.HOEDANIGHEID_VERGELIJKBAAR
+        assert lm.hoedanigheid_leesbaar(code)["fractie"] is verwacht, code
+    # En de drie niet-fracties zijn precies de hele stof, in welke rekeneenheid dan ook.
+    heel = {c for c in lm.HOEDANIGHEID_LABEL if not lm.hoedanigheid_leesbaar(c)["fractie"]}
+    assert heel == {"NVT", "N", "P"}
+    for c in heel:
+        assert lm.HOEDANIGHEID_LABEL[c].startswith("de hele stof"), c

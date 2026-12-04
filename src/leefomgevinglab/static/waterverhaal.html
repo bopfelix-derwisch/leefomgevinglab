@@ -471,7 +471,8 @@
           groot: metNorm ? `≤ ${nl(metNorm.doel.goed_tot, 2)} ${esc(eh)}` : "geen norm",
           bij: metNorm
             ? `KRW-norm op het ${esc(metNorm.doel.grondslag)}, voor de ` +
-              `<b>${esc(metNorm.hoedanigheid_naam || "opgeloste fractie")}</b>. Gecorrigeerd voor ` +
+              `<b>${esc((metNorm.hoedanigheid_uitleg && metNorm.hoedanigheid_uitleg.label)
+                 || metNorm.hoedanigheid_naam || "opgeloste fractie")}</b>. Gecorrigeerd voor ` +
               `biobeschikbaarheid, dus hij verschilt per plek.`
             : `Niet in de KRW-doelen per waterlichaam gevonden.` },
         { klasse: "mag", kop: "Mag — het vergunde",
@@ -489,8 +490,14 @@
             const w = d.beschikbaar ? d.getoetste_waarde : null;
             return w !== null ? nl(w, 2) : null;
           }).filter(x => x !== null).join(" / ") || "—",
+          // Het leesbare label en niet de Aquo-omschrijving: "2 reeksen op dit punt: Niet van
+          // toepassing en opgeloste fractie (bijv. na filtratie)" is geen leesbare zin, en de
+          // eerste helft leest als een foutmelding. Het label komt uit `kmg/metingen.laad()`.
           bij: `${nl(reeksen.length, 0)} reeksen op dit punt: ` +
-            reeksen.map(b => `<b>${esc(b.hoedanigheid_naam || b.hoedanigheid || "?")}</b>`)
+            reeksen.map(b => `<b title="Aquo-hoedanigheid: ${esc(
+                b.hoedanigheid_naam || b.hoedanigheid || "")}">${esc(
+                (b.hoedanigheid_uitleg && b.hoedanigheid_uitleg.label)
+                || b.hoedanigheid_naam || b.hoedanigheid || "?")}</b>`)
               .join(" en ") + `. De norm geldt maar voor één ervan.` },
       ];
 

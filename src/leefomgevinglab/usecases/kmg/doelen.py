@@ -28,6 +28,8 @@ vertaald of gelijkgesteld.
 import json
 from pathlib import Path
 
+from . import lozingsmodel
+
 # Welke KRW-kwaliteitselementen bij een stof uit onze meetset horen, in volgorde van voorkeur.
 # Een stof die hier niet staat heeft geen doel per waterlichaam — zie de modulebeschrijving.
 _ELEMENT_KANDIDATEN = {
@@ -196,13 +198,20 @@ def toets(doelenset: dict, waterlichaam: str | None, stof: dict,
         # tweede is bij elk metaal het geval en is een bevinding, geen leegte.
         anders = norm_op_andere_fractie(normenset or {}, meetpunt, stof)
         if anders:
-            fracties = ", ".join(a["hoedanigheid"] for a in anders)
+            # De hoedanigheid in leesbare vorm, niet de Aquo-omschrijving. Die van `NVT` is
+            # letterlijk "Niet van toepassing", en "deze meting betreft Niet van toepassing"
+            # is geen zin. De code blijft erbij zodat de uitspraak na te kijken is.
+            van_norm = ", ".join(
+                f"{lozingsmodel.hoedanigheid_leesbaar(a['hoedanigheid'])['label']} "
+                f"({a['hoedanigheid']})" for a in anders)
+            hier = lozingsmodel.hoedanigheid_leesbaar(
+                stof.get("hoedanigheid"), stof.get("hoedanigheid_naam"))
             return {"beschikbaar": False, "soort": "norm op een andere fractie",
                     "andere_fracties": anders,
                     "reden": (f"er is wél een chemische norm voor {stof.get('naam') or code}, "
-                              f"maar op hoedanigheid {fracties} en deze meting betreft "
-                              f"{(stof.get('hoedanigheid_naam') or stof.get('hoedanigheid') or 'een andere grootheid')}. "
-                              f"Een norm op een andere grootheid is geen norm op deze meting")}
+                              f"maar die geldt op {van_norm}, terwijl deze meting "
+                              f"{hier['label'] or 'een andere grootheid'} betreft. Een norm op "
+                              f"een andere grootheid is geen norm op deze meting")}
         return {"beschikbaar": False, "soort": "geen norm gevonden",
                 "reden": (f"voor {stof.get('naam') or code} staat geen doel bij dit waterlichaam, "
                           f"en op dit meetpunt is er ook geen KRW-toets voor deze stof")}

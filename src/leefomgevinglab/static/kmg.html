@@ -352,6 +352,26 @@
     // Markdown-vetjes (dubbele sterretjes rond een woord) uit de proclaimer-teksten omzetten
     // naar <strong> — altijd ná esc(), zodat er nooit ongefilterde HTML uit de brontekst meekomt.
     const md = s => esc(s).replace(/\*{2}(.+?)\*{2}/g, '<strong>$1</strong>');
+
+    // -- De hoedanigheid leesbaar ---------------------------------------------------------------
+    //
+    // De Aquo-omschrijving van `HoedanigheidCode = NVT` is letterlijk "Niet van toepassing", en
+    // 6791 van de 8666 reeksen in de meetset dragen die code. Naast een stofnaam leest dat als
+    // "deze stof is niet van toepassing", terwijl het zegt dat er géén fractie is opgegeven —
+    // de meting gaat over de stof als zodanig. Met drie stoffen viel dat niet op; met 105 was
+    // het de meest voorkomende tekst op de pagina.
+    //
+    // Het label komt uit de API (`hoedanigheid_uitleg`, afgeleid in `kmg/lozingsmodel.py`) zodat
+    // elke pagina hetzelfde zegt. De brontekst gaat mee in de `title`: dit lab herschrijft geen
+    // bron, het legt hem uit — en wie wil nakijken wat er werkelijk staat, kan dat.
+    const hoedLabel = s => (s && s.hoedanigheid_uitleg && s.hoedanigheid_uitleg.label)
+      || (s && (s.hoedanigheid_naam || s.hoedanigheid)) || "";
+    const hoedBronTekst = s => (s && s.hoedanigheid_uitleg && s.hoedanigheid_uitleg.bron) || "";
+    const hoedTitle = s => {
+      const b = hoedBronTekst(s);
+      return b && b !== hoedLabel(s) ? ` title="Aquo-hoedanigheid: ${esc(b)}"` : "";
+    };
+
     const nl = (n, d = 2) => (n === null || n === undefined || Number.isNaN(Number(n)))
       ? "—" : Number(n).toLocaleString("nl-NL", { maximumFractionDigits: d });
 
@@ -513,10 +533,16 @@
           // Hoedanigheid hoort als eigen kolom en niet als voetnoot: zink komt op elk meetpunt
           // twee keer voor, als totaal en als opgeloste fractie, met medianen die een factor
           // 2,5 verschillen. Zonder deze kolom zien die twee rijen eruit als een vergissing.
+          //
+          // **Wat er in die kolom staat, is sinds 4 december 2026 het leesbare label en niet de
+          // Aquo-omschrijving.** Die van `NVT` is letterlijk "Niet van toepassing", en dat stond
+          // hier 327 keer naast een stofnaam — wat leest als "deze stof is niet van toepassing"
+          // terwijl het zegt dat er géén fractie is opgegeven. De brontekst blijft in de
+          // `title`, want dit lab herschrijft geen bron maar legt hem uit.
           const onderRG = (s.onder_rapportagegrens || 0) > 0
             ? `${nl(s.onder_rapportagegrens, 0)} van ${nl(s.n, 0)}` : "—";
           return `<tr><td>${esc(s.naam || s.code || "")}</td>` +
-            `<td class="dim">${esc(s.hoedanigheid_naam || s.hoedanigheid || "—")}</td>` +
+            `<td class="dim"${hoedTitle(s)}>${esc(hoedLabel(s))}</td>` +
             `<td>${nl(s.mediaan, 3)} ${esc(s.eenheid || "")}</td>` +
             `<td>${nl(s.maximum, 3)} ${esc(s.eenheid || "")}</td>` +
             `<td>${nl(s.n, 0)}</td><td class="dim">${onderRG}</td><td>${periode}</td></tr>`;
@@ -715,9 +741,9 @@
         const posten = it.posten || [];
         const eenheid = it.eenheid || "";
         const schaal = Math.max(1e-12, (it.som_bovengrens || 0) + Math.max(0, it.restant || 0));
-        const hoed = it.hoedanigheid_naam || it.hoedanigheid || "";
+        const hoed = hoedLabel(it);
         let s = `<div class="stofblok"><div class="stofkop"><b>${esc(it.naam || it.stof || "")}</b> ` +
-          (hoed ? `<span class="dim">· ${esc(hoed)}</span> ` : "") +
+          (hoed ? `<span class="dim"${hoedTitle(it)}>· ${esc(hoed)}</span> ` : "") +
           `<span class="dim">(${esc(eenheid)})</span></div>`;
         if (it.toerekenbaar === false) {
           // Niet hetzelfde als "geen vergunningen gevonden": hier is de vergelijking zelf
@@ -764,7 +790,7 @@
         const eenheid = it.eenheid || "";
         const som = it.som_bovengrens || 0;
         const doel = it.doel || {};
-        const hoed = it.hoedanigheid_naam || "";
+        const hoed = hoedLabel(it);
         // Met een doel toetsen we op de grondslag van dat doel -- het zomergemiddelde -- en niet op
         // de mediaan waarmee het staafdiagram hierboven rekent. Dat zijn verschillende grootheden,
         // en door elkaar halen betekent toetsen tegen de verkeerde meetlat.
@@ -878,7 +904,7 @@
         const sleutel = `${st.code}|${st.hoedanigheid || ""}`;
         if (!kolommen.some(k => k.sleutel === sleutel)) {
           kolommen.push({sleutel, code: st.code, naam: st.naam,
-                         hoed: st.hoedanigheid_naam || st.hoedanigheid || "",
+                         hoed: hoedLabel(st), hoedBron: hoedBronTekst(st),
                          eenheid: st.eenheid});
         }
       }));

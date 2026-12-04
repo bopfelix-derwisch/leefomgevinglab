@@ -138,8 +138,16 @@ def test_alleen_de_hele_stof_is_met_een_vergunde_vracht_te_vergelijken(
                       _haal_waterlichaam=_wl_nl91bom)
     v = b["bijdragen"][0]
     assert v["toerekenbaar"] is vergelijkbaar, (hoedanigheid, v.get("reden"))
+    # Het leesbare label en de Aquo-code horen beide in de uitkomst: het label om de reden te
+    # kunnen lezen, de code om haar na te kunnen kijken. De Aquo-*omschrijving* staat er met
+    # opzet niet meer in de prozaregel — "deze meting betreft Niet van toepassing" is geen zin.
+    uitleg = v["hoedanigheid_uitleg"]
+    assert uitleg["code"] == hoedanigheid and uitleg["bron"] == hoed_naam
+    assert uitleg["fractie"] is (not vergelijkbaar)
     if not vergelijkbaar:
-        assert hoed_naam in (v["reden"] or ""), "de reden hoort de fractie te noemen"
+        assert uitleg["label"] in (v["reden"] or ""), "de reden hoort de fractie te noemen"
+        assert hoedanigheid in (v["reden"] or ""), "en de code, zodat zij na te kijken is"
+        assert "Niet van toepassing" not in (v["reden"] or "")
 
 
 def test_de_lijst_vergelijkbare_hoedanigheden_is_toelatend_en_geen_uitsluiting():
