@@ -27,6 +27,7 @@ from leefomgevinglab.usecases.gebruiksruimte import atlas_register as atlas_regi
 from leefomgevinglab.usecases.gebruiksruimte import regels as regels_mod
 from leefomgevinglab.usecases.kmg import doelen as doelen_mod
 from leefomgevinglab.usecases.kmg import lozingsmodel as lozingsmodel_mod
+from leefomgevinglab.usecases.kmg import stoffenkeuze as stoffenkeuze_mod
 from leefomgevinglab.usecases.kmg import metingen as metingen_mod
 from leefomgevinglab.usecases.kmg.koppeling import PRTR_NAAR_AQUO
 
@@ -88,12 +89,21 @@ GEEN_MACHINE_INGANG = (
     "geeft 401 op elk data-eindpunt. De downloadmodule van het portaal heeft er wél een "
     "(een ongedocumenteerde maar open JSON-API), en daar haalt dit lab zijn bestanden mee op.")
 
-DRIE_STOFFEN = (
-    "Deze proof of concept volgt drie stoffen van vergunning tot meting: stikstof totaal, "
-    "zink en PFOA. Dat is een afbakening, geen oordeel over de rest — maar zij bepaalt wel "
-    "wat er op elke andere pagina te zien is. De normen bestaan voor tientallen stoffen meer, "
-    "en de vergunningen noemen er ook meer. Wat ontbreekt is niet de norm en niet de "
-    "vergunning, maar de meting: de meetset is bij het inlezen verdicht tot deze drie.")
+#: ⚠️ Hier stond tot 4 december 2026 dat dit lab **drie** stoffen volgt, met als diagnose dat
+#: de beperking in de meetset zat. Die diagnose was juist en de oorzaak lag een stap verder
+#: terug: `scripts/13` verdichtte met een getypte set van drie terwijl de ruwe download er
+#: honderden draagt. Sinds de stoffenlijst wordt afgeleid (`kmg/stoffenkeuze.py`) zijn het 105.
+#: De tekst wordt daarom opgebouwd uit wat er werkelijk in het bestand staat — een vaste zin
+#: over "drie stoffen" was precies het soort bewering dat deze pagina hoort te ontmaskeren.
+def afbakening(meetstoffen: int, begrensd: int) -> str:
+    return (
+        f"Deze proof of concept volgt {meetstoffen} stoffen van norm tot meting. Dat was er tot "
+        "4 december 2026 drie, en die drie leken een eigenschap van de bron: de meetset was bij "
+        "het inlezen verdicht tot stikstof totaal, zink en PFOA. Het was een eigenschap van onze "
+        "vraag — dezelfde download draagt alles waarvoor een norm of een KRW-doel bestaat. "
+        f"Wat nú de bindende beperking is, staat een laag verder: voor {begrensd} van die "
+        f"{meetstoffen} stoffen stelt een vergunning in dit register werkelijk een grens. De rest "
+        "is gemeten en toetsbaar, maar door niemand begrensd.")
 
 
 def beheer_per_district(waterlichamen_pad: str, district: str = "Maas") -> dict:
@@ -135,7 +145,8 @@ def _dso_velden() -> list[str]:
 
 def overzicht(cache_dir: str, *, normen_pad: str = "", doelen_pad: str = "",
               metingen_pad: str = "", parameters_pad: str = "", locaties_pad: str = "",
-              waterlichamen_pad: str = "", _posten=None, _meldingen=None,
+              waterlichamen_pad: str = "", overzicht_pad: str = "",
+              _posten=None, _meldingen=None,
               peildatum: _date | None = None, maximaal_stoffen: int = 16) -> dict:
     """Het hele overzicht in één antwoord. Elke bron die wegvalt meldt zichzelf."""
     peil = peildatum or _date.today()
@@ -166,6 +177,40 @@ def overzicht(cache_dir: str, *, normen_pad: str = "", doelen_pad: str = "",
     aquo = (lozingsmodel_mod.laad_parameters(parameters_pad) if parameters_pad else {})
     op_naam = aquo.get("op_naam") or {}
 
+    # Dezelfde crosswalk als `kmg/service.beeld()` en `/kwaliteit` gebruiken, langs dezelfde weg.
+    # Drie pagina's die elk hun eigen tabel afleiden gaan onvermijdelijk uiteenlopen, en deze
+    # pagina gaat juist over herkomst.
+    crosswalk = dict(atlas_register_mod.CROSSWALK)
+    if aquo.get("beschikbaar") and meetset.get("beschikbaar"):
+        crosswalk = stoffenkeuze_mod.crosswalk(
+            aquo, stoffenkeuze_mod.gemeten_codes(meetset))
+    # De stoffen waarvoor een geldig voorschrift in dít register een grens stelt én die in de
+    # meetset zitten: de doorsnede waar de keten werkelijk sluit.
+    begrensd_codes = {op_naam.get((v.get("parameter") or "").strip().lower())
+                      for v in geldig
+                      if crosswalk.get((v.get("parameter") or "").strip().lower())}
+    begrensd_codes.discard(None)
+    # **Twee getallen voor wat op het eerste gezicht hetzelfde is, en ze moeten niet
+    # gladgestreken worden.** Deze pagina telt de stoffen waarvoor érgens in dit register een
+    # geldige grens staat; `/maaskaart` telt die waarvoor een vergunning **bovenstrooms van een
+    # meetpunt** een grens stelt. Dat laatste is strenger, en het verschil heeft één concrete
+    # oorzaak: een vergunning op een waterlichaam dat dit lab niet in de stroomvolgorde kan
+    # plaatsen (`toerekening.ZONDER_POSITIE`) bereikt geen enkel meetpunt.
+    #
+    # Op 4 december 2026 zijn dat antimoon en titaan: zij worden in het hele Maasregister door
+    # precies één geldige vergunning begrensd — Sappi Maastricht, DLB2007/11507 — en die loost
+    # op NL90_1, de Midden-Limburgse en Noord-Brabantse kanalen. Gemeten, genormeerd én
+    # vergund, en toch buiten elke toerekening. De namen worden hier afgeleid uit de
+    # momentopname en niet getypt.
+    bereikt_meetpunt, buiten_stroomvolgorde = set(), set()
+    if overzicht_pad and Path(overzicht_pad).exists():
+        snap = json.loads(Path(overzicht_pad).read_text(encoding="utf-8"))
+        for punt in snap.get("punten") or []:
+            for s in punt.get("stoffen") or []:
+                if (s.get("posten") or 0) > 0:
+                    bereikt_meetpunt.add(s.get("code"))
+        buiten_stroomvolgorde = begrensd_codes - bereikt_meetpunt
+
     # -- de stoffentabel: vergund, gemeten, genormeerd, gemeld -------------------------------
     gemeld_codes = set()
     meldingen = _meldingen if _meldingen is not None else []
@@ -185,12 +230,12 @@ def overzicht(cache_dir: str, *, normen_pad: str = "", doelen_pad: str = "",
         code = op_naam.get(laag)
         rij.update({
             "aquo": code,
-            "gevolgd": bool(atlas_register_mod.CROSSWALK.get(laag)),
+            "gevolgd": bool(crosswalk.get(laag)),
             "norm": bool(code and code in norm_codes),
             "doel": bool(code and code in doel_elementen),
             "gemeten": laag in meet_stoffen,
             "gemeld": bool(code and code in gemeld_codes),
-            "soort": (None if atlas_register_mod.CROSSWALK.get(laag)
+            "soort": (None if crosswalk.get(laag)
                       else wk.soort_buiten_crosswalk(v, op_naam)),
         })
     # Eén keer de soort bepalen met een representatief voorschrift per stof.
@@ -227,9 +272,24 @@ def overzicht(cache_dir: str, *, normen_pad: str = "", doelen_pad: str = "",
             "velden_in_bron": __import__(
                 "leefomgevinglab.connectors.smwk_atlas", fromlist=["x"]
             ).VOORSCHRIFT_KOLOMMEN_IN_BRON,
-            "crosswalk_regels": len(atlas_register_mod.CROSSWALK),
-            "crosswalk_stoffen": sorted(set(atlas_register_mod.CROSSWALK.values())),
-            "drie_stoffen": DRIE_STOFFEN,
+            "crosswalk_regels": len(crosswalk),
+            "crosswalk_stoffen": sorted(set(crosswalk.values())),
+            "afbakening": afbakening(len(meet_stoffen), len(begrensd_codes)),
+            "begrensd": sorted(begrensd_codes),
+            # Zie de toelichting bij `bereikt_meetpunt` hierboven: dit is waarom /maaskaart een
+            # lager aantal noemt, met de stoffen erbij in plaats van alleen een verschil.
+            "bereikt_meetpunt": sorted(bereikt_meetpunt),
+            "buiten_stroomvolgorde": sorted(buiten_stroomvolgorde),
+            # Met naam, want "Sb, Ti" op een pagina voor niet-chemici zegt niets.
+            "buiten_stroomvolgorde_namen": sorted(
+                stoffenkeuze_mod.naam_per_code(aquo, buiten_stroomvolgorde).values()
+                if aquo.get("beschikbaar") else buiten_stroomvolgorde),
+            "buiten_stroomvolgorde_reden": (
+                "Deze stoffen worden in dit register wél begrensd, maar door een vergunning op "
+                "een waterlichaam dat dit lab niet in de stroomvolgorde kan plaatsen. Zij "
+                "bereiken daarom geen enkel meetpunt en staan op /maaskaart als 'nergens "
+                "begrensd'. Dat is een beperking van dit lab (geen stroomschema), geen gat in "
+                "de data." if buiten_stroomvolgorde else None),
             "beheer": beheer_per_district(waterlichamen_pad),
             "afgegeven_door": (
                 "De Atlas draagt géén bevoegd-gezag-veld. De kenmerken verraden het wel: "

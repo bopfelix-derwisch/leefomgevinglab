@@ -378,12 +378,27 @@ def test_alle_vier_de_lagen_doven_als_een_andere_in_focus_staat(monkeypatch):
     assert "svg .wl.gedoofd" in h, "ook de vlakken en lijnen moeten kunnen doven"
 
 
-def test_de_geopende_laag_reist_mee_in_de_url(monkeypatch):
+def test_laag_meetpunt_en_stof_reizen_alle_drie_mee_in_de_url(monkeypatch):
     """Zelfde reden als `?vestiging=` op /toezicht: wie zijn scherm deelt, deelt dan ook
-    werkelijk wat hij ziet -- en in een demo kun je rechtstreeks naar één laag doorlinken."""
+    werkelijk wat hij ziet -- en in een demo kun je rechtstreeks doorlinken.
+
+    Sinds de meetset van drie naar 105 stoffen ging is dat geen gemak meer maar noodzaak: het
+    paneel heeft een stofkiezer met drie groepen, en "kijk eens bij Brakel naar kwik" is dan
+    niet meer in woorden door te geven.
+
+    Deze test pint de **drie parameters**, niet de letterlijke regel waarin ze gelezen worden.
+    Dat deed hij eerder wel (`new URLSearchParams(location.search).get("laag")`) en viel dus om
+    op een herschrijving die niets aan het gedrag veranderde -- een test die de vorm bewaakt in
+    plaats van de bedoeling.
+    """
     h = _client(monkeypatch).get("/maaskaart").text
-    assert 'searchParams.set("laag"' in h and "history.replaceState" in h
-    assert 'new URLSearchParams(location.search).get("laag")' in h
+    assert "history.replaceState" in h
+    for param in ("laag", "meetpunt"):
+        assert f'searchParams.set("{param}"' in h, f"?{param}= wordt niet weggeschreven"
+        assert f'searchParams.delete("{param}"' in h, f"?{param}= wordt nooit opgeruimd"
+    for param in ("laag", "meetpunt", "stof"):
+        assert f'q.get("{param}")' in h or f'.get("{param}")' in h, \
+            f"?{param}= wordt bij het laden niet gelezen"
 
 
 def test_het_oogje_opent_het_venster_niet(monkeypatch):

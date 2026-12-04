@@ -9,11 +9,16 @@ Deze module vult ze, allemaal uit bronnen die dit lab al elders gebruikt (`/kmg`
 niets nieuws bevraagd, alleen samengebracht.
 
 **`gemeten_codes`** komt uit `kmg.metingen.laad_codes()` (`scripts/21_fetch_wkp_gemeten_codes.py`)
-— een verdichting van de Aquo-codes die voorkomen op de meetpunten die dit lab al kent, niet de
-**waarden** van drie stoffen die `kmg.metingen.laad()` (`scripts/13`) levert. Dat onderscheid is
-de valkuil die deze module expliciet vermijdt: die verdichte waardenset bevat maar drie stoffen
-(Ntot/Zn/PFOA), dus daaruit lezen zou bijna elke andere stof onterecht "nooit gemeten" noemen —
-precies de valkuil die de taakbrief voor deze pagina benoemde.
+— een verdichting van *welke* Aquo-codes voorkomen op de meetpunten die dit lab kent, niet de
+**waarden** die `kmg.metingen.laad()` (`scripts/13`) levert. Dat onderscheid is de valkuil die
+deze module expliciet vermijdt: uit de waardenset lezen zou elke stof die daar niet in staat
+onterecht "nooit gemeten" noemen.
+
+Dat argument woog zwaarder toen de waardenset drie stoffen droeg (Ntot/Zn/PFOA) dan nu zij er
+105 draagt — sinds 4 december 2026 leidt `scripts/13` zijn stoffenlijst af in plaats van hem te
+typen. Het blijft gelden: 105 is niet alles, en de twee bestanden antwoorden op een andere
+vraag. Wie ze ooit samenvoegt maakt van "wij hebben het niet gevraagd" opnieuw "er is niet
+gemeten".
 
 **`waterlichaam`** van de gekozen vestiging komt uit haar eigen coördinaat
 (`kmg.service._waterlichaam_per_vergunning`), met één vestiging in een lijst van één — exact

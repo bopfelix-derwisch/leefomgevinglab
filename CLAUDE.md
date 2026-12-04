@@ -511,6 +511,112 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   bovenstroomse oplichting van een waterlichaam is nu `--kan`; een test telt de vier kleuren en
   eist dat ze verschillen, en drie andere tests binden elk veld aan de kleur van zijn laag en
   de balk aan de twee lagen waaruit hij is opgebouwd (geel vergund in een blauwe baan gemeten).
+- **⚠️⚠️ Van 3 naar 105 stoffen: "wij volgen drie stoffen" was onze vraag, niet de bron**
+  (2026-12-04, plan `docs/superpowers/plans/2026-12-04-meer-stoffen-in-de-vier-lagen.md`).
+  `scripts/13` verdichtte de ruwe WKP-download met een getypte `LABSTOFFEN = {"Ntot","Zn","PFOA"}`.
+  Dezelfde download draagt **105** stoffen waarvoor een KRW-norm of een KRW-doel bestaat. Dit is
+  letterlijk de negen-van-de-33-Atlas-kolommen nog een keer, één laag verder: een eigenschap van
+  onze query stond jarenlang gepubliceerd als een eigenschap van het stelsel.
+  **De keuze is nu een regel in plaats van een lijst** (`usecases/kmg/stoffenkeuze.py`): geldige
+  Aquo-code · een eenheid die naar een vracht gaat · een norm **of** een doel · een meting in de
+  verdichte set. Dat levert 121 kandidaten op, waarvan 105 werkelijk gemeten; 10 worden
+  afgewezen (zuurstof op `%`, temperatuur op `°C`, twee somparameters op `ug/kg` biota, en vijf
+  biologische maatlatten plus de zuurgraad omdat zij geen eenheid hebben). PFOA staat erin als
+  **benoemde uitzondering mét reden**: geen norm en geen toetsresultaat in de bron, en juist dát
+  is de bevinding. `TOETSBARE_EENHEDEN` is afgeleid uit `toerekening.EENHEIDSFACTOR` en niet
+  overgetypt — een tweede tabel zou een stof toelaten die daar luid omvalt.
+  **⚠️ Criterium 2 moet een pósitieve eis zijn.** De eerste versie wees alleen eenheden af die
+  niet in de tabel stonden, en liet daarmee élke maatlat zónder eenheid door: Fytoplankton-,
+  Macrofauna- en Vis-kwaliteit, Doorzicht, Zuurgraad. Een vracht doorzicht bestaat niet. Een
+  mutatietest op die ene voorwaarde bewaakt het.
+  **Het verschil tussen 105 en 13 ís de bevinding.** Van de 899 stof-puntcombinaties die te
+  toetsen zijn, stelt er in **799** géén enkele vergunning in dit register een grens; **13**
+  stoffen worden begrensd (As, Cd, Cl, Cr, Cu, Hg, Mo, Ni, Ntot, Pb, Ptot, V, Zn). PFOA was dus
+  geen uitzondering maar de regel die wij niet zagen. Het plan voorspelde 16: antimoon, titaan
+  en PFOA zijn gemeten en genormeerd maar door geen vergunning begrensd.
+  **De kernbevinding ging van 0–21,5% naar 0–26,3%** (fosfor totaal bij Brakel). Onderweg stond
+  hij op 58,8% en dát was een modelfout — zie de volgende rubriek. De zin staat op drie plekken
+  (`test_kernbevinding.PLEKKEN`) plus `waterpresentatie.CIJFERS`; de trechter op `/kwaliteit`
+  schoof mee (425 → **322** buiten de crosswalk, 87 → **190** gevolgd, 28 → **102** met een
+  afleidbare vracht).
+  **`HOEDANIGHEID_VERGELIJKBAAR` kreeg `"P"` erbij.** `P` is "uitgedrukt in fosfor" — de hele
+  stof in een andere rekeneenheid, net als `N` — tegenover `Pnf` (opgelost) en `pg` (particulair
+  gebonden), die fracties zijn. Zonder `P` was fosfor de enige nieuwe stof waarvan élke reeks
+  onvergelijkbaar heette, terwijl het KRW-doel juist op het hele water geldt.
+  **De scherpste uitkomst van de verbreding: álle twaalf metaalnormen in deze bron gelden op de
+  opgeloste fractie (`nf`).** Een vergunning begrenst de totale vracht. Dus is per metaal de
+  fractie mét een norm niet toe te rekenen, en heeft de fractie die toe te rekenen is geen norm.
+  Bij zink stond dat als losse observatie op `/maaskaart`; het is een eigenschap van de hele
+  stofgroep. `vragen.FRACTIE_BEPALEND` ging van 5 handgekozen stoffen naar die 12, met een live
+  test die de lijst tegen `krw_normen.json` legt — een getypte lijst **zonder** zo'n test is
+  precies hoe die vijf er jaren bleven staan.
+  **En een nieuw veld dat een verkeerde conclusie weghaalt:** `doelen.norm_op_andere_fractie()`.
+  De pagina zei bij de totaalreeks van arseen "geen norm gevonden", en dat leest als "voor
+  arseen bestaat geen norm" — onwaar. Er zijn **95 stofrijen** waar wél een norm is, op een
+  andere hoedanigheid; die staan nu als *"wél een norm — andere fractie"* met de waarde en de
+  fractie erbij.
+  **De crosswalk is afgeleid en wordt op drie plekken op dezelfde manier opgebouwd**
+  (`kmg/service.beeld`, `/kwaliteit`, `/herkomst`): `stoffenkeuze.crosswalk(aquo, gemeten_codes)`.
+  Hij dekt daardoor elke schrijfwijze die de Aquo-domeintabel kent (5760 namen voor 5630 codes).
+  `atlas_register.CROSSWALK` blijft bestaan als **illustratieve basis** voor `/gebruiksruimte` —
+  dat is een verzonnen register op de IJssel met AOX erin, waarvoor in de Maas geen norm en geen
+  meting bestaat — en `naar_register()` heeft er nu een `crosswalk`-parameter voor. Eén getypte
+  tabel voor twee registers met verschillende scope wordt onvermijdelijk voor één van de twee
+  onwaar.
+  **Het paneel op `/maaskaart` kreeg een stofkiezer in drie groepen** (`maaskaart.GROEPEN`):
+  `begrensd` · `onbegrensd` · `onvergelijkbaar`. Die laatste twee zijn béide nul in de vergunde
+  kolom en het verschil ertussen is het hele punt — bij `onvergelijkbaar` is de vráág niet te
+  stellen, bij `onbegrensd` is zij te stellen en is het antwoord nul. Met 123 stofrijen per punt
+  zou een doorlopende lijst de bevinding juist verbergen. `?meetpunt=` en `?stof=` reizen mee in
+  de URL, naast `?laag=`.
+
+- **⚠️ Twee publieke pagina's noemen hier een ander aantal, en het verschil is één vergunning.**
+  `/herkomst` zegt **15** stoffen begrensd, `/maaskaart` zegt **13**. Beide kloppen en zij
+  antwoorden op een andere vraag: de eerste telt waarvoor érgens in dit register een geldige
+  grens staat, de tweede waarvoor een vergunning **bovenstrooms van een meetpunt** een grens
+  stelt. Het verschil is **antimoon en titaan**, en die worden in het hele Maasregister door
+  precies één geldige vergunning begrensd — Sappi Maastricht, `DLB2007/11507` — die loost op
+  `NL90_1`, de Midden-Limburgse en Noord-Brabantse kanalen. Dat waterlichaam staat in
+  `toerekening.ZONDER_POSITIE`: gevoed uit en lozend op de Maas op meerdere punten, zonder
+  stroomschema niet te plaatsen. Dus: gemeten, genormeerd **én** vergund, en toch buiten elke
+  toerekening — door een beperking van dit lab, niet door een gat in de data.
+  `/herkomst` zegt dat zelf (`buiten_stroomvolgorde` + reden, met de namen erbij) en een test
+  eist dat een verschil nooit onverklaard blijft staan. Dit lab heeft eerder twee pagina's gehad
+  die elkaar over hetzelfde feit tegenspraken zonder dat iets omviel (het waterlichaam op
+  `/wasstraat` tegen `/toezicht`) — dáárom staat die test er.
+  **Dit sluit ook de voorspelling van het plan.** Dat rekende op 16 stoffen; het zijn 13 op de
+  kaart. De drie die afvallen zijn nu elk met reden bekend: antimoon en titaan om de reden
+  hierboven, en PFOA omdat geen enkele vergunning die stof noemt.
+
+- **⚠️⚠️ De modelfout die de verbreding blootlegde: een jaarvracht en een concentratie-eis zijn
+  gelijktijdige grenzen, geen alternatieven** (`kmg/lozingsmodel.vrachten_op_code` en
+  `gebruiksruimte/atlas_register._post`, gecorrigeerd 2026-12-04).
+  Een vergunning stelt vaak meer grenzen voor dezelfde stof, en die vallen in twee soorten.
+  **Alternatieven** — zelfde dimensie én zelfde periode, twee waarden — zijn eisen voor
+  verschillende bedrijfssituaties of lozingspunten, en daar is de ruimste bindend (maximum, de
+  oude regel, ongewijzigd). **Gelijktijdige grenzen** — een andere dimensie of een andere
+  periode — moeten álle gehaald worden, dus daar is de strakste bindend (minimum). Dat tweede
+  ontbrekende onderscheid maakte van alles één plat maximum.
+  Hoe duur dat was bleek pas bij 105 stoffen, toen kwik en vanadium bovenaan de toerekening
+  kwamen: Sitech (`2019-Z4532`) mag **3,3 kg kwik per jaar**, en uit 0,7 µg/l bij 5834 m³/u rolde
+  **35,8 kg** — een factor 10,8. Voor vanadium staat **750 kg/jaar** naast 45 kg/week (= 2340) en
+  59,4 µg/l (= 3036); het model nam 3036. Daarmee stond de kernbevinding kortstondig op 58,8%
+  in plaats van 26,3%.
+  **Zink zat er al in** (AHC Benelux), dus dit was geen nieuw defect maar een klein defect dat
+  groot werd. En de docstring van `vrachten_op_code` beschreef al gedrag dat de code niet had
+  ("per grondslag het maximum en daarna de strengste grondslag") — het was altijd één plat
+  maximum. Dat is in dit lab nu de zevende keer dat een tekst beweerde iets te bewaken.
+  De keuze is na te rekenen in plaats van te geloven: elke post draagt `ruimere_eisen` met wat
+  de andere soorten eis zouden hebben opgeleverd. Vier tests pinnen het, waarvan twee met de
+  getallen bewust omgekeerd aan de intuïtieve "neem de bovengrens", zodat een terugkeer naar het
+  maximum omvalt.
+
+- **⚠️ `maaskaart._kg_jaar` rondde een echte hoeveelheid tot nul af**, en dat kwam pas boven met
+  105 stoffen. 3·10⁻⁵ µg/l ruimte bij 260 m³/s is 0,25 kg per jaar, en `round()` maakte daar 0
+  van — en nul leest als "hier kan niets bij". Twee bestaande tests op `/maaskaart` die het teken
+  van de vracht aan dat van de concentratie binden, vielen hierop om; die hadden gelijk. Onder
+  één kilo wordt nu op drie decimalen afgerond.
+
 - ✅ **Wasstraat & toezicht — één regelset, twee lezers (`/wasstraat` + `/toezicht`):** hetzelfde
   Maas-register, maar met de vraag van de **toezichthouder** in plaats van die van de
   vergunningverlener: niet "wat kan hier nog" maar **"waar moet ik gaan kijken"**. Een gat in de
@@ -793,21 +899,8 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   **229 die te volgen zouden zijn** — een echte stof, geldige code, omrekenbare eenheid.
   Dat laatste getal is het antwoord op "kunnen we niet meer stoffen volgen": ja, en dit is
   hoeveel.
-  **De bindende beperking is echter niet de crosswalk maar de meetset.**
-  `scripts/13` verdicht de ruwe WKP-download met `LABSTOFFEN = {"Ntot", "Zn", "PFOA"}`, dus de
-  meetset bevat **drie** stoffen over 92 meetpunten. De ruwe CSV van 142 MB heeft de metalen
-  gewoon (±1783 metingen per metaal, plus `Ptot`, `Corg`, `O2`). De crosswalk verbreden zonder
-  die verdichting over te doen levert vergunde vrachten op waar niets tegenover staat.
-  Gemeten op 2026-12-01: van de 229 sluit de keten volledig (geldige code + toetsbaar +
-  omrekenbaar) voor **11 metalen met een chemische KRW-norm** (koper, chroom, nikkel, lood,
-  vanadium, molybdeen, arseen, kwik, antimoon, titaan, cadmium) en **2 met een KRW-doel**
-  (fosfor totaal, chloride) — 3 stoffen zouden er dus 16 kunnen worden. Bewust niet gedaan:
-  dat verschuift de gepubliceerde percentages opnieuw, en Bob koos ervoor eerst alleen de
-  uitleg te plaatsen.
-  **Eén ruwe rand, bewust niet gerepareerd:** `zuurstof` valt in "zou te volgen zijn" omdat
-  het in mg/l staat, terwijl een zuurstofvracht net zo betekenisloos is als een temperatuur.
-  Het gaat om **1 van de 229**; een handlijst met toestandsparameters onderhouden is die ene
-  rij niet waard.
+  **De bindende beperking was niet de crosswalk maar de meetset — en die is op 2026-12-04
+  verbreed van 3 naar 105 stoffen.** Zie de eigen rubriek hieronder.
   **⚠️ Hetzelfde register telt 621 én 650 voorschriften, en allebei klopt.** `toezicht`
   ontdubbelt mét het bemonsteringsregime in de sleutel (650, 132 duplicaten), de vrachtkant
   zonder (621, 161 duplicaten) — want twee eisen voor dezelfde stof met een ander regime zijn

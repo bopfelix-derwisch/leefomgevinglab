@@ -36,6 +36,14 @@ from .. import voorschrift_geldigheid as geldigheid
 from .gebied import vracht_kg_jaar
 
 # De labparameters waar de rekensom mee werkt; alles daarbuiten telt niet mee in de som.
+#
+# **Dit is de basis, niet de hele tabel.** Zij dekt de vier illustratieve parameters van
+# `/gebruiksruimte` — dat is een verzonnen register op de IJssel met eigen normen, en AOX hoort
+# daar wél bij terwijl de Maas-keten hem niet kan volgen (geen KRW-norm, geen meting). Voor het
+# échte Maasregister geeft `kmg/service.beeld()` een bréde crosswalk mee, afgeleid uit de
+# Aquo-domeintabel met de regel in `kmg/stoffenkeuze.py`. Vandaar dat `naar_register()` er een
+# parameter voor heeft in plaats van deze constante te lezen: één getypte tabel voor twee
+# registers met een verschillende scope wordt onvermijdelijk voor één van de twee onwaar.
 CROSSWALK = {
     "stikstof totaal": "stikstof totaal",
     "zink": "zink",
@@ -51,12 +59,14 @@ CROSSWALK_BEVINDING = (
     "Een register dat de ZZS niet kent, kan er ook niet op sturen."
 )
 
-# Eenheid → factor naar kilogram per jaar.
+# Eenheid → (factor naar kilogram per jaar, de periode waarover de eis geldt). De periode is
+# niet decoratie: twee vrachteisen over een verschíllende periode zijn gelijktijdige grenzen en
+# geen alternatieven. Zie het samenvoegen in `_post`.
 _VRACHT = {
-    "kilogram per jaar": 1.0,
-    "ton per jaar": 1000.0,
-    "kilogram per dag": 365.0,
-    "kilogram per week": 52.0,
+    "kilogram per jaar": (1.0, "jaar"),
+    "ton per jaar": (1000.0, "jaar"),
+    "kilogram per week": (52.0, "week"),
+    "kilogram per dag": (365.0, "dag"),
 }
 
 # Eenheid → factor naar milligram per liter.
@@ -132,7 +142,8 @@ def _debiet_onherkende_eenheden(voorschriften: list[dict]) -> list[str]:
                    and _DEBIET.get(_norm(v.get("eenheid"))) is None and v.get("eenheid")})
 
 
-def _post(post: dict, telling: dict, peildatum: date | None = None) -> dict:
+def _post(post: dict, telling: dict, peildatum: date | None = None,
+          crosswalk: dict | None = None) -> dict:
     """Eén registerpost met haar vracht per stof, op peildatum `peildatum` (standaard vandaag).
 
     **Voorschriften die op die datum niet gelden tellen niet mee** — niet in de vracht en niet
@@ -142,6 +153,7 @@ def _post(post: dict, telling: dict, peildatum: date | None = None) -> dict:
     grenswaarde overhoudt in plaats van een reeks waaruit het maximum werd genomen.
     """
     peil = peildatum or date.today()
+    cw = CROSSWALK if crosswalk is None else crosswalk
     alle = _dedupe(post.get("voorschriften") or [])
     voors, buiten = geldigheid.splits(alle, peil)
     for v in buiten:
@@ -149,7 +161,9 @@ def _post(post: dict, telling: dict, peildatum: date | None = None) -> dict:
         telling[f"niet_geldig_{st}"] = telling.get(f"niet_geldig_{st}", 0) + 1
     debiet = _debiet_m3_per_uur(voors)
     debiet_onherkend = _debiet_onherkende_eenheden(voors) if debiet is None else []
-    kandidaten: dict[str, list[float]] = {}
+    # Twee emmers per stof, want een expliciete vrachteis en een concentratie-eis worden niet
+    # tegen elkaar afgewogen maar geordend — zie de toelichting bij het samenvoegen hieronder.
+    kandidaten: dict[str, dict[str, list[float]]] = {}
     onbepaald = []
 
     for v in voors:
@@ -160,7 +174,7 @@ def _post(post: dict, telling: dict, peildatum: date | None = None) -> dict:
         # Eerst de crosswalk: een parameter die dit lab niet volgt telt niet mee, ook niet als
         # 'onbepaald' — die emmer is een bevinding over de vrácht van gevolgde parameters, geen
         # verzamelbak voor alles wat geen kg/jaar heeft (een zuurgraad bijvoorbeeld nooit).
-        lab = CROSSWALK.get(_norm(parameter))
+        lab = cw.get(_norm(parameter))
         if lab is None:
             telling["buiten_crosswalk"] += 1
             continue
@@ -171,7 +185,9 @@ def _post(post: dict, telling: dict, peildatum: date | None = None) -> dict:
             continue
 
         if eenheid in _VRACHT:
-            kandidaten.setdefault(lab, []).append(float(waarde) * _VRACHT[eenheid])
+            naar_jaar, periode = _VRACHT[eenheid]
+            kandidaten.setdefault(lab, {}).setdefault(
+                ("vracht", periode), []).append(float(waarde) * naar_jaar)
             telling["vracht_direct"] += 1
         elif eenheid in _CONCENTRATIE:
             if debiet is None:
@@ -187,7 +203,8 @@ def _post(post: dict, telling: dict, peildatum: date | None = None) -> dict:
                 telling["onbepaald"] += 1
                 continue
             mg_l = float(waarde) * _CONCENTRATIE[eenheid]
-            kandidaten.setdefault(lab, []).append(vracht_kg_jaar(debiet, mg_l))
+            kandidaten.setdefault(lab, {}).setdefault(
+                ("concentratie", "monster"), []).append(vracht_kg_jaar(debiet, mg_l))
             telling["vracht_uit_concentratie"] += 1
         else:
             onbepaald.append({"parameter": lab, "eenheid": v.get("eenheid"),
@@ -197,15 +214,39 @@ def _post(post: dict, telling: dict, peildatum: date | None = None) -> dict:
 
     # Per stof niet sommeren maar het maximum van de kandidaten: de bovengrens die de vergunning
     # zelf toestaat, niet de som van al haar (soms onderling verschillende) grenswaarden.
-    vrachten = {lab: max(waarden) for lab, waarden in kandidaten.items()}
-    meerdere_grenswaarden = sorted(lab for lab, waarden in kandidaten.items() if len(waarden) > 1)
+    #
+    # **Maar het maximum alleen binnen één soort eis.** Een vergunning stelt vaak meer grenzen
+    # voor dezelfde stof, en die vallen in twee soorten. Zelfde dimensie én zelfde periode, twee
+    # waarden: dat zijn alternatieven voor verschillende bedrijfssituaties of lozingspunten, en
+    # daar is de ruimste bindend (maximum). Een andere dimensie of een andere periode: dan
+    # moeten ze álle twee gehaald worden en is de strakste bindend (minimum).
+    #
+    # Dat onderscheid ontbrak, en de kosten bleken pas bij 105 stoffen: Sitech mag 3,3 kg kwik
+    # per jaar terwijl 0,7 µg/l bij 5834 m³/u op 35,8 kg uitkomt, en voor vanadium staat 750
+    # kg/jaar naast 45 kg/week (2340) en 59,4 µg/l (3036). Zie `kmg/lozingsmodel.vrachten_op_code`.
+    vrachten, meerdere_grenswaarden, ruimere = {}, [], {}
+    for lab, emmers in kandidaten.items():
+        ruimste = {soort: max(w) for soort, w in emmers.items()}
+        soort_gekozen = min(ruimste, key=lambda s: ruimste[s])
+        vrachten[lab] = ruimste[soort_gekozen]
+        if len(emmers[soort_gekozen]) > 1:
+            meerdere_grenswaarden.append(lab)
+        anders = {s: v for s, v in ruimste.items() if s != soort_gekozen}
+        if anders:
+            ruimere[lab] = {f"{s[0]} per {s[1]}": v for s, v in sorted(
+                anders.items(), key=lambda kv: -kv[1])}
+    meerdere_grenswaarden.sort()
     telling["meerdere_grenswaarden"] += len(meerdere_grenswaarden)
+    telling["ruimere_eis_genegeerd"] = telling.get("ruimere_eis_genegeerd", 0) + len(ruimere)
 
     return {"naam": post.get("naam"), "plaats": post.get("plaats"),
             "kenmerk": post.get("kenmerk"), "locatiecode": post.get("locatiecode"),
             "besluitdatum": post.get("besluitdatum"),
             "locatie": post.get("locatie"), "url": post.get("url"),
             "debiet_m3_per_uur": debiet, "vrachten": vrachten,
+            # Wat de andere, ruimere eisen zouden hebben opgeleverd. Staat erbij zodat de keuze
+            # na te rekenen is in plaats van te geloven.
+            "ruimere_eisen": ruimere,
             "meerdere_grenswaarden": meerdere_grenswaarden, "onbepaald": onbepaald,
             # Wat er op de peildatum buiten viel, met de reden erbij: een verlopen eis die
             # stilzwijgend verdwijnt is net zo misleidend als een verlopen eis die meetelt.
@@ -230,18 +271,27 @@ def _post(post: dict, telling: dict, peildatum: date | None = None) -> dict:
             "geldigheid": geldigheid.telling(alle, peil)}
 
 
-def naar_register(posten: list[dict], peildatum: date | None = None) -> dict:
+def naar_register(posten: list[dict], peildatum: date | None = None,
+                  crosswalk: dict | None = None) -> dict:
     """De Atlas-posten als register, in het formaat dat `ruimte.bereken()` verwacht.
 
     `peildatum` bepaalt welke voorschriften gelden; standaard vandaag. Hij is een parameter en
     geen constante omdat een test anders met de kalender mee zou verschuiven: de zes
     vergunningen met een einddatum kruipen vanzelf van 'geldig' naar 'verlopen'.
+
+    `crosswalk` bepaalt wélke parameters meetellen; standaard de illustratieve basis `CROSSWALK`.
+    `kmg/service.beeld()` geeft er de brede, afgeleide tabel voor mee — zie de toelichting bij
+    die constante. De telling draagt `crosswalk_regels` mee zodat uit de uitkomst af te lezen is
+    met welke scope er gerekend is; een register dat niet zegt hoe breed het keek, ziet er
+    completer uit dan het is.
     """
+    cw = CROSSWALK if crosswalk is None else crosswalk
     telling = {"vestigingen": len(posten), "vracht_direct": 0, "vracht_uit_concentratie": 0,
                "onbepaald": 0, "buiten_crosswalk": 0, "meerdere_grenswaarden": 0,
-               "niet_geldig_verlopen": 0, "niet_geldig_nog_niet": 0}
+               "niet_geldig_verlopen": 0, "niet_geldig_nog_niet": 0,
+               "crosswalk_regels": len(cw), "crosswalk_stoffen": len(set(cw.values()))}
     peil = peildatum or date.today()
-    register = [_post(p, telling, peil) for p in posten]
+    register = [_post(p, telling, peil, cw) for p in posten]
     telling["volledig_verlopen"] = sum(1 for p in register if p["volledig_verlopen"])
     return {"register": register, "telling": telling, "echt": True,
             "peildatum": peil.isoformat(),

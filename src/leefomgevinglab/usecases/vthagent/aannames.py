@@ -18,6 +18,10 @@ from datetime import date
 from leefomgevinglab.usecases import voorschrift_geldigheid as geldigheid
 from leefomgevinglab.usecases.kmg import toerekening
 
+#: De namen waaronder de Atlas een fosforeis schrijft. Kort en nagekeken: de Aquo-domeintabel
+#: kent `Ptot` alleen als "fosfor totaal", maar een vergunning schrijft het ook voluit.
+_FOSFOR = {"fosfor totaal", "fosfor", "fosfaat", "totaal fosfaat", "fosfor (totaal)"}
+
 #: Drie niveaus, en het verschil zit in wat er omvalt. `hoog` = de uitkomst kántelt (een
 #: oordeel wordt een ander oordeel), `midden` = de uitkomst schuift (een getal wordt een ander
 #: getal), `laag` = de uitkomst blijft staan maar wordt minder scherp.
@@ -63,6 +67,12 @@ def _heeft_open_einde(vestiging, context) -> bool:
     return geldigheid.telling(vestiging.get("voorschriften") or [], peil)[geldigheid.ONBEKEND] > 0
 
 
+def _heeft_fosfor(vestiging, context) -> bool:
+    """Drukt alleen als deze vergunning werkelijk een fosforeis draagt."""
+    return any((v.get("parameter") or "").strip().lower() in _FOSFOR
+               for v in (vestiging.get("voorschriften") or []))
+
+
 def _altijd(vestiging, context) -> bool:
     return True
 
@@ -75,7 +85,9 @@ AANNAMES = (
         "als_onjuist": ("De toerekening voor deze stof vervalt. De KRW-norm geldt op de "
                         "opgeloste fractie; is het voorschrift óók op de opgeloste fractie "
                         "geschreven, dan vergelijkt dit lab twee verschillende grootheden en "
-                        "is elk percentage betekenisloos."),
+                        "is elk percentage betekenisloos. Dit raakt niet één stof maar "
+                        "álle twaalf metalen met een chemische KRW-norm: er is er geen "
+                        "waarvan die norm op de totale fractie staat."),
         "gevoeligheid": "hoog",
         "toetsen_met": "vraag `fractie_onbepaald`",
         "herkomst": "kmg/lozingsmodel.HOEDANIGHEID_AANNAME",
@@ -109,6 +121,27 @@ AANNAMES = (
         "toetsen_met": "vraag `einddatum_onbekend`",
         "herkomst": "usecases/voorschrift_geldigheid.ONBEKEND",
         "drukt_op": _heeft_open_einde,
+    },
+    {
+        # Erbij gekomen met de verbreding van 4 december 2026. Fosfor totaal is de enige nieuwe
+        # stof waarbij een kéuze nodig was in plaats van een regel: de bron draagt drie reeksen
+        # en het KRW-doel zegt niet welke hij bedoelt.
+        "id": "fosfor_hoedanigheid",
+        "aanname": ("Van de drie fosforreeksen in de bron wordt `P` (uitgedrukt in fosfor) "
+                    "tegen het KRW-doel gelegd, niet `Pnf` (opgelost) of `pg` (particulair "
+                    "gebonden)."),
+        "nodig_voor": "het toetsen van fosfor totaal aan het doel per waterlichaam",
+        "als_onjuist": ("Het doel geldt op het zomergemiddelde van het hele water, dus `P` is "
+                        "de reeks die erbij hoort — maar de bron zégt dat niet. Bedoelt het "
+                        "waterprogramma de opgeloste fractie, dan toetst dit lab tegen een "
+                        "systematisch hogere waarde en valt het oordeel te streng uit. Van de "
+                        "1301 `P`-metingen tegen 630 `Pnf` is de eerste bovendien veel breder "
+                        "gedekt (91 tegen 47 meetpunten)."),
+        "gevoeligheid": "midden",
+        "toetsen_met": ("de grondslag in het waterprogramma van de beheerder; de KRW-doelen in "
+                        "het Waterkwaliteitsportaal dragen geen hoedanigheid"),
+        "herkomst": "kmg/service.HOEDANIGHEID_VERGELIJKBAAR",
+        "drukt_op": _heeft_fosfor,
     },
     {
         "id": "stroomvolgorde",

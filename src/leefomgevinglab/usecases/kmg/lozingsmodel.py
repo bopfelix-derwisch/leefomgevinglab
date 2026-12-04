@@ -71,6 +71,16 @@ HOEDANIGHEID_CODES = {
     "uitgedrukt als fosfor": "P",
 }
 
+#: Vrachteenheid → (factor naar kg/jaar, de periode waarover de eis geldt). De periode is niet
+#: decoratie: twee vrachteisen over een verschíllende periode zijn gelijktijdige grenzen en geen
+#: alternatieven, en dan is de strakste bindend. Zie `vrachten_op_code`.
+VRACHT_NAAR_JAAR = {
+    "kg/jaar": (1.0, "jaar"), "ton/jaar": (1000.0, "jaar"),
+    "kg/week": (52.0, "week"),
+    "kg/d": (365.0, "dag"), "g/d": (0.365, "dag"),
+    "kg/u": (8760.0, "uur"),
+}
+
 # Eenheden zoals de Atlas ze schrijft, naar een code en een dimensie. De dimensie bepaalt wat je
 # met de waarde kunt: een concentratie is pas een vracht als er een debiet bij staat.
 EENHEDEN = {
@@ -283,12 +293,41 @@ def vrachten_op_code(gedataficeerd: dict, debiet_m3_per_uur: float | None) -> di
     Dit is waar het model zijn winst oplevert: de sleutel is een code en geen Nederlandse naam,
     dus de koppeling met een meting kan niet stilvallen op een andere schrijfwijze.
 
-    Komt een stof met meerdere grenswaarden voor, dan wordt per grondslag het **maximum** genomen
-    en daarna de strengste grondslag gekozen die er is — optellen zou de vergunde ruimte
-    vermenigvuldigen met het aantal manieren waarop zij is opgeschreven.
+    Komt een stof met meerdere grenswaarden voor, dan wordt het **maximum** genomen en niet de
+    som — optellen zou de vergunde ruimte vermenigvuldigen met het aantal manieren waarop zij
+    is opgeschreven.
+
+    **Maar het maximum alleen binnen één soort eis, en dat is op 4 december 2026 gecorrigeerd.**
+    Een vergunning stelt vaak meer grenzen voor dezelfde stof, en die vallen in twee soorten:
+
+    * **Alternatieven** — dezelfde dimensie en dezelfde periode, twee waarden. Dat zijn eisen
+      voor verschillende bedrijfssituaties of lozingspunten en daarvan is de ruimste bindend;
+      hier geldt het maximum, net als voorheen.
+    * **Gelijktijdige grenzen** — een andere dimensie of een andere periode. 59,4 µg/l, 45 kg per
+      week en 750 kg per jaar moeten álle drie gehaald worden, dus de jaarvracht die deze
+      vergunning toestaat is de **strakste** van de drie. Hier geldt het minimum.
+
+    Dat onderscheid ontbrak, en dus gold overal het maximum. Hoe duur dat was bleek pas toen de
+    meetset van drie naar 105 stoffen ging en kwik en vanadium bovenaan de toerekening kwamen:
+
+    * Sitech (2019-Z4532) mag **3,3 kg kwik per jaar**; uit 0,7 µg/l bij 5834 m³/u rolde **35,8
+      kg**, een factor 10,8.
+    * Voor vanadium staat er **750 kg/jaar** naast 45 kg/week (= 2340 per jaar) en 59,4 µg/l
+      (= 3036 per jaar). Het model nam 3036: een factor 4,0.
+
+    Een concentratiegrens begrenst een monster en wordt pas een jaarvracht onder de aanname van
+    lozen op het maximale debiet, het hele jaar door — en die aanname spreekt de vergunning zelf
+    tegen zodra zij een jaarvracht noemt. Hetzelfde geldt een trap lager voor een weekgrens.
+
+    De oude docstring beschreef hier overigens gedrag dat de code niet had ("per grondslag het
+    maximum en daarna de strengste grondslag"): het was altijd één plat maximum. Dat is precies
+    het soort tekst dat in dit lab al zes keer iets heeft laten wegglippen — code en tekst zeggen
+    nu hetzelfde.
     """
     SECONDEN_PER_JAAR = 31_536_000
-    per_code: dict[str, dict] = {}
+    # Per code één emmer per soort eis: (dimensie, periode). Binnen een emmer zijn de waarden
+    # alternatieven (maximum), tussen de emmers zijn ze gelijktijdige grenzen (minimum).
+    kandidaten: dict[str, dict[tuple, list[dict]]] = {}
     for v in gedataficeerd.get("voorschriften") or []:
         if not v["toerekenbaar"]:
             continue
@@ -297,21 +336,39 @@ def vrachten_op_code(gedataficeerd: dict, debiet_m3_per_uur: float | None) -> di
         waarde = float(v["waarde"]["waarde"])
         eh = v["eenheid"]["waarde"]
         if dim == "vracht":
-            factor = {"kg/jaar": 1.0, "kg/d": 365.0, "kg/week": 52.0,
-                      "kg/u": 8760.0, "g/d": 0.365, "ton/jaar": 1000.0}.get(eh)
-            vracht = waarde * factor if factor else None
+            naar_jaar = VRACHT_NAAR_JAAR.get(eh)
+            vracht = waarde * naar_jaar[0] if naar_jaar else None
+            soort = ("vracht", naar_jaar[1]) if naar_jaar else None
         elif dim == "concentratie" and debiet_m3_per_uur:
             # mg/l × m3/u → kg/jaar: 1 mg/l op 1 m3 is 1 g, dus ×1e-3 kg per m3.
             mg_per_l = waarde * (1000.0 if eh == "g/l" else 1.0 if eh == "mg/l"
                                  else 1e-3 if eh == "ug/l" else 1e-6 if eh == "ng/l" else None)
             vracht = (mg_per_l * debiet_m3_per_uur * 8760.0 * 1e-3) if mg_per_l is not None else None
+            soort = ("concentratie", "monster")
         else:
-            vracht = None
-        if vracht is None:
+            vracht, soort = None, None
+        if vracht is None or soort is None:
             continue
-        huidig = per_code.get(code)
-        if huidig is None or vracht > huidig["kg_jaar"]:
-            per_code[code] = {"kg_jaar": vracht, "grondslag": v["grondslag"]["waarde"],
-                              "uit_eenheid": eh, "hoedanigheid": v["hoedanigheid"]["waarde"],
-                              "hoedanigheid_zekerheid": v["hoedanigheid"]["zekerheid"]}
+        kandidaten.setdefault(code, {}).setdefault(soort, []).append(
+            {"kg_jaar": vracht, "grondslag": v["grondslag"]["waarde"], "uit_eenheid": eh,
+             "hoedanigheid": v["hoedanigheid"]["waarde"],
+             "hoedanigheid_zekerheid": v["hoedanigheid"]["zekerheid"],
+             "soort": soort})
+
+    per_code: dict[str, dict] = {}
+    for code, emmers in kandidaten.items():
+        ruimste = {soort: max(ks, key=lambda k: k["kg_jaar"]) for soort, ks in emmers.items()}
+        gekozen = min(ruimste.values(), key=lambda k: k["kg_jaar"])
+        per_code[code] = {
+            **gekozen,
+            "dimensie": gekozen["soort"][0],
+            "periode": gekozen["soort"][1],
+            # Wat de andere, ruimere eisen zouden hebben opgeleverd. Staat erbij zodat de keuze
+            # na te rekenen is in plaats van te geloven.
+            "ruimere_eisen": sorted(
+                ({"soort": f"{s[0]} per {s[1]}", "kg_jaar": round(k["kg_jaar"], 6),
+                  "uit_eenheid": k["uit_eenheid"]}
+                 for s, k in ruimste.items() if k is not gekozen),
+                key=lambda r: -r["kg_jaar"]),
+        }
     return per_code

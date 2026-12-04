@@ -26,6 +26,8 @@ De vier beelden die de pagina tekent:
 """
 from leefomgevinglab.usecases.gebruiksruimte import atlas_register as atlas_register_mod
 from leefomgevinglab.usecases.kmg import lozingsmodel as kmg_lozingsmodel
+from leefomgevinglab.usecases.kmg import metingen as kmg_metingen
+from leefomgevinglab.usecases.kmg import stoffenkeuze as kmg_stoffenkeuze
 from leefomgevinglab.usecases.kmg import service as kmg_service
 from leefomgevinglab.usecases.kmg import toerekening as toerekening_mod
 from datetime import date as _date
@@ -101,18 +103,25 @@ GATEN = [
      "gevolg": "Precies wat de Rekenkamer vaststelt: de vergunde ruimte is niet op te tellen."},
 ]
 
-#: **Wat "de crosswalk" is.** Een tabel van vijf regels in
-#: `gebruiksruimte/atlas_register.CROSSWALK` die parameternamen uit de Atlas afbeeldt op de
-#: drie stoffen die dit lab van vergunning tot meting volgt. Alles wat daar niet in staat telt
-#: als `buiten_crosswalk`. Dat is een afbakening en geen fout — maar één emmer voor alles wat
-#: erbuiten valt gooit vier heel verschillende dingen bij elkaar, en daardoor leest "425 vallen
-#: buiten de crosswalk" als "425 stoffen die dit lab negeert". Dat is niet wat er staat.
+#: **Wat "de crosswalk" is.** Een vertaaltabel die parameternamen uit de Atlas afbeeldt op de
+#: stoffen die dit lab van norm tot meting volgt. Alles wat daar niet in staat telt als
+#: `buiten_crosswalk`. Dat is een afbakening en geen fout — maar één emmer voor alles wat
+#: erbuiten valt gooit vier heel verschillende dingen bij elkaar, en daardoor leest "322 vallen
+#: buiten de crosswalk" als "322 stoffen die dit lab negeert". Dat is niet wat er staat.
+#:
+#: **Het aantal staat hier niet meer uitgetypt**, en dat is dezelfde les als op `/kennisbasis`
+#: met "de vier bronnen": tot 4 december 2026 stond er "vijf regels en drie stoffen", en dat
+#: werd onwaar op het moment dat de tabel afgeleid ging worden — op een pagina waarvan het hele
+#: punt is dat haar beweringen controleerbaar zijn. De getallen komen uit `crosswalk.regels` en
+#: `crosswalk.stoffen` in het antwoord, en die worden afgeleid.
 CROSSWALK_UITLEG = (
     "Een *crosswalk* is hier niets anders dan een vertaaltabel: welke parameternaam uit de "
-    "Atlas hoort bij welke stof die dit lab van vergunning tot meting volgt. Die tabel telt "
-    "vijf regels en drie stoffen. Wat erbuiten valt wordt niet stilzwijgend meegerekend, maar "
-    "ook niet genegeerd — het wordt geteld, en hieronder uitgesplitst. Want een pH en een "
-    "metaal staan allebei 'buiten de crosswalk' en dat zijn twee totaal verschillende dingen.")
+    "Atlas hoort bij welke stof die dit lab van norm tot meting volgt. Sinds 4 december 2026 "
+    "wordt die tabel afgeleid uit de Aquo-domeintabel en de verdichte meetset — hiervoor "
+    "stonden er vijf regels met de hand in, en dat las jarenlang als een eigenschap van de "
+    "bron. Wat erbuiten valt wordt niet stilzwijgend meegerekend, maar ook niet genegeerd — het "
+    "wordt geteld, en hieronder uitgesplitst. Want een pH en een metaal staan allebei 'buiten "
+    "de crosswalk' en dat zijn twee totaal verschillende dingen.")
 
 #: De vier soorten die samen `buiten_crosswalk` vormen, met de regel waarmee ze worden
 #: herkend. Allemaal afgeleid uit het voorschrift zelf, zodat de uitsplitsing niet uit de pas
@@ -158,8 +167,10 @@ UITLEG = {
     "trechter": (
         "Van alle voorschriften blijft maar een deel over waaruit een vracht per jaar te "
         "berekenen valt. Elke stap hieronder is een gat uit de tabel hierboven dat zich wreekt. "
-        "De grootste afval is geen fout maar een keuze: dit lab volgt drie stoffen, en alles "
-        "wat daarbuiten valt telt als 'buiten de crosswalk' in plaats van stil mee te rekenen."),
+        "De grootste afval is geen fout maar een afbakening: wat buiten de crosswalk valt telt "
+        "als zodanig in plaats van stil mee te rekenen. Hoe breed die afbakening is staat "
+        "hierboven en wordt afgeleid — tot 4 december 2026 waren het drie stoffen, en dat leek "
+        "een eigenschap van de bron."),
     "stroom": (
         "Of een vergunning meetelt bij een meetpunt hangt af van de vraag of zij bovenstrooms "
         "ligt. De bron kent die volgorde niet: de waterlichamen staan er los van elkaar in. "
@@ -216,13 +227,19 @@ def _atlas(cache_dir: str):
 
 
 def uitleg(cache_dir: str, _posten=None, peildatum: _date | None = None,
-           parameters_pad: str | None = None) -> dict:
+           parameters_pad: str | None = None, metingen_pad: str | None = None) -> dict:
     """De vier beelden, met hun getallen uit het echte register.
 
     `_posten` is er voor de test: zo is de afleiding te controleren zonder de Atlas te
     bevragen. Valt de bron weg, dan komt er een antwoord met `beschikbaar: False` en de reden —
     een uitlegpagina die stilletjes nullen toont is erger dan een die zegt dat zij niets weet.
     `peildatum` bepaalt welke voorschriften gelden; standaard vandaag.
+
+    `metingen_pad` bepaalt hoe bréed de crosswalk is. Tot 4 december 2026 las deze pagina
+    `atlas_register.CROSSWALK` — vijf regels, drie stoffen — en publiceerde dus "425 vallen
+    buiten de crosswalk" terwijl `/kmg` en `/maaskaart` intussen met 105 stoffen rekenden. Twee
+    publieke pagina's die elkaar tegenspreken over hetzelfde register is precies wat dit dossier
+    elders bestrijdt. Zonder meetset blijft de illustratieve basis over, en dat staat er dan bij.
     """
     peil = peildatum or _date.today()
     try:
@@ -250,14 +267,27 @@ def uitleg(cache_dir: str, _posten=None, peildatum: _date | None = None,
     # als `geen_code` door, en dat zegt de uitkomst er zelf bij.
     aquo_op_naam = {}
     aquo_geladen = False
+    ref = {}
     if parameters_pad:
         ref = kmg_lozingsmodel.laad_parameters(parameters_pad)
         aquo_op_naam = ref.get("op_naam") or {}
         aquo_geladen = bool(ref.get("beschikbaar"))
+
+    # Dezelfde crosswalk die `kmg/service.beeld()` opbouwt, langs dezelfde weg — niet een
+    # tweede afleiding die ernaast kan gaan lopen.
+    crosswalk = dict(atlas_register_mod.CROSSWALK)
+    crosswalk_afgeleid = False
+    if aquo_geladen and metingen_pad:
+        gemeten = kmg_metingen.laad(metingen_pad)
+        if gemeten.get("beschikbaar"):
+            crosswalk = kmg_stoffenkeuze.crosswalk(
+                ref, kmg_stoffenkeuze.gemeten_codes(gemeten))
+            crosswalk_afgeleid = True
+
     buiten = []
     for v in geldig_nu:
         naam = (v.get("parameter") or "").strip().lower()
-        if naam == "debiet" or atlas_register_mod.CROSSWALK.get(naam):
+        if naam == "debiet" or crosswalk.get(naam):
             continue
         buiten.append(v)
     uitsplitsing = {s["id"]: 0 for s in BUITEN_SOORTEN}
@@ -274,7 +304,7 @@ def uitleg(cache_dir: str, _posten=None, peildatum: _date | None = None,
                "buiten_crosswalk": 0, "meerdere_grenswaarden": 0}
     met_debiet = 0
     for p in posten:
-        rij = atlas_register_mod._post(p, telling, peil)
+        rij = atlas_register_mod._post(p, telling, peil, crosswalk)
         if rij.get("debiet_m3_per_uur") is not None:
             met_debiet += 1
 
@@ -318,8 +348,16 @@ def uitleg(cache_dir: str, _posten=None, peildatum: _date | None = None,
         # Wat "buiten de crosswalk" werkelijk is: vier verschillende dingen in één emmer.
         "crosswalk": {
             "uitleg": CROSSWALK_UITLEG,
-            "regels": len(atlas_register_mod.CROSSWALK),
-            "stoffen": sorted(set(atlas_register_mod.CROSSWALK.values())),
+            "regels": len(crosswalk),
+            "stoffen": sorted(set(crosswalk.values())),
+            # Of de tabel is afgeleid of op de illustratieve basis is teruggevallen. Een pagina
+            # die 5 regels toont waar de rest van het lab met 105 stoffen rekent, hoort te
+            # zeggen waarom.
+            "afgeleid": crosswalk_afgeleid,
+            "herkomst": ("afgeleid uit de Aquo-domeintabel en de verdichte meetset met de regel "
+                         "in kmg/stoffenkeuze.py" if crosswalk_afgeleid else
+                         "teruggevallen op de illustratieve basis van gebruiksruimte; geen "
+                         "parameterreferentie of meetset meegegeven"),
             "buiten_totaal": len(buiten),
             "soorten": [{**s, "aantal": uitsplitsing[s["id"]],
                          "voorbeelden": voorbeelden[s["id"]]} for s in BUITEN_SOORTEN],
@@ -341,8 +379,12 @@ def uitleg(cache_dir: str, _posten=None, peildatum: _date | None = None,
              "wat": f"{len(ontdubbeld) - len(geldig_nu)} vallen af: de einddatum in de bron is "
                     "gepasseerd of de begindatum ligt nog in de toekomst"},
             {"stap": "stof die dit lab volgt", "n": len(geldig_nu) - telling["buiten_crosswalk"],
+             # Het aantal gevolgde stoffen staat hier niet getypt maar komt uit de crosswalk
+             # zelf. "De keuze om drie stoffen te volgen" stond er tot 4 december 2026, en was
+             # vanaf de verbreding naar 105 onwaar op een pagina die over datakwaliteit gaat.
              "wat": f"{telling['buiten_crosswalk']} vallen buiten de crosswalk — geen fout maar "
-                    "de keuze om drie stoffen te volgen"},
+                    f"de afbakening tot de {len(set(crosswalk.values()))} stoffen die dit lab "
+                    "naast een norm of doel én een meting kan leggen"},
             {"stap": "vracht af te leiden",
              "n": telling["vracht_direct"] + telling["vracht_uit_concentratie"],
              "wat": f"{telling['onbepaald']} blijven onbepaald, vrijwel altijd omdat er geen "

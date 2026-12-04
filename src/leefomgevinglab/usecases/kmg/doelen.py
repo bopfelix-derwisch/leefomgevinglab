@@ -97,6 +97,33 @@ def chemisch(normenset: dict, meetpunt: str | None, stof: dict) -> dict | None:
     }
 
 
+def norm_op_andere_fractie(normenset: dict, meetpunt: str | None, stof: dict) -> list[dict]:
+    """De normen die er voor deze stof wél zijn, maar op een andere hoedanigheid.
+
+    **Dit is het scherpste gat dat de verbreding van 4 december 2026 blootlegde.** Álle twaalf
+    metaalnormen in deze bron gelden op de opgeloste fractie (`nf`), terwijl een vergunning de
+    totale vracht begrenst. Gevolg: per metaal is de fractie mét een norm niet toe te rekenen,
+    en heeft de fractie die toe te rekenen is geen norm.
+
+    Zonder deze functie zei de pagina bij de totaalreeks van arseen "geen norm gevonden", en dat
+    leest als "voor arseen bestaat geen norm" — onwaar, en precies de verkeerde conclusie. Er is
+    een norm; hij gaat over een andere grootheid dan wat hier gemeten is.
+    """
+    if not normenset.get("beschikbaar") or not meetpunt:
+        return []
+    code, hoed = (stof or {}).get("code"), ((stof or {}).get("hoedanigheid") or "").strip()
+    uit = {}
+    for n in (normenset.get("normen") or {}).get(meetpunt, []):
+        if n.get("parameter") != code:
+            continue
+        andere = (n.get("hoedanigheid") or "").strip()
+        if andere == hoed:
+            continue
+        uit.setdefault(andere, {"hoedanigheid": andere, "norm": n.get("norm"),
+                                "eenheid": n.get("eenheid"), "grondslag": n.get("grondslag")})
+    return sorted(uit.values(), key=lambda r: r["hoedanigheid"])
+
+
 def laad(pad: str) -> dict:
     """De verdichte KRW-doelen lezen. Zacht falen: de pagina moet door kunnen zonder doelen.
 
@@ -165,6 +192,17 @@ def toets(doelenset: dict, waterlichaam: str | None, stof: dict,
     doel = next((beschikbaar_els[e] for e in _ELEMENT_KANDIDATEN.get(code, ())
                  if e in beschikbaar_els), None)
     if doel is None:
+        # Onderscheid "er is geen norm" van "er is een norm, maar op een andere fractie". Dat
+        # tweede is bij elk metaal het geval en is een bevinding, geen leegte.
+        anders = norm_op_andere_fractie(normenset or {}, meetpunt, stof)
+        if anders:
+            fracties = ", ".join(a["hoedanigheid"] for a in anders)
+            return {"beschikbaar": False, "soort": "norm op een andere fractie",
+                    "andere_fracties": anders,
+                    "reden": (f"er is wél een chemische norm voor {stof.get('naam') or code}, "
+                              f"maar op hoedanigheid {fracties} en deze meting betreft "
+                              f"{(stof.get('hoedanigheid_naam') or stof.get('hoedanigheid') or 'een andere grootheid')}. "
+                              f"Een norm op een andere grootheid is geen norm op deze meting")}
         return {"beschikbaar": False, "soort": "geen norm gevonden",
                 "reden": (f"voor {stof.get('naam') or code} staat geen doel bij dit waterlichaam, "
                           f"en op dit meetpunt is er ook geen KRW-toets voor deze stof")}

@@ -54,8 +54,10 @@ def laad_codes(pad: str) -> dict:
     """De verzameling Aquo-codes die ergens op de bekende meetpunten voorkomt (`scripts/
     21_fetch_wkp_gemeten_codes.py`) — voor `toezicht.signalen.regel_geen_onafhankelijke_meting`
     (`context["gemeten_codes"]`). Dit is iets anders dan `laad()` hierboven: dat bestand draagt
-    de **waarden** van drie stoffen (Ntot/Zn/PFOA); dit bestand draagt alleen *welke* codes
-    ergens voorkomen, over het hele meetnet dat dit lab kent. Zacht falen, net als `laad()`."""
+    de **waarden** van de stoffen die `scripts/13` verdicht heeft (sinds 4 december 2026 zijn dat
+    er 105, afgeleid met de regel in `stoffenkeuze.py`, daarvoor drie); dit bestand draagt alleen
+    *welke* codes ergens voorkomen, over het hele meetnet dat dit lab kent. Zacht falen, net als
+    `laad()`."""
     p = Path(pad)
     if not p.exists():
         return {"beschikbaar": False, "codes": [],
