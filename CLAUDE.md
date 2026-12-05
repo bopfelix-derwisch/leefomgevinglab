@@ -611,6 +611,30 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   getallen bewust omgekeerd aan de intuïtieve "neem de bovengrens", zodat een terugkeer naar het
   maximum omvalt.
 
+- ✅ **De stand van het datakwaliteitsonderzoek (`/datakwaliteit`, `/api/datakwaliteit`):**
+  wat er is gemeten, wat vier specialisten eraan weerlegden, welke maatregelen zijn gebouwd en —
+  de bruikbare helft — **welke vraag welke maatregel tegenhoudt**. 20e lid van het waterdossier.
+  Data in `usecases/datakwaliteitsvragen.py`: 33 vragen over vier invalshoeken (29 open, 4
+  tijdens de review beantwoord, 4 die een maatregel blokkeren) en 10 maatregelen waarvan 5
+  gebouwd.
+  **Een vraag zonder gevolg is een nieuwsgierigheid; een vraag die een maatregel tegenhoudt is
+  een opdracht.** Elke open vraag draagt daarom `verandert` en een test eist dat dat veld er is
+  en niet te vaag — zonder dat kan een specialist niet zien of zijn tijd ergens toe leidt.
+  **`blokkade` en `blokkeert` wijzen naar elkaar, en een test controleert béide richtingen.**
+  Eén richting laat een weeskind toe: een maatregel die wacht op een vraag die niets blokkeert
+  wacht op iets wat niemand gaat beantwoorden. Dat ving meteen een echte fout — W4 claimde
+  maatregel 8 tegen te houden terwijl die gewoon uitvoerbaar is.
+  **Alles telbaar is afgeleid, en `controle` verwijst naar een getal uit de momentopnamen.** Een
+  test eist dat elke `controle`-sleutel werkelijk bestaat; drie verwijzingen bungelden (waarvan
+  één tikfout, `kernbevinding` in plaats van `kernbevinding_pct`) en zijn op `None` gezet in
+  plaats van op een verzonnen getal. Op een pagina óver datakwaliteit is een getypt getal dat
+  niet meer klopt het probleem dat zij beschrijft.
+  **⚠️ Twee dingen gevonden op 400 pixels en niet in de code:** de pagina miste de eigen
+  `.waternav`-regels, waardoor de geïnjecteerde balk ongestyled bleef en de héle pagina
+  horizontaal scrollde; en de disciplinetabel liep buiten beeld tot zij een eigen
+  `overflow-x:auto`-container kreeg. Elke nieuwe waterpagina moet die nav-opmaak zelf meenemen —
+  `__WATERNAV__` levert alleen de HTML.
+
 - **⚠️⚠️ De toetsconventie: dit lab publiceerde 31 normoverschrijdingen die de bron zelf
   `Voldoet` noemt** (gevonden en gerepareerd 2026-12-04; volledige analyse in
   `docs/datakwaliteitsdossier-maas.md`, reviews in `docs/reviews/`).

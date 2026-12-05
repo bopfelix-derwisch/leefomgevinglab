@@ -160,6 +160,12 @@ LEDEN = [
      "live": [],
      "synthetisch": ["alles \u2014 bedrijfsnamen, vrachten en meetwaarde zijn gekozen; alleen de "
                      "KRW-norm voor zink is echt"]},
+    {"id": "datakwaliteit", "pad": "/datakwaliteit", "label": "Datakwaliteit",
+     "titel": "Wat we vonden, wat we veranderden, en wat we nog moeten vragen",
+     "samenvatting": "De stand van het datakwaliteitsonderzoek op de keten vergunning, norm en "
+                     "meting: wat er gemeten is, wat vier specialisten eraan weerlegden, welke "
+                     "maatregelen zijn gebouwd en welke vraag welke maatregel nog tegenhoudt.",
+     "live": [], "synthetisch": []},
 ]
 
 LIJNEN = [

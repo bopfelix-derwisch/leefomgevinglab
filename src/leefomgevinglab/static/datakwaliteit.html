@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Datakwaliteit — wat we vonden en wat we nog moeten vragen</title>
+  <style>
+    :root{
+      --bg:#0b1418; --panel:#111f24; --panel2:#16272d; --border:#1f3a42;
+      --text:#dceaee; --muted:#9fb9c0; --dim:#6f8d95; --accent2:#7fd4c1;
+      --klaar:#5fcf9e; --wacht:#e8c46a; --open:#79b8ff; --blok:#e08f7f;
+      --V:#e8c46a; --T:#e08f7f; --D:#79b8ff; --W:#a99af0;
+    }
+    *{box-sizing:border-box} html,body{margin:0}
+    /* De gedeelde subnav van het waterdossier. Zonder deze regels staat de balk ongestyled --
+       een rij losse onderstreepte links die buiten het scherm loopt en de hele pagina
+       horizontaal laat scrollen. Gevonden op 400px, niet in de code. */
+    .waternav{display:flex; gap:4px; align-items:center; flex-wrap:wrap; padding:10px 16px;
+      background:var(--panel); border-bottom:1px solid var(--border)}
+    .waternav-kop{font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+      color:var(--dim); margin-right:10px}
+    .waternav a{color:var(--dim); text-decoration:none; font-size:13px; padding:5px 11px;
+      border-radius:6px}
+    .waternav a:hover{color:var(--text); background:var(--panel2)}
+    .waternav a[aria-current]{color:var(--bg); background:var(--accent2); font-weight:600}
+    body{background:var(--bg); color:var(--text); font:15px/1.6 system-ui,-apple-system,
+      "Segoe UI",Roboto,sans-serif; -webkit-text-size-adjust:100%;}
+    a{color:var(--accent2)}
+    .wrap{max-width:1040px; margin:0 auto; padding:0 16px 72px}
+    header{padding:30px 0 14px}
+    h1{font-size:27px; line-height:1.25; margin:0 0 10px; letter-spacing:-.01em}
+    .lead{color:var(--muted); max-width:76ch; margin:0}
+    .lead b{color:#eafff6}
+    h2{font-size:19px; margin:34px 0 4px; color:#eafff6}
+    h2 .nr{color:var(--dim); font-weight:600; font-size:14px; margin-right:7px}
+    .sub{color:var(--dim); font-size:13px; margin:0 0 14px; max-width:78ch}
+
+    /* de vijf kerngetallen */
+    .kop{display:grid; grid-template-columns:repeat(auto-fit,minmax(138px,1fr)); gap:9px;
+      margin:18px 0 6px}
+    .kop div{background:var(--panel); border:1px solid var(--border); border-radius:9px;
+      padding:11px 12px; border-left:3px solid var(--accent2)}
+    .kop b{display:block; font-size:21px; color:#eafff6; line-height:1.15}
+    .kop span{font-size:11.5px; color:var(--dim)}
+
+    /* de actie als tijdlijn */
+    ol.actie{list-style:none; margin:0; padding:0}
+    ol.actie li{position:relative; padding:0 0 16px 26px; border-left:2px solid var(--border);
+      margin-left:7px}
+    ol.actie li:last-child{border-left-color:transparent; padding-bottom:0}
+    ol.actie li::before{content:""; position:absolute; left:-7px; top:5px; width:12px;
+      height:12px; border-radius:50%; background:var(--accent2); border:3px solid var(--bg)}
+    ol.actie h3{margin:0; font-size:15px; color:#eafff6; display:flex; gap:9px;
+      align-items:baseline; flex-wrap:wrap}
+    ol.actie time{font-size:11.5px; color:var(--dim); font-family:ui-monospace,monospace}
+    ol.actie p{margin:3px 0 0; color:var(--muted); font-size:13.5px; max-width:78ch}
+    ol.actie .uit{color:var(--dim); font-size:12.5px}
+
+    /* maatregelen */
+    .m{background:var(--panel); border:1px solid var(--border); border-radius:9px;
+      padding:12px 13px; margin-bottom:8px; border-left:3px solid var(--border)}
+    .m.klaar{border-left-color:var(--klaar)} .m.wacht{border-left-color:var(--wacht)}
+    .m.open{border-left-color:var(--open)} .m.geblokkeerd{border-left-color:var(--blok)}
+    .m .top{display:flex; gap:10px; align-items:baseline; flex-wrap:wrap}
+    .m .n{font-family:ui-monospace,monospace; color:var(--dim); font-size:12.5px}
+    .m .wat{font-weight:600; color:#eafff6; flex:1 1 320px; min-width:0}
+    .m .st{font-size:11px; text-transform:uppercase; letter-spacing:.07em; padding:2px 8px;
+      border-radius:20px; border:1px solid var(--border); color:var(--muted);
+      white-space:nowrap}
+    .m.klaar .st{color:var(--klaar)} .m.wacht .st{color:var(--wacht)}
+    .m.geblokkeerd .st{color:var(--blok)}
+    .m .eff{margin:6px 0 0; font-size:13px; color:var(--muted)}
+    .m .blok{margin:6px 0 0; font-size:12.5px; color:var(--dim)}
+    .m .blok b{color:var(--wacht)}
+
+    /* vragen */
+    .filters{display:flex; gap:7px; flex-wrap:wrap; margin:12px 0}
+    .filters button{background:var(--panel2); border:1px solid var(--border); border-radius:20px;
+      padding:5px 12px; font:inherit; font-size:12.5px; color:var(--muted); cursor:pointer}
+    .filters button[aria-pressed="true"]{color:#eafff6; border-color:var(--accent2);
+      background:var(--panel)}
+    .filters button .c{color:var(--dim); margin-left:5px}
+    .v{background:var(--panel); border:1px solid var(--border); border-radius:9px;
+      padding:12px 13px; margin-bottom:8px; border-left:3px solid var(--dim)}
+    .v.V{border-left-color:var(--V)} .v.T{border-left-color:var(--T)}
+    .v.D{border-left-color:var(--D)} .v.W{border-left-color:var(--W)}
+    .v .id{font-family:ui-monospace,monospace; font-size:12px; color:var(--dim);
+      margin-right:8px}
+    .v .disc{font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--dim)}
+    .v .q{color:#eafff6; margin:4px 0 0; max-width:80ch}
+    .v .gevolg{margin:7px 0 0; font-size:13px; color:var(--muted); max-width:80ch}
+    .v .gevolg em{color:var(--dim); font-style:normal; text-transform:uppercase;
+      letter-spacing:.07em; font-size:10.5px; display:block}
+    .v.beantwoord{border-left-color:var(--klaar)}
+    .v.beantwoord .q{color:var(--muted)}
+    .v .antw{margin:7px 0 0; font-size:13px; color:#eafff6; max-width:80ch}
+    .v .blokt{display:inline-block; margin-top:7px; font-size:12px; color:var(--wacht);
+      border:1px solid var(--border); border-radius:20px; padding:2px 9px}
+    .leeg{color:var(--dim); font-size:13px; padding:12px 0}
+
+    /* Alleen de tabel mag breder zijn dan het scherm, en dan in haar eigen container. De
+       body scrollt nooit horizontaal -- op 400px liep de kolom "open vragen" anders buiten
+       beeld, mét een scrollbalk over de hele pagina. */
+    .tabelwrap{overflow-x:auto; margin-top:8px}
+    table.disc{width:100%; border-collapse:collapse; font-size:13px; min-width:460px}
+    table.disc th,table.disc td{text-align:left; padding:7px 9px;
+      border-bottom:1px solid var(--border); vertical-align:top}
+    table.disc th{color:var(--dim); font-weight:600; font-size:11.5px; text-transform:uppercase;
+      letter-spacing:.06em}
+    table.disc code{font-size:11.5px; color:var(--muted)}
+    .note{background:var(--panel2); border:1px solid var(--border); border-left:3px solid
+      var(--accent2); border-radius:9px; padding:12px 13px; margin:16px 0; font-size:13.5px;
+      color:var(--muted); max-width:80ch}
+    .note b{color:#eafff6}
+    footer{color:var(--dim); font-size:12.5px; border-top:1px solid var(--border);
+      margin-top:40px; padding-top:14px}
+    @media (max-width:620px){ h1{font-size:23px} .m .st{align-self:flex-start} }
+  </style>
+</head>
+<body>
+  __WATERNAV__
+  <div class="wrap">
+    <header>
+      <h1>Datakwaliteit: wat we vonden, wat we veranderden, en wat we nog moeten vragen</h1>
+      <p class="lead">De keten <b>vergunning · norm · meting</b> voor het Maasstroomgebied is
+        doorgemeten, in een dossier gelegd en door vier specialisten nagelezen. Zij weerlegden
+        vier bevindingen — drie daarvan waren fouten van dít lab. Daarna is gebouwd wat zonder
+        een extern antwoord te bouwen was. Wat overblijft staat hieronder, en bij elke vraag
+        staat <b>wat het antwoord verandert</b>.</p>
+      <div class="kop" id="kop"></div>
+    </header>
+
+    <h2><span class="nr">1</span>Wat er is gebeurd</h2>
+    <p class="sub">Vijf stappen, in de orde waarin ze gingen. De getallen komen uit de
+      bestanden zelf — op een pagina over datakwaliteit hoort niets getypt te staan dat na de
+      volgende verversing niet meer klopt.</p>
+    <ol class="actie" id="actie"></ol>
+
+    <h2><span class="nr">2</span>De vier invalshoeken</h2>
+    <p class="sub">Elk review ligt voluit in de repo. Drie van de vier droegen een bevinding aan
+      die het dossier omgooide; elk daarvan is door dit lab zelf nagerekend voordat hij is
+      overgenomen, en waar een reviewer ernaast zat staat dat er ook.</p>
+    <div class="tabelwrap"><table class="disc" id="disc"></table></div>
+
+    <h2><span class="nr">3</span>De maatregelen</h2>
+    <p class="sub">Uit §8 van het dossier, in de rangorde die de review oplegde: eerst de
+      beslissing repareren, dan de weergave. Versie 1 had het omgekeerd, en dan repareert het
+      display het verkeerde.</p>
+    <div id="maatregelen"></div>
+
+    <h2><span class="nr">4</span>De vragen</h2>
+    <p class="sub">Elke vraag is zo gesteld dat het antwoord iets in de code of op een pagina
+      verandert. Vier vragen zijn tijdens de review al beantwoord — twee daarvan door de bron
+      zélf, die het antwoord al droeg.</p>
+    <div class="filters" id="filters"></div>
+    <div id="vragen"></div>
+
+    <div class="note" id="slot"></div>
+
+    <footer>
+      Volledig dossier: <code id="dossierpad">docs/datakwaliteitsdossier-maas.md</code> ·
+      analyses in <code>scripts/datakwaliteit/</code> · reviews in <code>docs/reviews/</code>.
+      Brondata staat op NVMe en nooit in de repo.
+    </footer>
+  </div>
+
+  <script>
+    const esc = s => { const t = document.createElement("span");
+      t.textContent = s == null ? "" : String(s); return t.innerHTML; };
+    const nl = (n, d = 0) => (n === null || n === undefined) ? "—"
+      : Number(n).toLocaleString("nl-NL", { maximumFractionDigits: d });
+    // Markdown-vetjes en backticks uit de brontekst omzetten — altijd ná esc(), zodat er nooit
+    // ongefilterde HTML uit een constante meekomt.
+    const md = s => esc(s).replace(/\*{2}(.+?)\*{2}/g, "<b>$1</b>")
+                          .replace(/\*(.+?)\*/g, "<i>$1</i>")
+                          .replace(/`([^`]+)`/g, "<code>$1</code>");
+    const $ = id => document.getElementById(id);
+
+    let D = null, filter = "open";
+
+    fetch("/api/datakwaliteit").then(r => r.json()).then(d => {
+      D = d;
+      tekenKop(); tekenActie(); tekenDisciplines(); tekenMaatregelen();
+      tekenFilters(); tekenVragen(); tekenSlot();
+    }).catch(e => {
+      // Onderscheid een netwerkfout van een renderfout: die door elkaar halen stuurt je een
+      // half uur de verkeerde kant op. Zelfde les als op /maaskaart.
+      $("kop").textContent = D
+        ? `De pagina kon niet worden getekend (${e && e.message ? e.message : e}).`
+        : "Het eindpunt /api/datakwaliteit antwoordde niet.";
+      if (D) console.error(e);
+    });
+
+    function tekenKop() {
+      const c = D.controle, t = D.telling;
+      $("kop").innerHTML =
+        `<div><b>${nl(c.reeksen)}</b><span>meetreeksen doorgerekend</span></div>` +
+        `<div><b>${nl(c.mediaan_is_grens)}</b><span>waarvan de mediaan een rapportagegrens is</span></div>` +
+        `<div><b>${nl(t.klaar)} van ${nl(t.maatregelen)}</b><span>maatregelen gebouwd</span></div>` +
+        `<div><b>${nl(t.open)}</b><span>vragen open</span></div>` +
+        `<div><b>${nl(t.blokkerend)}</b><span>daarvan houden een maatregel tegen</span></div>`;
+    }
+
+    function tekenActie() {
+      $("actie").innerHTML = D.actie.map(a => {
+        // Een stap die een controlegetal noemt, haalt dat hier uit de data in plaats van het in
+        // de tekst te hebben staan.
+        const g = a.controle ? D.controle[a.controle] : null;
+        return `<li><h3>${esc(a.stap)}<time>${esc(a.datum)}</time>` +
+          (g !== null && g !== undefined
+            ? `<time style="color:var(--accent2)">${nl(g)}</time>` : "") + `</h3>` +
+          `<p>${md(a.wat)}</p>` +
+          `<p class="uit">${md(a.uitkomst)}</p></li>`;
+      }).join("");
+    }
+
+    function tekenDisciplines() {
+      const open = D.telling.per_discipline;
+      $("disc").innerHTML = `<tr><th>invalshoek</th><th>wie</th><th>open vragen</th>` +
+        `<th>review</th></tr>` +
+        Object.entries(D.disciplines).map(([k, d]) =>
+          `<tr><td style="color:var(--${k})"><b>${esc(d.naam)}</b></td>` +
+          `<td>${esc(d.wie)}</td><td>${nl(open[k] || 0)}</td>` +
+          `<td><code>${esc(d.review)}</code></td></tr>`).join("");
+    }
+
+    function tekenMaatregelen() {
+      $("maatregelen").innerHTML = D.maatregelen.map(m => {
+        const klasse = m.status === "wacht op antwoord" ? "wacht" : m.status;
+        const g = m.controle ? D.controle[m.controle] : null;
+        return `<div class="m ${esc(klasse)}"><div class="top">` +
+          `<span class="n">${nl(m.nr)}</span>` +
+          `<span class="wat">${md(m.wat)}</span>` +
+          `<span class="st">${esc(m.status)}</span></div>` +
+          (m.effect ? `<p class="eff">${md(m.effect)}` +
+            (g !== null && g !== undefined
+              ? ` <span style="color:var(--dim)">· nu in de data: ${nl(g)}</span>` : "") +
+            `</p>` : "") +
+          (m.blokkade ? `<p class="blok">wacht op <b>${esc(m.blokkade)}</b> — zie de vragen` +
+            ` hieronder</p>` : "") + `</div>`;
+      }).join("");
+    }
+
+    function tekenFilters() {
+      const t = D.telling;
+      const knoppen = [
+        ["open", `open <span class="c">${nl(t.open)}</span>`],
+        ["blokkerend", `houden een maatregel tegen <span class="c">${nl(t.blokkerend)}</span>`],
+        ...Object.entries(D.disciplines).map(([k, d]) =>
+          [k, `${esc(d.naam)} <span class="c">${nl(t.per_discipline[k] || 0)}</span>`]),
+        ["beantwoord", `al beantwoord <span class="c">${nl(t.beantwoord)}</span>`],
+        ["alles", `alles <span class="c">${nl(t.vragen)}</span>`],
+      ];
+      $("filters").innerHTML = knoppen.map(([k, label]) =>
+        `<button type="button" data-f="${esc(k)}" aria-pressed="${filter === k}">` +
+        `${label}</button>`).join("");
+      for (const b of $("filters").querySelectorAll("button")) {
+        b.addEventListener("click", () => {
+          filter = b.dataset.f;
+          const u = new URL(location);
+          u.searchParams.set("vragen", filter);
+          history.replaceState(null, "", u);
+          tekenFilters(); tekenVragen();
+        });
+      }
+    }
+
+    function past(v) {
+      if (filter === "alles") return true;
+      if (filter === "open") return v.status === "open";
+      if (filter === "beantwoord") return v.status === "beantwoord";
+      if (filter === "blokkerend") return v.status === "open" && !!v.blokkeert;
+      return v.discipline === filter && v.status === "open";
+    }
+
+    function tekenVragen() {
+      const rijen = D.vragen.filter(past);
+      if (!rijen.length) {
+        $("vragen").innerHTML = `<p class="leeg">Geen vraag in deze selectie.</p>`;
+        return;
+      }
+      // De blokkerende vragen eerst: dat is de bruikbare helft.
+      rijen.sort((a, b) => (b.blokkeert ? 1 : 0) - (a.blokkeert ? 1 : 0)
+                        || a.id.localeCompare(b.id));
+      $("vragen").innerHTML = rijen.map(v => {
+        const d = D.disciplines[v.discipline] || {};
+        return `<div class="v ${esc(v.discipline)}${v.status === "beantwoord"
+          ? " beantwoord" : ""}">` +
+          `<span class="id">${esc(v.id)}</span>` +
+          `<span class="disc" style="color:var(--${esc(v.discipline)})">${esc(d.naam || "")}` +
+          `</span>` +
+          `<p class="q">${md(v.vraag)}</p>` +
+          (v.status === "beantwoord"
+            ? `<p class="antw">${md(v.antwoord)}</p>` +
+              `<p class="gevolg"><em>wat dat veranderde</em>${md(v.gevolg)} ` +
+              `<span style="color:var(--dim)">— gevonden door ${esc(v.door)}</span></p>`
+            : `<p class="gevolg"><em>wat het antwoord verandert</em>${md(v.verandert)}</p>`) +
+          (v.blokkeert
+            ? `<span class="blokt">houdt maatregel ${nl(v.blokkeert)} tegen</span>` : "") +
+          `</div>`;
+      }).join("");
+    }
+
+    function tekenSlot() {
+      const t = D.telling, c = D.controle;
+      $("slot").innerHTML =
+        `<b>Wat deze pagina over zichzelf zegt, is nagerekend.</b> De ${nl(c.reeksen)} ` +
+        `meetreeksen, de ${nl(c.mediaan_is_grens)} waarvan de mediaan een rapportagegrens is, ` +
+        `de ${nl(c.stoffen)} gevolgde stoffen en de kernbevinding van ${nl(c.kernbevinding_pct, 1)}% ` +
+        `komen uit de momentopnamen en niet uit deze tekst — een pagina over datakwaliteit die ` +
+        `zelf getypte getallen toont, is het probleem dat zij beschrijft. Wat wél getypt staat ` +
+        `is projectstatus: welke van de ${nl(t.maatregelen)} maatregelen gebouwd is en welke ` +
+        `van de ${nl(t.vragen)} vragen open staat. Dat is niet uit code af te leiden, dus ` +
+        `daarvoor bewaken tests de interne consistentie — onder andere dat elke maatregel die ` +
+        `wacht, op een vraag wacht die werkelijk open staat.`;
+    }
+
+    // De selectie reist mee in de URL, zelfde patroon als `?laag=` op /maaskaart: wie een
+    // scherm deelt of doorlinkt, deelt dan ook werkelijk wat hij ziet.
+    const gevraagd = new URLSearchParams(location.search).get("vragen");
+    if (gevraagd) filter = gevraagd;
+  </script>
+</body>
+</html>

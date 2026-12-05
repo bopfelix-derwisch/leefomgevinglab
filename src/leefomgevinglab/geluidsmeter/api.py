@@ -45,6 +45,7 @@ from leefomgevinglab.usecases.lozing_keten import motor as lozing_keten_motor
 from leefomgevinglab.connectors.ozon import OzonConnector
 from leefomgevinglab.connectors.stelselcatalogus import StelselcatalogusConnector
 from leefomgevinglab.usecases import begrippen as begrippen_mod
+from leefomgevinglab.usecases import datakwaliteitsvragen as dkv_mod
 from leefomgevinglab.usecases import herkomst as herkomst_mod
 from leefomgevinglab.usecases import onderwater as onderwater_mod
 from leefomgevinglab.usecases import vthagent as vthagent_mod
@@ -910,6 +911,26 @@ def api_vth_agent(vestiging: str, peildatum: str | None = None):
     uit = vthagent_mod.advies(bouw["vestiging"], signalen, bouw["context"], peildatum=peil)
     uit["scope"]["waterlichaam_reden"] = bouw["waterlichaam_reden"]
     return uit
+
+
+@app.get("/datakwaliteit", response_class=HTMLResponse)
+def datakwaliteit_page():
+    """Wat het datakwaliteitsonderzoek opleverde en welke vragen er nog open staan, met per
+    vraag wat het antwoord verandert en welke maatregel erop wacht."""
+    return _waterpagina("datakwaliteit.html", "datakwaliteit")
+
+
+@app.get("/api/datakwaliteit")
+def api_datakwaliteit():
+    """De stand van het onderzoek: de actie, de vier reviews, de maatregelen en de vragen.
+
+    Alles telbaar wordt geteld en de controlegetallen komen uit de momentopnamen -- op een
+    pagina over datakwaliteit hoort geen getypt getal te staan dat na de volgende verversing
+    niet meer klopt. Geen netwerk, dus dit eindpunt blijft instant."""
+    kmg = _config.get("leefomgevinglab", {}).get("kmg", {})
+    return dkv_mod.overzicht(
+        metingen_pad=kmg.get("metingen_pad", ""),
+        overzicht_pad=kmg.get("overzicht_pad", ""))
 
 
 @app.get("/herkomst", response_class=HTMLResponse)
