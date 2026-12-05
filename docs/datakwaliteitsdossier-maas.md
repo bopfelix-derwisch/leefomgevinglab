@@ -1040,7 +1040,9 @@ toe leidt.
 
 ## 8. Wat ik zou veranderen, naar effect en kosten
 
-**Stand op 4 december 2026: de eerste drie zijn gebouwd.** Wat zij werkelijk opleverden,
+**Stand op 5 december 2026: vijf van de tien maatregelen zijn gebouwd**, en de stand staat
+ook als pagina in het lab: `/datakwaliteit`, met per openstaande vraag wat het antwoord
+verandert en welke maatregel erop wacht. Wat zij werkelijk opleverden,
 gemeten na de ingreep:
 
 | maatregel | effect, gemeten |
@@ -1078,6 +1080,7 @@ display het verkeerde.
 | 7 | De 18 vergunningen op `NL90_1` plaatsen | groot — 36% → 10% buiten het model | **hangt aan vraag W6** | D2 |
 | 8 | Fractieonderscheid stofspecifiek maken | klein**er** dan gedacht — drie stoffen, niet negen | midden | A4 |
 | 9 | Afvoerreeksen binnenhalen | groot, maar de route is gesloten door robots.txt | onbekend | E2, §0.1 |
+| 10 | De drempel van `norm_overschreden_bovenstrooms` zo zetten dat het signaal onderscheidt | groot — het sorteersignaal sorteert nu niet | klein, maar het is een **oordeel over urgentie** | §8, vraag **T** 4 |
 
 **Maatregel 5 uit versie 1 (de consistentietoets als verwijt publiceren) is geschrapt.**
 
