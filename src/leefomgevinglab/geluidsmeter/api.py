@@ -64,6 +64,7 @@ from leefomgevinglab.usecases.kmg import service as kmg_service
 from leefomgevinglab.usecases.kmg import doelen as kmg_doelen
 from leefomgevinglab.usecases.kmg import lozingsmodel as kmg_lozingsmodel
 from leefomgevinglab.usecases.kmg import metingen as kmg_metingen
+from leefomgevinglab.usecases.kmg import stroomgebied as kmg_stroomgebied
 from leefomgevinglab.usecases.kmg import toerekening as kmg_toerekening
 from leefomgevinglab.usecases.toezicht import aquo as toezicht_aquo
 from leefomgevinglab.usecases.toezicht import pijplijn as toezicht_pijplijn
@@ -860,11 +861,22 @@ def _toezicht_context(vestiging: str):
         [toezicht_aquo.verrijk(p, aquo_ref) for p in register])
     punten = kmg_metingen.punten(_toezicht_metingen())
     getoetst = toezicht_context.toetsing(punten, doelenset, normenset)
+    # Het watertype van het waterlichaam waarop deze vestiging loost. Nodig voor de
+    # kennisregel `watertype` van de signaalsteller: op zoet getijden- of overgangswater deelt
+    # het toerekeningsmodel een vracht door een jaarafvoer die daar niet eenduidig is.
+    register_wl = kmg_stroomgebied.laad(
+        _config.get("leefomgevinglab", {}).get("kmg", {}).get("waterlichamen_pad", ""))
     context = {
         "stoffen_met_norm": toezicht_graaf.stoffen_met_norm(normenset),
         "gemeten_codes": _toezicht_gemeten_codes(),
         "waterlichaam": owl_id,
+        "watertype": kmg_stroomgebied.watertype(register_wl, owl_id),
+        "hoofdstroom": kmg_stroomgebied.is_hoofdstroom(register_wl, owl_id),
         "overschrijdingen": toezicht_context.overschrijdingen(getoetst),
+        # De gevallen waar de rapportagegrens boven de norm ligt. Zij zijn géén overschrijding
+        # (sinds de toetsconventie) maar wél een bevinding, en zonder deze sleutel zou de
+        # kennisregel `meting_of_grens` nooit kunnen vuren -- dode code.
+        "niet_toetsbaar": toezicht_context.niet_toetsbaar(getoetst),
         "register_codes": register_codes,
     }
     return {"vestiging": v, "context": context, "aquo_ref": aquo_ref,
@@ -1220,8 +1232,13 @@ def api_vth_config():
     `aannames.AANNAMES`, de banden uit `aanpak.BANDEN`, de statussen uit `service.STATUSSEN`,
     de signalen uit `toezicht.signalen` en de frontmatter uit `.claude/agents/maas-vth.md`.
     Zelfde regel als `/onderwater`: een pagina die beweringen doet over andere code moet ze
-    afleiden, anders gaat zij liegen zodra die code schuift."""
-    return vthconfig_mod.configuratie(_AGENTPROFIEL_PAD, _vth_bronregister())
+    afleiden, anders gaat zij liegen zodra die code schuift.
+
+    `TOEZICHT_AGENTS_PAD` gaat mee omdat de kennis die deze agent op 5 december 2026 kreeg in
+    het `kennis:`-blok van één agent staat -- dezelfde YAML die de runner leest, zodat "deze
+    agent weet dit" uit zijn eigen configuratie komt en niet uit een kopie op deze pagina."""
+    return vthconfig_mod.configuratie(_AGENTPROFIEL_PAD, _vth_bronregister(),
+                                      TOEZICHT_AGENTS_PAD)
 
 
 @app.get("/api/toezicht/dossier")

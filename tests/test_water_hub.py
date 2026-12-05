@@ -135,3 +135,22 @@ def test_een_samenvatting_die_pijplijn_of_runlog_belooft_wijst_naar_een_pagina_d
         html = client.get(lid["pad"]).text.lower()
         for woord in beloofd:
             assert woord in html, f"{lid['id']} belooft de {woord}, maar {lid['pad']} toont er geen"
+
+
+def test_de_samenvatting_van_vth_config_telt_zelf_niets():
+    """Een samenvatting van een pagina die alles afleidt, mag zelf geen aantal typen.
+
+    Zij deed dat wel, en alle vier de getypte telwoorden waren verouderd op het moment dat
+    deze test werd geschreven — in een zin die eindigt met "geen enkel aantal ingetypt". Dat
+    is de valkuil die dit lab op `/kennisbasis` al eens ving: een uitgeschreven getal veroudert
+    net zo stil als een cijfer, en niets valt om.
+    """
+    lid = next(x for x in wh.LEDEN if x["id"] == "vth-config")
+    tekst = lid["samenvatting"].lower()
+    # Dezelfde tabel als de rest van de suite -- twee lijsten die uit de pas lopen is in dit
+    # project al duur geweest. "een" valt erbuiten: dat is hier het lidwoord.
+    gevonden = [w for w in telwoorden.TELWOORD if w != "een" and re.search(rf"\b{w}\b", tekst)]
+    assert not gevonden, (
+        f"de samenvatting van /vth-config typt {gevonden}; die pagina leidt haar aantallen af "
+        "en de samenvatting hoort dat niet te ondergraven")
+    assert not re.search(r"\b\d+\b", tekst)

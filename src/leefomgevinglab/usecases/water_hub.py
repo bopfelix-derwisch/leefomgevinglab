@@ -144,11 +144,16 @@ LEDEN = [
      "synthetisch": ["geen \u2014 elk blok draagt zijn eigen bron"]},
     {"id": "vth-config", "pad": "/vth-config", "label": "VTH-configuratie",
      "titel": "Alles wat de VTH-agent configureert",
-     "samenvatting": "Het agentprofiel met zijn frontmatter en secties, de vijf vermogens met "
-                     "hun taalmodelgrens, de tien vraagregels, de acht aannames met hun "
-                     "gevoeligheid, de vier banden, de vijf statussen en de elf signaalregels "
-                     "— alles afgeleid uit de code en het agentbestand, geen enkel aantal "
-                     "ingetypt.",
+     # Deze samenvatting droeg tot 2026-12-05 vier getypte aantallen ("de vijf vermogens, de
+     # tien vraagregels, de acht aannames...") en eindigde met "geen enkel aantal ingetypt".
+     # Alle vier waren inmiddels onjuist (10, 14, 9) -- een zin die precies de fout maakte die
+     # de pagina erachter vermijdt. Een samenvatting van een pagina die alles afleidt, telt
+     # zelf niets: `test_de_samenvatting_van_vth_config_telt_zelf_niets` bewaakt dat.
+     "samenvatting": "Het agentprofiel met zijn frontmatter en secties, de vermogens met hun "
+                     "taalmodelgrens, de vraagregels, de aannames met hun gevoeligheid, de "
+                     "banden, de statussen, de signaalregels en de datakwaliteitskennis die de "
+                     "signaalsteller draagt — alles afgeleid uit de code en het "
+                     "agentbestand, geen enkel aantal ingetypt.",
      "live": ["de catalogi zelf", ".claude/agents/maas-vth.md"],
      "synthetisch": ["geen \u2014 deze pagina beschrijft alleen wat er al draait"]},
     {"id": "eindbeeld", "pad": "/eindbeeld", "label": "Eindbeeld",

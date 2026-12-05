@@ -77,6 +77,12 @@ def overschrijdingen(getoetst: list[dict]) -> list[dict]:
         if not is_overschreden(oordeel):
             continue
         stof = r["stof"]
+        # **De bewijskwaliteit reist mee met de overschrijding.** Zonder deze velden kan een
+        # regel die hierop vuurt niet weten of het getal een meting is, een toetsconventie of
+        # een rapportagegrens -- en dat verschil kostte dit lab 31 vals-positieve
+        # normoverschrijdingen (zie `docs/datakwaliteitsdossier-maas.md`, bevinding A1).
+        tw = oordeel.get("toets_waarde") or {}
+        ci = stof.get("ci_mediaan") or {}
         uit.append({
             "meetpunt": r["meetpunt"], "waterlichaam": r["waterlichaam"],
             "stof": stof.get("code"), "stof_naam": stof.get("naam"),
@@ -84,6 +90,48 @@ def overschrijdingen(getoetst: list[dict]) -> list[dict]:
             "gemeten": oordeel.get("getoetste_waarde"), "norm": oordeel.get("goed_tot"),
             "eenheid": oordeel.get("eenheid"), "grondslag": oordeel.get("grondslag"),
             "soort": oordeel.get("soort"),
+            "bewijs": {
+                # waarop het getoetste getal rust: meting, conventie of niet-aangetroffen
+                "herkomst": tw.get("herkomst"),
+                "gecensureerd": tw.get("gecensureerd") or stof.get("onder_rapportagegrens"),
+                "rapportagegrens": tw.get("rapportagegrens") or stof.get("rapportagegrens"),
+                "n": stof.get("n"),
+                # de marge tegenover de breedte van het eigen betrouwbaarheidsinterval: is de
+                # overschrijding kleiner dan de onzekerheid, dan is zij niet vast te stellen
+                "ci_laag": ci.get("laag"), "ci_hoog": ci.get("hoog"),
+                "ci_breedte": (None if not ci or ci.get("laag") is None
+                               else round(ci["hoog"] - ci["laag"], 9)),
+                "autocorrelatie_lag1": stof.get("autocorrelatie_lag1"),
+            },
+        })
+    return uit
+
+
+def niet_toetsbaar(getoetst: list[dict]) -> list[dict]:
+    """De stof-meetpuntparen waar de rapportagegrens boven de norm ligt.
+
+    **Deze functie bestaat omdat maatregel 1 een gat sloeg.** Tot 5 december 2026 kwamen deze
+    gevallen als overschrijding uit `overschrijdingen()`; sinds de toetsconventie wordt
+    toegepast krijgen zij terecht `beschikbaar: False` met soort *niet toetsbaar*, en daarmee
+    verdwenen zij uit élke regel die op overschrijdingen kijkt. Dat is goed voor de
+    vals-positieven en slecht voor de bevinding: dat een norm op een plek onbeslisbaar is, is
+    zelf iets wat een toezichthouder hoort te weten.
+
+    Vier gevallen op het hele RWS-meetnet, waaronder één op Stevensweert.
+    """
+    uit = []
+    for r in getoetst:
+        o = r["oordeel"]
+        if not (o.get("soort") or "").startswith("niet toetsbaar"):
+            continue
+        stof = r["stof"]
+        tw = o.get("toets_waarde") or {}
+        uit.append({
+            "meetpunt": r["meetpunt"], "waterlichaam": r["waterlichaam"],
+            "stof": stof.get("code"), "stof_naam": stof.get("naam"),
+            "hoedanigheid": stof.get("hoedanigheid"),
+            "rapportagegrens": tw.get("rapportagegrens"), "norm": o.get("goed_tot"),
+            "eenheid": o.get("eenheid"), "n": stof.get("n"), "reden": o.get("reden"),
         })
     return uit
 

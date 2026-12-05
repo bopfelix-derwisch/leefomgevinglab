@@ -1321,6 +1321,44 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   de verwachte bandvolgorde af uit `BANDEN` zélf en bleef groen toen die constante werd
   omgedraaid naar `("veld", "bron", "papier", ...)`. Hij pint nu de bedoeling letterlijk, plus
   een dossier waarin een papier- én een veldstap voorkomen.
+- ✅ **Kennis overdragen aan een agent, zichtbaar (2026-12-05).** De kennis uit het
+  datakwaliteitsonderzoek is aan de VTH-agent toegevoegd, en dat is gedaan als een
+  **overdracht met een spoor** in plaats van als vier extra regels in de code. Het patroon is
+  herbruikbaar en de rubriek is:
+  1. **Kies de drager op zijn grens, niet op zijn naam.** Deze kennis gaat over *wat een
+     getal waard is* — een vaststelling, geen weging. Zij hoort dus bij de agent die regels
+     tóépast en met opzet **geen `llm`-sleutel** draagt (`signaalsteller`), niet bij de
+     uitlegger. Een test valt om zodra die agent ooit een model krijgt.
+  2. **De kennis staat in de configuratie die de runner zelf leest**
+     (`usecases/toezicht/config/agents.yaml`, blok `kennis:`), niet in een kopie op de pagina.
+     Per regel: `wat`, `gevolg_voor_toezicht`, de bevinding uit `docs/datakwaliteitsdossier-
+     maas.md`, en **`toegepast_in`** — het volledige pad naar de functie die haar uitvoert.
+  3. **Zichtbaar in de uitvoer, niet alleen in de configuratie.** Elke vraag die uit de nieuwe
+     kennis volgt draagt op `/vth-agent` een herkomstregel (agent · regel · bron · datum ·
+     link naar de configuratie) en een eigen groene linkerrand; `/vth-config` toont het blok
+     voluit met per regel de vraagregel die haar uitvoert. Zonder dat is "deze agent heeft die
+     kennis" een bewering in plaats van een feit.
+  4. **Bewaken in béide richtingen.** De kennis staat op drie plekken (de YAML, de
+     `_kennis(...)`-aanroep in de regel, en `KENNISREGEL_PER_VRAAG` zodat de pagina de
+     verbinding kan tonen zonder elke regel uit te voeren).
+     `tests/test_vthagent_kennis.py` leest de **broncode** van elke vraagregel en legt de drie
+     tegen elkaar: elke `toegepast_in` moet een functie zijn die bestaat én in `VRAAGREGELS`
+     staat, en een regel staat in de tabel **dan en slechts dan als** zij `_kennis` aanroept.
+     Eenzijdig testen laat de helft door — zelfde patroon als de W4/maatregel-8-controle op
+     `/datakwaliteit`.
+  **⚠️ En de fout die dit bijna een folder maakte: één van de vier regels kon nooit vuren.**
+  `vraag_meting_is_grens` las `context["overschrijdingen"]` — maar maatregel 1 (de
+  toetsconventie) haalde precies die gevallen daaruit weg: een rapportagegrens boven de norm
+  is sindsdien terecht géén overschrijding meer maar `niet toetsbaar`. De regel was dus dode
+  code op het moment dat hij geschreven werd, en dat bleek niet uit de tests maar uit het
+  **tellen op het echte register** (drie van de vier regels vuurden, één nooit).
+  `context.niet_toetsbaar()` brengt die vier gevallen nu apart naar voren: dat een norm op een
+  plek onbeslisbaar is, is zelf iets wat een toezichthouder hoort te weten, en het verdween met
+  de vals-positieven mee. **Een maatregel die ruis wegneemt, neemt ook bevindingen mee — kijk
+  na wélke.**
+  Gemeten over de eerste veertien vestigingen: `marge_binnen_de_ruis` 6×, `toetsconventie` 5×,
+  `watertype` 1×. Van de 69 overschrijdingen die dit lab nog berekent is bij **53** de marge
+  kleiner dan het eigen betrouwbaarheidsinterval en rusten er **19** op de toetsconventie.
 - ✅ **VTH-chat (`/vth-chat`, `POST /api/vth-chat`) en de configuratie (`/vth-config`,
   `GET /api/vth-config`):** de vijfde chat van dit lab naast `/chatbot` (RAG), `/datavraag` en
   `/afval` (NL→query) en de vraagweg op `/toezicht` — met één verschil dat haar bestaansreden

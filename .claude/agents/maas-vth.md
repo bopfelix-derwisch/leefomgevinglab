@@ -31,14 +31,27 @@ read-only en bevatten geen taalmodel.
 
 | Functie | Waar | Wat het oplevert |
 |---|---|---|
-| openstaande informatievragen | `usecases/vthagent/vragen.py` | 10 regels, elk met de bronrijen waaruit de vraag volgt |
+| openstaande informatievragen | `usecases/vthagent/vragen.py` | 14 regels, elk met de bronrijen waaruit de vraag volgt |
 | aannames met gevoeligheid | `usecases/vthagent/aannames.py` | 9 aannames, elk met gevolg-als-onjuist en toetsvraag |
 | toezichtsaanpak | `usecases/vthagent/aanpak.py` | stappen in de banden papier → bron → veld → review, plus wat níet geadviseerd wordt |
 | signalen op de vergunning | `usecases/toezicht/signalen.py` | 11 deterministische regels, 8 papier en 3 werkelijkheid |
 | geldigheid per voorschrift | `usecases/voorschrift_geldigheid.py` | geldig / verlopen / nog_niet / onbekend op een peildatum |
 | vracht en gebruiksruimte | `usecases/gebruiksruimte/atlas_register.py` | kg/jaar per stof, met reden waar dat niet kan |
+| datakwaliteitskennis | `usecases/toezicht/config/agents.yaml`, agent `signaalsteller` | 4 regels over wat een gemeten getal waard is; vier van de veertien vraagregels rusten erop |
 
 De pagina is `/vth-agent`, het eindpunt `GET /api/vth-agent?vestiging=&peildatum=`.
+
+**Wat de agent op 5 december 2026 erbij leerde, en waar dat te zien is.** Uit het
+datakwaliteitsonderzoek (`docs/datakwaliteitsdossier-maas.md`) kwam kennis over wat een gemeten
+getal eigenlijk is: een concentratie, een toetsconventie of een detectiegrens. Die kennis is aan
+één agent gegeven — `signaalsteller`, de enige die regels tóépast en met opzet geen `llm`-sleutel
+draagt, want deze vaststelling mag geen model wegen. Zij staat als `kennis:`-blok in zijn eigen
+configuratie, met per regel `wat`, `gevolg_voor_toezicht`, de bevinding uit het dossier en
+`toegepast_in`: de vraagregel die haar uitvoert. Elke vraag die eruit volgt draagt op
+`/vth-agent` een herkomstregel (agent, regel, bron, datum) en `/vth-config` toont het blok
+voluit. `tests/test_vthagent_kennis.py` legt de drie vermeldingen in beide richtingen tegen
+elkaar, zodat een kennisregel zonder toepassing — of een vraag die kennis claimt die de agent
+niet heeft — omvalt in plaats van stil te blijven staan.
 
 # Wat de bronnen werkelijk deden
 Het bronnenregister van het pakket noemt 43 bronnen, grotendeels "documentatie gevonden, niet

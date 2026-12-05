@@ -28,14 +28,74 @@ vergunninglezer:
 signaalsteller:
   role: Signaalsteller
   goal: >
-    De tien vaste signaalregels toepassen op een vestiging en haar context, en nooit meer
-    beweren dan de regels zelf opleveren.
+    De elf vaste signaalregels toepassen op een vestiging en haar context, de bewijskwaliteit
+    van elk signaal erbij vaststellen, en nooit meer beweren dan de regels zelf opleveren.
   backstory: >
     Rekent, telt en vergelijkt -- en vraagt nooit een taalmodel om zelf te "zien" of iets een
     signaal is. Een signaal is een regel die vuurt, niets anders; deze agent heeft daarom geen
     taalmodel nodig en krijgt er ook geen.
   tools:
     - signalen_stellen
+  # --------------------------------------------------------------------------------------
+  # KENNIS, toegevoegd 2026-12-05 uit het datakwaliteitsonderzoek.
+  #
+  # Waarom hier en niet bij de uitlegger: dit is kennis over *wat een getal waard is*, en die
+  # mag nooit door een taalmodel worden gewogen. Deze agent is de enige die regels toepast én
+  # met opzet geen `llm`-sleutel draagt -- dat maakt hem de juiste drager.
+  #
+  # Elke regel hieronder is gemeten, niet aangenomen; `bron` wijst naar de bevinding in
+  # docs/datakwaliteitsdossier-maas.md en `toegepast_in` naar de code die haar uitvoert. Een
+  # test eist dat elke `toegepast_in` werkelijk bestaat, zodat deze lijst geen folder wordt.
+  kennis:
+    herkomst: docs/datakwaliteitsdossier-maas.md
+    toegevoegd: "2026-12-05"
+    aanleiding: >
+      Dit lab publiceerde 31 normoverschrijdingen die Rijkswaterstaat in hetzelfde bestand als
+      "Voldoet" beoordeelt. De oorzaak was niet een rekenfout maar een ontbrekend begrip: een
+      gemeten getal kan een concentratie zijn, een toetsconventie of een detectiegrens, en de
+      signaalregels kenden dat verschil niet.
+    regels:
+      - id: meting_of_grens
+        wat: >
+          Een waarde met Limietsymbool "<" is geen concentratie maar de rapportagegrens van het
+          laboratorium. Bij 4621 van de 8666 meetreeksen is de mediaan zelf zo'n grens, en bij
+          3461 is geen enkele waarneming boven de grens uitgekomen.
+        gevolg_voor_toezicht: >
+          Een signaal dat op zo'n reeks rust zegt iets over het laboratorium en niet over het
+          water. Ga daar niet op inspecteren.
+        bron: A1
+        toegepast_in: leefomgevinglab.usecases.vthagent.vragen.vraag_meting_is_grens
+      - id: toetsconventie
+        wat: >
+          Rijkswaterstaat vult bij een niet-aangetroffen stof een halve rapportagegrens in bij
+          een gemiddelde en de volle grens bij een maximum -- in krw_normen.json exact 0,500 in
+          1026 van de 1513 gevallen respectievelijk 1,000 in 843 van de 1156.
+        gevolg_voor_toezicht: >
+          Een oordeel dat op die conventie rust is geen meting. Van de 69 overschrijdingen die
+          dit lab nu nog berekent, rusten er 19 daarop.
+        bron: A1, A5
+        toegepast_in: leefomgevinglab.usecases.vthagent.vragen.vraag_oordeel_op_conventie
+      - id: marge_binnen_de_ruis
+        wat: >
+          Een mediaan uit 13 maandmetingen draagt een breed betrouwbaarheidsinterval, en
+          opeenvolgende metingen hangen samen (lag-1 mediaan +0,31), dus dat interval is eerder
+          te smal dan te breed.
+        gevolg_voor_toezicht: >
+          Is de overschrijding kleiner dan de breedte van haar eigen interval, dan is zij met
+          deze reeks niet vast te stellen. Dat geldt voor 53 van de 69 overschrijdingen.
+        bron: A2, E2
+        toegepast_in: leefomgevinglab.usecases.vthagent.vragen.vraag_marge_binnen_ruis
+      - id: watertype
+        wat: >
+          Vier van de negen Maas-meetpunten liggen op zoet getijdenwater (R8) of overgangswater
+          (O2b). Chloride bij de Haringvlietsluis is 87 mg/l, boven zowel de Maas (34) als de
+          Rijn (65): er mengt een zoute derde bron bij.
+        gevolg_voor_toezicht: >
+          Het toerekeningsmodel deelt een vracht door een jaarafvoer, en die bestaat daar niet
+          eenduidig. Een toegerekend percentage op zo'n punt is geen bovengrens maar een
+          rekensom zonder grondslag.
+        bron: D3
+        toegepast_in: leefomgevinglab.usecases.vthagent.vragen.vraag_watertype
 
 dossiersteller:
   role: Dossiersteller
