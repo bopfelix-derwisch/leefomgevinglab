@@ -8,7 +8,11 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     :root { --bg:#080c14; --panel:#0d1b2a; --panel2:#0a1220; --border:#1a3a5c;
       --accent:#2ecc8f; --accent2:#26a69a; --text:#e0e6ed; --muted:#8aa0b2; --dim:#5b7385;
-      --weg:#ff7a6b; --warn:#e8b84b; --vraag:#4fc3f7; --aanname:#b98cff; }
+      --weg:#ff7a6b; --warn:#e8b84b; --vraag:#4fc3f7; --aanname:#b98cff;
+      /* De kleur van toegevoegde kennis -- dezelfde groentint die /vth-config aan het
+         kennisblok van de agent geeft, zodat de twee pagina's over hetzelfde ding
+         hetzelfde signaal geven. */
+      --kennis:#2ecc8f; }
     body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif;
            line-height:1.6; }
     a { color:inherit; }
@@ -84,6 +88,15 @@
     .vraag .meta b { color:var(--vraag); font-weight:600; }
     .vraag details { margin-top:8px; }
     .vraag summary { font-size:11.5px; color:var(--dim); cursor:pointer; }
+    /* Een vraag die op toegevoegde kennis rust krijgt een eigen linkerrand, zodat je in de
+       lijst ziet welke vragen er vóór het datakwaliteitsonderzoek niet waren. */
+    .vraag.met-kennis { border-left-color:var(--kennis); }
+    .vraag .kennis { margin-top:8px; font-size:11.5px; color:var(--dim);
+      border-top:1px dashed var(--border); padding-top:7px; }
+    .vraag .kennis b { color:var(--kennis); font-weight:600; }
+    .vraag .kennis code { font-family:ui-monospace,monospace; color:var(--muted);
+      overflow-wrap:anywhere; }
+    .vraag .kennis a { color:var(--kennis); }
     .bewijs { margin-top:7px; font-size:11.5px; color:var(--muted);
       font-family:ui-monospace,monospace; }
     .bewijs div { padding:2px 0; border-bottom:1px solid #112a42; overflow-wrap:anywhere; }
@@ -255,21 +268,36 @@
                `<div>${Object.entries(b).filter(([, w]) => w !== null && w !== undefined)
                  .map(([k, w]) => `${esc(k)}=${esc(w)}`).join("  ·  ")}</div>`).join("")}</div>
              </details>` : "";
-        return `<div class="vraag">
+        // Waar de kennis achter deze vraag vandaan komt. Alleen gevuld voor de regels die
+        // uit het datakwaliteitsonderzoek zijn toegevoegd; een lezer ziet dus wélke agent die
+        // kennis draagt en sinds wanneer, in plaats van dat de vraag uit de lucht komt.
+        const kennis = v.kennis
+          ? `<div class="kennis">kennis van agent <b>${esc(v.kennis.agent)}</b>
+               &middot; regel <code>${esc(v.kennis.regel)}</code>
+               &middot; <code>${esc(v.kennis.bron)}</code>
+               &middot; toegevoegd ${esc(v.kennis.toegevoegd)}
+               &middot; <a href="/vth-config">na te kijken in de configuratie</a></div>` : "";
+        return `<div class="vraag${v.kennis ? " met-kennis" : ""}">
           <h4>${esc(v.vraag)}</h4>
           <div class="waarom">${esc(v.waarom)}</div>
           <div class="meta">
             <span>blokkeert <b>${esc(v.blokkeert)}</b></span>
             <span>te stellen aan <b>${esc(v.aan)}</b></span>
             <span>raakt ${nl(v.omvang)} voorschrift${v.omvang === 1 ? "" : "en"}</span>
-          </div>${bewijs}</div>`;
+          </div>${kennis}${bewijs}</div>`;
       }).join("");
+      const metKennis = d.vragen.filter(v => v.kennis).length;
+      const uitKennis = metKennis
+        ? `<p class="bijschrift">${nl(metKennis)} van deze
+             ${nl(d.vragen.length)} vragen ${metKennis === 1 ? "komt" : "komen"} uit de kennis
+             die de <b>signaalsteller</b> op 5 december 2026 uit het datakwaliteitsonderzoek
+             kreeg; zij zijn als zodanig gemarkeerd, met de regel en de bron erbij.</p>` : "";
       return `<div class="section-title">Wat de agent nog wil weten —
         ${nl(d.vragen.length)} open ${d.vragen.length === 1 ? "vraag" : "vragen"}</div>
         ${rijen}
         <p class="bijschrift">Gerangschikt op wat zij blokkeren: een vraag over de geldende norm
           gaat vóór een vraag over een berekening. Die rangorde bepaalt ook de volgorde van de
-          aanpak hieronder.</p>`;
+          aanpak hieronder.</p>${uitKennis}`;
     }
 
     function aannamesBlok(d) {

@@ -80,6 +80,19 @@
     .p-werkelijkheid { background:#102536; color:#9fd0ff; }
 
     .tabel-wrap { overflow-x:auto; }
+    .kennis { border:1px solid var(--border); border-left:3px solid var(--accent);
+      border-radius:9px; padding:11px 14px; margin-top:10px; background:var(--panel2); }
+    .kennis h4 { font-size:13.5px; color:var(--text); margin-bottom:5px;
+      display:flex; gap:9px; align-items:center; flex-wrap:wrap; }
+    .kennis p { font-size:12.5px; color:var(--muted); margin-top:4px; }
+    .kennis .gevolg b { color:var(--text); }
+    .kennis .waar { font-size:11.5px; color:var(--dim); margin-top:6px; }
+    .kennis .waar code { overflow-wrap:anywhere; }
+    .bronpil { font-size:10px; padding:2px 8px; border-radius:9px; background:#10291f;
+      color:var(--accent); border:1px solid #1d4a37; font-weight:600; }
+    .kennispil { color:var(--accent); }
+    .aanleiding { font-size:12.5px; color:var(--muted); border-left:2px solid var(--warn);
+      padding-left:11px; margin-top:8px; }
     .bijschrift { font-size:12px; color:var(--dim); margin-top:10px; max-width:86ch; }
     .fout { font-size:13px; color:var(--weg); }
     footer { padding:26px 0 48px; color:var(--dim); font-size:12px; }
@@ -142,7 +155,8 @@
         paar(t.vraagregels, "vraagregels") +
         paar(t.aannames, "aannames") +
         paar(t.aannames_hoog, "waarvan hoog gevoelig") +
-        paar(t.signaalregels, "signaalregels");
+        paar(t.signaalregels, "signaalregels") +
+        paar(t.kennisregels, "kennisregels");
     }
 
     function profiel(c) {
@@ -189,10 +203,12 @@
     function vraagregels(c) {
       const rijen = c.vraagregels.map(r => `<tr>
         <td><code>${esc(r.id)}</code></td>
-        <td class="dim">${metCode(r.uitleg || "")}</td></tr>`).join("");
+        <td class="dim">${metCode(r.uitleg || "")}</td>
+        <td>${r.kennis ? `<code class="kennispil">${esc(r.kennis)}</code>`
+                       : `<span class="dim">eigen regel</span>`}</td></tr>`).join("");
       return `<div class="section-title">De vraagregels — wat de agent kan missen</div>
         <div class="kaart"><div class="tabel-wrap"><table>
-          <tr><th>regel</th><th>waarover</th></tr>${rijen}</table></div>
+          <tr><th>regel</th><th>waarover</th><th>rust op kennis</th></tr>${rijen}</table></div>
         <p class="bijschrift">Elke regel is een functie <code>(vestiging, context) →
           list[vraag]</code> die alleen vuurt op gegevens die er werkelijk zijn of werkelijk
           ontbreken. Elke vraag draagt wat zij blokkeert, in deze rangorde:
@@ -256,6 +272,43 @@
           niet van "er is niets" te onderscheiden.</p></div>`;
     }
 
+    function kennis(c) {
+      const k = c.kennis;
+      if (!k.beschikbaar) {
+        return `<div class="section-title">Wat deze agent erbij heeft geleerd</div>
+          <div class="kaart"><p class="fout">Niet na te kijken: ${esc(k.reden)}.</p></div>`;
+      }
+      const rijen = (k.regels || []).map(r => `<div class="kennis">
+        <h4><code>${esc(r.id)}</code>
+          <span class="bronpil">bevinding ${esc(r.bron)}</span></h4>
+        <p>${esc(r.wat)}</p>
+        <p class="gevolg"><b>Voor toezicht:</b> ${esc(r.gevolg_voor_toezicht)}</p>
+        <p class="waar">${r.vraagregel
+          ? `toegepast in vraagregel <code>${esc(r.vraagregel)}</code>
+             &middot; <code class="dim">${esc(r.toegepast_in)}</code>`
+          : `<span class="fout">nergens toegepast</span> — deze kennis staat in de
+             configuratie maar geen enkele vraagregel voert haar uit`}</p>
+      </div>`).join("");
+      return `<div class="section-title">Wat deze agent erbij heeft geleerd —
+        ${nl(k.regels.length)} ${k.regels.length === 1 ? "regel" : "regels"},
+        toegevoegd ${esc(k.toegevoegd)}</div>
+        <div class="kaart">
+          <p class="bijschrift">De kennis uit het datakwaliteitsonderzoek is aan één agent
+            gegeven: <b>${esc(k.agent)}</b> (${esc(k.rol)}), uit
+            <code>${esc(k.pad)}</code>. Dat is de agent die de signaalregels toepast en
+            ${k.mag_llm ? "een taalmodel mág gebruiken" : "<b>géén taalmodel mag gebruiken</b>"} —
+            ${k.mag_llm ? "" : "en dat is de reden: "}of een getal een meting, een conventie of
+            een detectiegrens is, mag niet door een model worden gewogen.</p>
+          <p class="aanleiding">${esc(k.aanleiding)}</p>
+          ${rijen}
+          <p class="bijschrift">Herkomst: <code>${esc(k.herkomst)}</code>.
+            ${nl(k.toegepast)} van de ${nl(k.regels.length)} zijn in een vraagregel toegepast;
+            elke vraag die eruit volgt draagt die verwijzing mee naar
+            <a href="/vth-agent">/vth-agent</a>, zodat een lezer daar ziet welke agent de kennis
+            aanleverde en wanneer.</p>
+        </div>`;
+    }
+
     function signalen(c) {
       const rijen = c.signaalregels.map(r => `<tr>
         <td><code>${esc(r.id)}</code></td>
@@ -277,7 +330,7 @@
         const c = await (await fetch("/api/vth-config")).json();
         document.getElementById("tel").innerHTML = telling(c);
         uit.innerHTML = profiel(c) + vermogens(c) + bronregister(c) + vraagregels(c)
-          + aannames(c) + werkwijze(c) + signalen(c);
+          + kennis(c) + aannames(c) + werkwijze(c) + signalen(c);
       } catch (e) {
         uit.innerHTML = `<div class="kaart"><p class="fout">De configuratie kon niet worden
           geladen (${esc(e.message)}).</p></div>`;

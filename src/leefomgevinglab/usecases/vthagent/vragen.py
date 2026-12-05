@@ -19,6 +19,7 @@ een vraag die alleen een berekening blokkeert.
 from datetime import date
 
 from leefomgevinglab.usecases import voorschrift_geldigheid as geldigheid
+from leefomgevinglab.usecases.kmg.stroomgebied import GETIJDE_WATERTYPEN
 
 #: Wat een openstaande vraag kan blokkeren, van zwaar naar licht. De volgorde ís de rangorde;
 #: `aanpak.py` leest haar hieruit en nergens anders, zodat de twee niet uit de pas lopen.
@@ -49,11 +50,17 @@ GEEN_FRACTIE = {"niet van toepassing", "t.o.v. maatgevende afvoer"}
 
 
 def _vraag(id_: str, vraag: str, waarom: str, aan: str, blokkeert: str,
-           bewijs: list[dict] | None = None, omvang: int = 1) -> dict:
+           bewijs: list[dict] | None = None, omvang: int = 1,
+           kennis: dict | None = None) -> dict:
     if blokkeert not in BLOKKADES:
         raise ValueError(f"onbekende blokkade {blokkeert!r}; kies uit {BLOKKADES}")
     return {"id": id_, "vraag": vraag, "waarom": waarom, "aan": aan, "blokkeert": blokkeert,
-            "bewijs": bewijs or [], "omvang": omvang}
+            "bewijs": bewijs or [], "omvang": omvang,
+            # Waar de kennis achter deze vraag vandaan komt. Leeg voor de regels die er vanaf
+            # het begin waren; gevuld voor de vier die op 5 december 2026 zijn toegevoegd uit
+            # het datakwaliteitsonderzoek, en dan met de agent die die kennis draagt. Zonder
+            # dit veld is "deze agent heeft die kennis" een bewering in plaats van een feit.
+            "kennis": kennis}
 
 
 def _bewijsrij(v: dict) -> dict:
@@ -241,6 +248,162 @@ def vraag_meetperiode(vestiging: dict, context: dict) -> list[dict]:
         [_bewijsrij(v) for v in zonder[:3]], len(zonder))]
 
 
+# -- De vier regels uit het datakwaliteitsonderzoek ------------------------------------------
+#
+# Deze vier dragen geen eigen oordeel maar **kwalificeren het bewijs** onder een signaal. Zij
+# komen uit de kennis die op 5 december 2026 aan de `signaalsteller` is toegevoegd (zie
+# `toezicht/config/agents.yaml`, sleutel `kennis`) -- de enige agent die regels toepast én met
+# opzet geen taalmodel draagt, want of een getal een meting is mag nooit worden "beoordeeld".
+#
+# `tests/test_vthagent_kennis.py` legt elke regel hieronder naast die configuratie: staat een
+# regel niet in `toegepast_in`, of bestaat de genoemde functie niet, dan valt de suite om.
+
+#: De agent wiens kennis deze vier regels uitvoeren. Eén constante, zodat de herkomst niet per
+#: regel kan afwijken van wat er in `agents.yaml` staat.
+KENNISAGENT = "signaalsteller"
+
+#: Welke vraagregel op welke kennisregel van die agent rust. Een vraagregel die hier niet
+#: in staat is er een van de tien die er vanaf het begin waren.
+#:
+#: Dit is een **tweede** vermelding naast de `_kennis(...)`-aanroep in de regel zelf, en dat is
+#: met opzet: `/vth-config` moet de verbinding kunnen tonen zonder elke regel te hoeven
+#: uitvoeren (daar is een vestiging mét context voor nodig). Twee vermeldingen kunnen uit de pas
+#: lopen, dus `tests/test_vthagent_kennis.py` leest de broncode van elke regel en eist dat de
+#: twee precies samenvallen -- in beide richtingen.
+KENNISREGEL_PER_VRAAG = {
+    "vraag_meting_is_grens": "meting_of_grens",
+    "vraag_oordeel_op_conventie": "toetsconventie",
+    "vraag_marge_binnen_ruis": "marge_binnen_de_ruis",
+    "vraag_watertype": "watertype",
+}
+
+
+def _kennis(regel_id: str) -> dict:
+    return {"agent": KENNISAGENT, "regel": regel_id,
+            "bron": "docs/datakwaliteitsdossier-maas.md",
+            "toegevoegd": "2026-12-05"}
+
+
+def _overschrijdingen_hier(vestiging: dict, context: dict) -> list[dict]:
+    """De overschrijdingen die bij het waterlichaam van déze vestiging horen."""
+    owl = context.get("waterlichaam")
+    if not owl:
+        return []
+    return [o for o in (context.get("overschrijdingen") or [])
+            if o.get("waterlichaam") == owl]
+
+
+def vraag_meting_is_grens(vestiging: dict, context: dict) -> list[dict]:
+    """Rust een signaal op een reeks waarin de stof nooit is aangetroffen?
+
+    Dan zegt het getal iets over de detectiegrens van het laboratorium en niets over het water.
+    Dit lab meldde 31 van zulke "overschrijdingen" voordat deze kennis er was.
+    """
+    # **Niet uit `overschrijdingen` lezen.** Sinds de toetsconventie krijgen deze gevallen
+    # terecht geen oordeel meer en vallen zij dus uit die lijst; een regel die daar kijkt kan
+    # nooit vuren. Zij staan in `context["niet_toetsbaar"]`.
+    owl = context.get("waterlichaam")
+    treffers = [o for o in (context.get("niet_toetsbaar") or [])
+                if owl and o.get("waterlichaam") == owl]
+    if not treffers:
+        return []
+    stoffen = sorted({o.get("stof_naam") or o.get("stof") for o in treffers})
+    return [_vraag(
+        "meting_is_rapportagegrens",
+        (f"Voor {', '.join(stoffen)} ligt de rapportagegrens boven de norm. Kan het "
+         "laboratorium lager meten, of is dit de grens van de methode?"),
+        ("Er is in geen enkele meting iets aangetroffen, en de detectiegrens ligt zelfs na "
+         "toepassing van de toetsconventie boven de norm. Of de norm gehaald wordt is met dit "
+         "meetnet niet vast te stellen — in geen van beide richtingen."),
+        "de beheerder van het meetnet (Rijkswaterstaat)", "de geldende norm",
+        [{"parameter": o.get("stof_naam"), "waarde": o.get("rapportagegrens"),
+          "eenheid": o.get("eenheid"),
+          "hoedanigheid": f"rapportagegrens boven de norm van {o.get('norm')} "
+                          f"{o.get('eenheid')}; {o.get('n')} metingen, geen detectie"}
+         for o in treffers[:3]], len(treffers),
+        _kennis("meting_of_grens"))]
+
+
+def vraag_oordeel_op_conventie(vestiging: dict, context: dict) -> list[dict]:
+    """Rust het oordeel op de toetsconventie in plaats van op een meting?"""
+    treffers = [o for o in _overschrijdingen_hier(vestiging, context)
+                if (o.get("bewijs") or {}).get("herkomst") == "conventie"]
+    if not treffers:
+        return []
+    stoffen = sorted({o.get("stof_naam") or o.get("stof") for o in treffers})
+    return [_vraag(
+        "oordeel_op_conventie",
+        (f"Het oordeel over {', '.join(stoffen)} rust deels op de afspraak dat een "
+         "niet-aangetroffen meting voor een halve rapportagegrens meetelt. Is dat hier "
+         "aanvaardbaar als onderbouwing?"),
+        ("Een deel van de waarnemingen bleef onder de rapportagegrens en telt mee volgens de "
+         "conventie die Rijkswaterstaat zelf toepast. Dat is verdedigbaar voor een "
+         "toestandsbeeld, maar het is geen gemeten concentratie."),
+        "bevoegd gezag (toezichthouder)", "de herleidbaarheid",
+        [{"parameter": o.get("stof_naam"), "waarde": o.get("gemeten"),
+          "eenheid": o.get("eenheid"),
+          "hoedanigheid": f"{(o.get('bewijs') or {}).get('gecensureerd')} van "
+                          f"{(o.get('bewijs') or {}).get('n')} onder de grens"}
+         for o in treffers[:3]], len(treffers),
+        _kennis("toetsconventie"))]
+
+
+def vraag_marge_binnen_ruis(vestiging: dict, context: dict) -> list[dict]:
+    """Is de overschrijding kleiner dan de onzekerheid van haar eigen meetreeks?"""
+    treffers = []
+    for o in _overschrijdingen_hier(vestiging, context):
+        b = o.get("bewijs") or {}
+        marge = ((o.get("gemeten") or 0) - (o.get("norm") or 0))
+        breedte = b.get("ci_breedte")
+        if breedte and 0 < marge < breedte:
+            treffers.append((o, marge, breedte))
+    if not treffers:
+        return []
+    stoffen = sorted({o.get("stof_naam") or o.get("stof") for o, _m, _b in treffers})
+    return [_vraag(
+        "marge_binnen_ruis",
+        (f"De overschrijding voor {', '.join(stoffen)} is kleiner dan het "
+         "betrouwbaarheidsinterval van de meetreeks zelf. Is er een reeks met meer metingen?"),
+        ("Met dertien metingen per jaar is het interval op de mediaan breed, en "
+         "opeenvolgende metingen hangen samen — dus het interval is eerder te smal dan te "
+         "breed. Een overschrijding binnen die band is met deze reeks niet vast te stellen."),
+        "de beheerder van het meetnet (Rijkswaterstaat)", "de vergelijkbaarheid",
+        [{"parameter": o.get("stof_naam"), "waarde": o.get("gemeten"),
+          "eenheid": o.get("eenheid"),
+          "hoedanigheid": f"marge {marge:.4g} tegen interval {breedte:.4g} "
+                          f"(n={(o.get('bewijs') or {}).get('n')})"}
+         for o, marge, breedte in treffers[:3]], len(treffers),
+        _kennis("marge_binnen_de_ruis"))]
+
+
+def vraag_watertype(vestiging: dict, context: dict) -> list[dict]:
+    """Ligt het meetpunt op water waar het toerekeningsmodel niet geldt?"""
+    # Het watertype hoort bij het **waterlichaam** en niet bij de losse overschrijding; de
+    # meetpunten die hier meetellen liggen per definitie op het waterlichaam van deze
+    # vestiging (zie `_overschrijdingen_hier`). Eén opzoeking dus, in de context.
+    watertype = context.get("watertype")
+    if watertype not in GETIJDE_WATERTYPEN:
+        return []
+    van_hier = _overschrijdingen_hier(vestiging, context)
+    punten = sorted({o.get("meetpunt") for o in van_hier if o.get("meetpunt")})
+    if not punten:
+        return []
+    return [_vraag(
+        "meetpunt_getijdenwater",
+        (f"Het bewijs komt van {', '.join(punten)}, op "
+         f"{'overgangswater' if watertype == 'O2b' else 'zoet getijdenwater'} "
+         f"({watertype}). Is "
+         "een toerekening aan een lozing bovenstrooms daar te onderbouwen?"),
+        ("Het model deelt een vergunde vracht door de jaarafvoer van het waterlichaam. Op "
+         "getijdenwater is die grootheid niet eenduidig; bij de Haringvlietsluis ligt chloride "
+         "op 87 mg/l, boven zowel de Maas als de Rijn, dus er mengt een zoute bron bij."),
+        "waterbeheerder (hydrologie)", "de vergelijkbaarheid",
+        [{"parameter": o.get("stof_naam"), "waarde": o.get("gemeten"),
+          "eenheid": o.get("eenheid"), "hoedanigheid": watertype}
+         for o in van_hier][:3],
+        len(punten), _kennis("watertype"))]
+
+
 #: De regels in vaste volgorde. Eén lijst, zodat `informatievragen()` nooit een regel kan
 #: overslaan die wel in de tests staat.
 VRAAGREGELS = (
@@ -254,6 +417,11 @@ VRAAGREGELS = (
     vraag_document,
     vraag_waterlichaam,
     vraag_indirecte_route,
+    # De vier uit het datakwaliteitsonderzoek; zij kwalificeren het bewijs onder een signaal.
+    vraag_meting_is_grens,
+    vraag_oordeel_op_conventie,
+    vraag_marge_binnen_ruis,
+    vraag_watertype,
 )
 
 

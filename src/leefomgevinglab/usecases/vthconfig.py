@@ -18,6 +18,8 @@ laten zien.
 import re
 from pathlib import Path
 
+import yaml
+
 from leefomgevinglab.usecases import vthchat
 from leefomgevinglab.usecases.vthchat import bronregister as bronregister_mod
 from leefomgevinglab.usecases.toezicht import signalen as signalen_mod
@@ -42,6 +44,18 @@ def _kort_pad(pad) -> str:
     publieke pagina is een gratis hint voor wie het niet hoeft te weten."""
     delen = Path(str(pad)).parts
     return "/".join(delen[-2:]) if len(delen) >= 2 else str(pad)
+
+
+def _zin(waarde) -> str | None:
+    """Een YAML-blokstring (`>`) komt met harde regeleindes binnen; die horen niet in de JSON.
+
+    De dubbele koppeltekens komen mee uit de YAML, waar dit lab ASCII aanhoudt zodat een
+    configuratiebestand in elke editor leesbaar blijft. Op een pagina is dat een gedachtestreep
+    en hoort hij er ook als één te staan, net als op de andere pagina's van dit dossier.
+    """
+    if waarde is None:
+        return None
+    return " ".join(str(waarde).replace(" -- ", " \u2014 ").split()) or None
 
 
 def _frontmatter(tekst: str) -> dict:
@@ -77,7 +91,58 @@ def _secties(tekst: str) -> list[dict]:
     return uit
 
 
-def configuratie(agentprofiel_pad, bronregister=None) -> dict:
+def _kennisblok(agents_pad, vraagregels: list[dict]) -> dict:
+    """Het `kennis:`-blok van de agent die de datakwaliteitskennis draagt.
+
+    Deze pagina leidt alles af in plaats van het te typen, en dat geldt hier dubbel: de kennis
+    is op 5 december 2026 aan één agent toegevoegd (`signaalsteller`, de enige die regels
+    toepast én met opzet geen `llm`-sleutel draagt), en de bewering "die agent heeft die
+    kennis" is alleen nakijkbaar als zij uit zijn eigen configuratie komt. Vandaar dezelfde
+    YAML die de runner leest, niet een kopie hier.
+
+    Per kennisregel wordt de vraagregel opgezocht die haar uitvoert, uit `toegepast_in`. Vindt
+    die niets, dan staat er `vraagregel: None` en geen stilte: een kennisregel die nergens
+    wordt toegepast is een folder, en dat moet te zien zijn.
+    """
+    if not agents_pad:
+        return {"beschikbaar": False,
+                "reden": "deze route kreeg geen agents.yaml mee, dus wat de agent weet is hier "
+                         "niet na te kijken"}
+    pad = Path(str(agents_pad))
+    if not pad.exists():
+        return {"beschikbaar": False, "pad": _kort_pad(pad),
+                "reden": "het agentbestand ontbreekt"}
+    agents = yaml.safe_load(pad.read_text(encoding="utf-8")) or {}
+    dragers = [(naam, a["kennis"]) for naam, a in agents.items()
+               if isinstance(a, dict) and a.get("kennis")]
+    if not dragers:
+        return {"beschikbaar": False, "pad": _kort_pad(pad),
+                "reden": "geen enkele agent draagt een kennisblok"}
+    naam, kennis = dragers[0]
+    agent = agents[naam]
+    op_functie = {r["functie"]: r["id"] for r in vraagregels}
+    regels = []
+    for r in kennis.get("regels") or []:
+        toegepast = str(r.get("toegepast_in") or "")
+        regels.append({
+            "id": r.get("id"), "wat": _zin(r.get("wat")),
+            "gevolg_voor_toezicht": _zin(r.get("gevolg_voor_toezicht")),
+            "bron": r.get("bron"), "toegepast_in": toegepast or None,
+            "vraagregel": op_functie.get(toegepast.rsplit(".", 1)[-1]),
+        })
+    return {
+        "beschikbaar": True, "pad": _kort_pad(pad), "agent": naam,
+        "rol": agent.get("role"),
+        # Waarom juist deze agent: hij draagt geen `llm`-sleutel. Dat is hier geen detail maar
+        # de hele reden -- kennis over wat een getal waard is mag niet door een model gewogen.
+        "mag_llm": bool(agent.get("llm")),
+        "herkomst": kennis.get("herkomst"), "toegevoegd": kennis.get("toegevoegd"),
+        "aanleiding": _zin(kennis.get("aanleiding")), "regels": regels,
+        "toegepast": sum(1 for r in regels if r["vraagregel"]),
+    }
+
+
+def configuratie(agentprofiel_pad, bronregister=None, agents_pad=None) -> dict:
     """Alles wat de agent configureert, in één antwoord.
 
     `bronregister` is de lijst uit `vthchat.bronregister.laad()` — de 42 bronnen uit het
@@ -96,8 +161,12 @@ def configuratie(agentprofiel_pad, bronregister=None) -> dict:
                             "niets wat een lezer kan nakijken",
                    "frontmatter": {}, "secties": []}
 
+    # `kennis` is de regel in het kennisblok van de agent waar deze vraagregel op rust, of
+    # None voor de tien regels die er vanaf het begin waren. Afgeleid uit `KENNISREGEL_PER_VRAAG`
+    # in `vragen.py`, zodat de pagina niet zelf hoeft te weten welke vraag waarop leunt.
     vraagregels = [{"id": f.__name__.replace("vraag_", ""), "functie": f.__name__,
-                    "uitleg": (f.__doc__ or "").strip().splitlines()[0] if f.__doc__ else None}
+                    "uitleg": (f.__doc__ or "").strip().splitlines()[0] if f.__doc__ else None,
+                    "kennis": vragen_mod.KENNISREGEL_PER_VRAAG.get(f.__name__)}
                    for f in vragen_mod.VRAAGREGELS]
     aannames = [{k: v for k, v in a.items() if k != "drukt_op"} for a in aannames_mod.AANNAMES]
     signaalregels = [{"id": r.id, "kop": r.kop, "laag": r.laag,
@@ -105,6 +174,8 @@ def configuratie(agentprofiel_pad, bronregister=None) -> dict:
                       "drempel": signalen_mod.DREMPELS[r.id][0],
                       "omvang": signalen_mod.DREMPELS[r.id][1]}
                      for r in signalen_mod.REGELS]
+
+    kennis = _kennisblok(agents_pad, vraagregels)
 
     reg = list(bronregister or [])
     return {
@@ -132,6 +203,7 @@ def configuratie(agentprofiel_pad, bronregister=None) -> dict:
                      "eis waarvan vaststaat dat zij geldt."),
         "statussen": list(service_mod.STATUSSEN),
         "signaalregels": signaalregels,
+        "kennis": kennis,
         "taalregel": {"verboden": list(vthchat.VERBODEN),
                       "waar": "elke uitlegtekst en elke antwoordzin wordt hierop gepoort; een "
                               "zin die de regel breekt wordt niet opgeschoond maar verworpen"},
@@ -144,5 +216,8 @@ def configuratie(agentprofiel_pad, bronregister=None) -> dict:
             "signaalregels_voorbehoud": sum(1 for r in signaalregels if r["voorbehoud"]),
             "vermogens": len(vthchat.VERMOGENS),
             "vermogens_met_taalmodel": len(vthchat.met_taalmodel()),
+            "kennisregels": len(kennis.get("regels") or []),
+            "kennisregels_toegepast": kennis.get("toegepast") or 0,
+            "vraagregels_met_kennis": sum(1 for r in vraagregels if r["kennis"]),
         },
     }
