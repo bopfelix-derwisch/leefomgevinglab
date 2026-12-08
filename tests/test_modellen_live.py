@@ -173,3 +173,94 @@ def test_de_envelop_is_geen_geldige_yaml(bestanden):
     regels = [i for i, r in enumerate(tekst.splitlines(), 1) if "\t" in r]
     assert all(not tekst.splitlines()[i - 1].strip() for i in regels), \
         "de tab zit nu in een inhoudelijke regel; de bevinding moet dan herschreven"
+
+
+# --- niveau 2 aan de REV-kant: de WFS-publicatie ------------------------------------------------
+#
+# Anders dan de schemabestanden verandert een register dagelijks. De **structuur** (welke lagen,
+# welke kolommen, welke typen) wordt daarom exact getoetst; de **vulling** binnen een marge van
+# 5%. Valt een getal buiten die marge, dan is REV_DB verouderd: tel opnieuw en zet de peildatum.
+
+WFS = "https://rev-portaal.nl/geoserver/wfs"
+
+
+@pytest.fixture(scope="module")
+def wfs_kolommen():
+    """{laag: {kolom: type}} voor alle lagen uit GetCapabilities."""
+    with httpx.Client(timeout=90.0) as c:
+        caps = c.get(WFS, params={"service": "WFS", "version": "2.0.0",
+                                  "request": "GetCapabilities"})
+        if caps.status_code != 200:
+            pytest.skip(f"GetCapabilities geeft {caps.status_code}")
+        lagen = re.findall(r"<Name>(rev_public:[^<]+)</Name>", caps.text)
+        uit = {}
+        for laag in lagen:
+            r = c.get(WFS, params={"service": "WFS", "version": "2.0.0",
+                                   "request": "DescribeFeatureType", "typeNames": laag})
+            uit[laag] = dict(re.findall(r'<xsd:element[^>]*name="([^"]+)"[^>]*type="(?!rev_public)([^"]+)"',
+                                        r.text))
+    return uit
+
+
+def _laag(naam, velden):
+    with httpx.Client(timeout=180.0) as c:
+        r = c.get(WFS, params={"service": "WFS", "version": "2.0.0", "request": "GetFeature",
+                               "typeNames": f"rev_public:{naam}",
+                               "outputFormat": "application/json",
+                               "propertyName": ",".join(velden)})
+        if r.status_code != 200:
+            pytest.skip(f"{naam} geeft {r.status_code}")
+        return [f["properties"] for f in r.json()["features"]]
+
+
+def _ongeveer(gemeten, vastgelegd, wat):
+    assert abs(gemeten - vastgelegd) <= max(5, 0.05 * vastgelegd), (
+        f"{wat}: gemeten {gemeten}, REV_DB zegt {vastgelegd} (peildatum "
+        f"{mo.REV_DB['peildatum']}) -- tel opnieuw en werk REV_DB bij")
+
+
+def test_wfs_structuur(wfs_kolommen):
+    d = mo.REV_DB
+    k = wfs_kolommen
+    assert len(k) == d["lagen"]
+    alle = [t for kol in k.values() for t in kol.values()]
+    assert len(alle) == d["kolommen"]
+    assert sum(t == "xsd:string" for t in alle) == d["tekstkolommen"]
+    tel = lambda veld: sum(veld in kol for kol in k.values())
+    assert tel("bevoegdgezag") == d["bevoegdgezag_lagen"]
+    assert tel("bronhoudercode") == d["bronhoudercode_lagen"]
+    assert tel("basisvergunningnummer") == d["vergunningnummer_lagen"]
+    assert tel("maatgevende_stof") == d["stof_lagen"]
+    assert tel("tijdstip_registratie") == d["registratietijd_lagen"]
+    assert not [c for kol in k.values() for c in kol if "cas" in c.lower()], "er is een CAS-kolom"
+
+
+def test_wfs_vulling_activiteiten():
+    d = mo.REV_DB
+    P = _laag("ev_activiteiten", ["bevoegdgezag", "basisvergunningnummer",
+                                  "datumvergunningofmelding"])
+    _ongeveer(len(P), d["activiteiten"], "activiteiten")
+    _ongeveer(sum(not p["bevoegdgezag"] for p in P), d["bevoegdgezag_leeg"], "bevoegdgezag leeg")
+    losse = {"onbekend", "waardeonbekend", "nietvantoepassing", "geenwaarde", "-"}
+    v = [str(p["basisvergunningnummer"] or "") for p in P]
+    _ongeveer(sum("geenWaardeReden" in x for x in v), d["vergunningnummer_json_reden"],
+              "vergunningnummer als JSON-reden")
+    _ongeveer(sum(x.lower() in losse for x in v), d["vergunningnummer_losse_tekst"],
+              "vergunningnummer als losse tekst")
+    _ongeveer(sum("1901-01-01" in str(p["datumvergunningofmelding"]) for p in P),
+              d["datum_1901"], "1901-01-01 als opvulling")
+
+
+def test_wfs_vulling_locaties():
+    d = mo.REV_DB
+    L = _laag("ev_locatie_activiteiten", ["identificatie", "kvk_nummer_exploitant",
+                                          "vestigings_nummer_exploitant",
+                                          "idnummeraanduidingbag", "eind_geldigheid"])
+    _ongeveer(len(L), d["locatierijen"], "locatierijen")
+    _ongeveer(len({p["identificatie"] for p in L}), d["locaties_uniek"], "unieke locaties")
+    echt = lambda x: x and "geenWaardeReden" not in str(x)
+    _ongeveer(sum(bool(echt(p["kvk_nummer_exploitant"])) for p in L), d["kvk_gevuld"], "KvK gevuld")
+    _ongeveer(sum(bool(p["vestigings_nummer_exploitant"]) for p in L), d["vestiging_gevuld"],
+              "vestiging gevuld")
+    _ongeveer(sum(bool(p["idnummeraanduidingbag"]) for p in L), d["bag_gevuld"], "BAG gevuld")
+    assert sum(bool(p["eind_geldigheid"]) for p in L) == d["eind_geldigheid_gevuld"]

@@ -58,6 +58,11 @@ Seveso-bedrijven, dus de praktische vraag is niet of de modellen op elkaar lijke
 ze kunt joinen. Dat antwoord is schraal: van twaalf gedeelde begrippen zijn er drie op een
 sleutel te koppelen, en alle drie komen uit een basisregistratie buiten beide registers.
 
+**De overlap is een 2x2** (`NIVEAUS`): per register een informatiemodel (niveau 1) en een
+databasemodel (niveau 2), en alleen cellen op hetzelfde niveau worden vergeleken. Aan de
+REV-kant is niveau 2 de WFS-publicatie `rev_public`, live geteld (`REV_DB`), want het interne
+databasemodel is niet gepubliceerd; aan de GIR-kant komen beide niveaus uit een document.
+
 **Eén eerdere bewering op deze pagina was fout** en is hier gecorrigeerd. Er stond dat de
 vergunning in IMEV niet voorkomt omdat het REV risico's registreert. Natellen in het schema wees
 uit dat 44 van de 79 objecttypen `basisVergunningNummer`, `datumVergunningOfMelding` én
@@ -504,8 +509,9 @@ BEVINDINGEN = [
             "geenWaardeReden verplicht — gegevenInTransitie, nietVanToepassing of "
             "waardeOnbekend. Het staat op 166 plekken in het schema, en precies op de "
             "identificaties: vergunningnummer, KvK-nummer, BAG-pand. Dat is de zekerheid per "
-            "veld uit het waterdossier, maar als standaard in plaats van als labvinding. Aan de "
-            "GIR-kant is hetzelfde gegeven simpelweg NULL.",
+            "veld uit het waterdossier, maar als standaard in plaats van als labvinding. In het "
+            "GIR-databasemodel is hetzelfde gegeven NULL; het GIR-informatiemodel kent "
+            "DatumIncompleet en multipliciteit, maar geen reden.",
      "bron": "imev30-schema.yaml, Voidable + VoidReasonValue"},
     {"kop": "Bevoegd gezag is in het ene register een bestuurslaag en in het andere een organisatie",
      "wat": "Het berichtschema heeft bevoegdGezag als enumeratie van vier waarden: rijk, provincie, gemeente, "
@@ -521,123 +527,289 @@ BEVINDINGEN = [
             "API-specificatie. CIM-VTH-Flo probeert er een laag overheen te leggen. In geen "
             "van de documenten wordt naar de andere verwezen.",
      "bron": "GIR §4.37/§4.38, common-schema.yaml, CIM-VTH-Flo"},
+    {"kop": "Op niveau 2 lijken het REV en het GIR meer op elkaar dan op niveau 1",
+     "wat": "Op niveau 1 staat specifiek tegenover generiek: IMEV met 79 objecttypen, getypte "
+            "velden en een CAS-nummer, GIR met een sleutel-waardetabel. Op niveau 2 verdwijnt "
+            "dat contrast grotendeels. Van de 806 kolommen in de REV-publicatie zijn er 709 "
+            "xsd:string (88%), ook werkdruk, doorzet per jaar en hoeveelheden; er zijn 2 "
+            "getalkolommen. Stof, KvK-nummer en "
+            "vergunningdatum zijn JSON in een tekstkolom. Het verschil tussen de registers zit "
+            "dus vooral in de modellen, niet in wat er werkelijk opgeslagen en uitgeleverd wordt.",
+     "bron": "rev_public DescribeFeatureType (45 lagen), tegenover het GIR-databasemodel"},
+    {"kop": "Wat het informatiemodel verplicht stelt, is in de publicatie bij bijna de helft leeg",
+     "wat": "bevoegdGezag is een verplicht attribuut. In ev_activiteiten -- de enige van de 45 "
+            "lagen met die kolom -- is het leeg bij 14.145 van 30.519 activiteiten (46%). Het "
+            "vergunningnummer is bij 14.559 een geenWaardeReden en bij 1.448 een losse tekst als "
+            "'onbekend' of '-', die geen toegestane reden is. Niveau 1 zegt wat er moet zijn; "
+            "alleen niveau 2 laat zien wat er is.",
+     "bron": "rev-portaal.nl/geoserver, ev_activiteiten, hele laag, 2026-12-08"},
+    {"kop": "Het REV-databasemodel kent een gegeven dat het informatiemodel niet kent",
+     "wat": "39 van de 45 rev_public-lagen dragen tijdstip_registratie: wanneer een gegeven "
+            "in het register kwam. Het berichtschema heeft geen registratietijdstip -- alleen "
+            "beginGeldigheid en eindGeldigheid. De afwijking gaat dus ook de andere kant op: "
+            "niet alleen valt er tussen niveau 1 en 2 iets weg, er komt ook iets bij.",
+     "bron": "rev_public DescribeFeatureType, tegenover imev30-schema.yaml"},
 ]
 
-# De overlap tussen het REV en het GIR-datamodel, begrip voor begrip. Dit is de vraag die ertoe
-# doet zodra iemand de twee registers wil koppelen: niet "lijken ze op elkaar" maar "waarop kun
-# je joinen". `join` is daarom het belangrijkste veld hier.
+# De twee niveaus waarop het REV en het GIR naast elkaar worden gezet. Dit is een 2x2 en geen
+# rij van drie: per register een **informatiemodel** (niveau 1: klassen/objecttypen met
+# attributen) en een **databasemodel** (niveau 2: kolommen, kolomtypen, wat er werkelijk in
+# staat). Alleen cellen op hetzelfde niveau worden met elkaar vergeleken.
 #
-# De vergelijking is scheef van opzet en dat is geen slordigheid: links staat een *datamodel* en
-# rechts een *berichtschema*. Een GIR-kolom en een IMEV-veld zijn niet dezelfde soort ding. De
-# `imev`-kant zegt daarom per rij of het gegeven uit het informatiemodel komt of een constructie
-# van het schema is -- `Voidable` en de CAS-expressie zijn het laatste.
+# **De vier cellen hebben niet dezelfde herkomst, en dat moet zichtbaar blijven.** Het REV
+# publiceert zijn interne databasemodel niet. Wat wél te zien is, is de GeoServer-publicatie
+# `rev_public` -- 45 lagen met kolomnamen, kolomtypen en waarden. Dat is de fysieke kant zoals
+# het register haar naar buiten laat zien, en dit lab meet haar live. De GIR-kant van niveau 2
+# komt uit een intern ICTU-document en is hier niet na te kijken.
+NIVEAUS = [
+    {"id": "im", "niveau": 1, "naam": "informatiemodel",
+     "vraag": "welke objecttypen en attributen kent het register, en hoe verhouden zij zich",
+     "rev": {"bron": "IMEV, zoals het berichtschema imev30-schema.yaml het uitschrijft",
+             "herkomst": "live -- het schema is publiek en hier geteld"},
+     "gir": {"bron": "GIR 2.0 informatiemodel (november 2023), drie UML-klassenmodellen",
+             "herkomst": "document -- aangeleverd, geen publieke URL"}},
+    {"id": "db", "niveau": 2, "naam": "databasemodel",
+     "vraag": "in welke kolom, met welk type, en wat staat er werkelijk in",
+     "rev": {"bron": "de WFS-publicatie rev_public: 45 lagen met kolommen en waarden -- het "
+                     "interne databasemodel van het REV is niet gepubliceerd",
+             "herkomst": "live -- DescribeFeatureType en GetFeature op rev-portaal.nl, "
+                         "geteld op 2026-12-08"},
+     "gir": {"bron": "GIR 2.0 databasemodel (ICTU, v3.0 van 25 mei 2023), 38 tabellen",
+             "herkomst": "document -- intern, geen publieke URL"}},
+]
+
+# Wat de WFS-publicatie van het REV laat zien, over de héle laag geteld (niet uit een
+# steekproef). Peildatum 2026-12-08. `tests/test_modellen_live.py` rekent ze opnieuw na.
+REV_DB = {
+    "peildatum": "2026-12-08",
+    "lagen": 45,
+    "activiteiten": 30519,            # ev_activiteiten, resultType=hits
+    "locatierijen": 30519,            # ev_locatie_activiteiten: één rij per activiteit ...
+    "locaties_uniek": 29224,          # ... voor zoveel verschillende locaties
+    "bevoegdgezag_lagen": 1,
+    "bevoegdgezag_leeg": 14145,
+    "bronhoudercode_lagen": 42,
+    "vergunningnummer_lagen": 2,
+    "vergunningnummer_waarde": 14512,
+    "vergunningnummer_json_reden": 14559,
+    "vergunningnummer_losse_tekst": 1448,
+    "datum_1901": 275,
+    "kvk_gevuld": 11770,
+    "vestiging_gevuld": 961,
+    "bag_gevuld": 16132,
+    "stof_lagen": 29,
+    "cas_kolommen": 0,
+    "kolommen": 806,
+    "tekstkolommen": 709,
+    "registratietijd_lagen": 39,
+    "eind_geldigheid_gevuld": 0,
+}
+
+# De overlap tussen het REV en het GIR, begrip voor begrip, op twee niveaus. Dit is de vraag die
+# ertoe doet zodra iemand de twee registers wil koppelen: niet "lijken ze op elkaar" maar "waarop
+# kun je joinen". `join` blijft daarom het belangrijkste veld, en het gaat over de **registers**,
+# niet over de modellen.
+#
+# Per begrip vier cellen -- `rev_im` / `gir_im` (niveau 1) en `rev_db` / `gir_db` (niveau 2) --
+# plus per niveau één zin die ze vergelijkt (`vgl_im`, `vgl_db`). Eerder stond hier één
+# REV-kolom die informatiemodel en schema mengde, tegenover twee GIR-kolommen: scheef, en precies
+# de verschuiving die deze pagina elders aanwijst. Een schemaconstructie (`Voidable`, de
+# CAS-expressie) blijft in `rev_im` en zegt dat zelf; een API-pad hoort in geen van de vier.
 OVERLAP = [
     {"begrip": "De Seveso-inrichting zelf",
-     "gir": "reg_mba met mba_soort = Seveso-inrichting, plus parent_mba_id voor "
-            "subactiviteiten (niet geïmplementeerd)",
-     "gir_im": "klasse Seveso-inrichting, een specialisatie van Milieubelastende activiteit, met hog"
-               "edrempelinrichting: Boolean, industrietype (MARS) als enum, datum dominoaanwijzing e"
-               "n /domino blootgesteld vanuit [0..*]",
-     "imev": "SevesoInrichting als eigen objecttype in het schema, 19 properties — alle base- "
-             "en vergunningvelden, niets Seveso-specifieks",
+     "rev_im": "SevesoInrichting als eigen objecttype, 19 properties -- alle basis- en "
+               "vergunningvelden, niets Seveso-specifieks",
+     "gir_im": "klasse Seveso-inrichting, een specialisatie van Milieubelastende activiteit, met "
+               "hogedrempelinrichting: Boolean, industrietype (MARS) als enum, datum "
+               "dominoaanwijzing en /domino blootgesteld vanuit [0..*]",
+     "vgl_im": "Allebei een eigen type, maar alleen GIR geeft het Seveso-eigen kenmerken. IMEV "
+               "erkent de inrichting en zegt er verder niets bijzonders over.",
+     "rev_db": "geen eigen laag en geen kolom: 'seveso' of 'brzo' komt in de 45 rev_public-lagen "
+               "niet als kolomnaam voor; de inrichting is opgelost in activiteiten met een "
+               "codewaarde in evactiviteit",
+     "gir_db": "reg_mba met mba_soort = Seveso-inrichting, plus parent_mba_id voor "
+               "subactiviteiten (niet geïmplementeerd)",
+     "vgl_db": "GIR bewaart de inrichting als rij met een soortkolom; het REV publiceert haar "
+               "helemaal niet als ding, alleen haar activiteiten.",
      "join": "nee", "waarom": "GIR sleutelt op een eigen uuid, IMEV op identificatie plus "
              "bronobjectID. Hetzelfde bedrijf, twee nummers, geen vertaling."},
     {"begrip": "Wie het uitvoert",
-     "gir": "reg_exploitant → reg_rechtspersoon, met kvk en rsin uit het handelsregister",
-     "gir_im": "klasse Exploitant met /kvk-nummer en /vestigingsnummer — beide als afgeleid gemarkee"
-               "rd — plus datum ingang en datum einde; de identiteit zelf zit in Rechtspersoon en Ve"
-               "stiging",
-     "imev": "naamExploitant, kvkNummerExploitant en vestigingsnummerExploitant als velden "
-             "op de activiteit",
+     "rev_im": "naamExploitant, kvkNummerExploitant en vestigingsnummerExploitant als "
+               "attributen van de activiteit -- geen eigen objecttype",
+     "gir_im": "klasse Exploitant met /kvk-nummer en /vestigingsnummer -- beide als afgeleid "
+               "gemarkeerd -- plus datum ingang en datum einde; de identiteit zelf zit in "
+               "Rechtspersoon en Vestiging",
+     "vgl_im": "GIR maakt de exploitant een rol met een looptijd, IMEV drie velden. Wie wanneer "
+               "exploitant was, is alleen in GIR te modelleren.",
+     "rev_db": "kvk_nummer_exploitant op ev_locatie_activiteiten: een tekstkolom met een "
+               "JSON-lijst erin (['22049559']). Gevuld bij 11.770 van 30.519 rijen; de rest "
+               "draagt een geenWaardeReden. In een andere laag heet dezelfde kolom "
+               "kvknummerexploitant",
+     "gir_db": "reg_exploitant → reg_rechtspersoon, met kvk en rsin uit het handelsregister",
+     "vgl_db": "GIR legt een foreign key naar een eigen tabel; het REV stopt een lijst in een "
+               "tekstkolom. Om te joinen moet je aan de REV-kant eerst ontleden.",
      "join": "ja", "waarom": "Het KvK-nummer staat in beide. Dit is de enige harde join "
-             "tussen de twee registers."},
+             "tussen de twee registers -- maar in de REV-publicatie bij 39% van de rijen, en als "
+             "lijst in tekst."},
     {"begrip": "De vestiging",
-     "gir": "reg_vestiging.vestigingsnummer, zoals door het KvK uitgegeven",
-     "gir_im": "klasse Vestiging met vestigingsnummer, indicatie hoofdvestiging, en aandachtsbedrijf"
-               " plus aandachtsbedrijf reden — twee velden die IMEV niet kent",
-     "imev": "vestigingsnummerExploitant en vestigingsnummerAanvrager",
+     "rev_im": "vestigingsnummerExploitant en vestigingsnummerAanvrager als attributen",
+     "gir_im": "klasse Vestiging met vestigingsnummer, indicatie hoofdvestiging, en "
+               "aandachtsbedrijf plus aandachtsbedrijf reden -- twee velden die IMEV niet kent",
+     "vgl_im": "Klasse tegenover attribuut. GIR weet iets over de vestiging zelf, IMEV alleen "
+               "haar nummer.",
+     "rev_db": "vestigings_nummer_exploitant, tekst van 12 cijfers -- gevuld bij 961 van "
+               "30.519 rijen (3%)",
+     "gir_db": "reg_vestiging.vestigingsnummer, zoals door het KvK uitgegeven",
+     "vgl_db": "Zelfde nummer, zelfde formaat. Maar aan de REV-kant is de kolom vrijwel leeg.",
      "join": "ja", "waarom": "Zelfde bron, zelfde nummer. Let op: GIR waarschuwt dat "
              "hetzelfde vestigingsnummer meermaals in de tabel kan staan, omdat vestigingen "
-             "per rechtspersoon worden opgehaald."},
+             "per rechtspersoon worden opgehaald -- en de REV-publicatie vult het bij 3%."},
     {"begrip": "De plek",
-     "gir": "reg_locatie met reg_adres; de geografische positie komt uit de BAG-adressen",
-     "gir_im": "klasse Adres met identificatie {id}, woonplaats, naam openbare ruimte, postcode, hui"
-               "snummer met letter en toevoeging, en geometrie: puntOfVlak; daarnaast Locatie met lo"
-               "catienummer en aantal werkzame personen",
-     "imev": "idNummeraanduidingBAG, idPandBAG en een eigen geometrie",
+     "rev_im": "idNummeraanduidingBAG, idPandBAG en een eigen geometrie op het objecttype",
+     "gir_im": "klasse Adres met identificatie {id}, woonplaats, naam openbare ruimte, "
+               "postcode, huisnummer met letter en toevoeging, en geometrie: puntOfVlak; "
+               "daarnaast Locatie met locatienummer en aantal werkzame personen",
+     "vgl_im": "Allebei via de BAG. IMEV legt de geometrie zelf vast, GIR ontleent haar aan het "
+               "adres.",
+     "rev_db": "idnummeraanduidingbag (tekst, 16 cijfers, gevuld bij 16.132 van 30.519) en een "
+               "geometriekolom; idpandbag alleen in een paar referentielagen, onder twee "
+               "spellingen. De locatielaag telt 30.519 rijen voor 29.224 unieke locaties: één "
+               "rij per activiteit",
+     "gir_db": "reg_locatie met reg_adres; de geografische positie komt uit de BAG-adressen",
+     "vgl_db": "GIR normaliseert (locatie, adres, historie apart); de REV-publicatie "
+               "denormaliseert en herhaalt een locatie per activiteit.",
      "join": "ja", "waarom": "Allebei via de BAG. IMEV draagt daarnaast zelf geometrie, GIR "
              "leidt die af uit het adres."},
     {"begrip": "Het bevoegd gezag",
-     "gir": "reg_org met een OIN van Logius; welke organisatie bevoegd is volgt uit een "
-            "GEO-query op het werkgebied, niet uit een opgeslagen verband",
-     "gir_im": "klasse Overheidsorganisatie met /rsin en /oin (afgeleid) en heeft werkgebied: vlakOf"
-               "Multivlak, plus Overheidsorganisatietype en een benoemde associatie 'heeft als bevoe"
-               "gd gezag'",
-     "imev": "bevoegdGezag als enum met vier waarden — rijk, provincie, gemeente, "
-             "gegevenInTransitie — plus bronhoudercode van 3 tot 6 tekens",
+     "rev_im": "bevoegdGezag als attribuut, in het schema een enumeratie van vier waarden -- "
+               "rijk, provincie, gemeente, gegevenInTransitie -- plus bronhoudercode van 3 tot "
+               "6 tekens",
+     "gir_im": "klasse Overheidsorganisatie met /rsin en /oin (afgeleid) en heeft werkgebied: "
+               "vlakOfMultivlak, plus Overheidsorganisatietype en een benoemde associatie "
+               "'heeft als bevoegd gezag'",
+     "vgl_im": "GIR modelleert een relatie naar een organisatie, IMEV een classificatie naar "
+               "bestuurslaag. Het eerste zegt wélke, het tweede alleen wat voor soort.",
+     "rev_db": "bevoegdgezag als tekstkolom in 1 van de 45 lagen (ev_activiteiten): gemeente "
+               "15.596, provincie 763, rijk 15 -- en leeg bij 14.145 (46%), terwijl het "
+               "informatiemodel het verplicht stelt. bronhoudercode staat wél in 42 lagen",
+     "gir_db": "reg_org met een OIN van Logius; welke organisatie bevoegd is volgt uit een "
+               "GEO-query op het werkgebied, niet uit een opgeslagen verband",
+     "vgl_db": "GIR slaat de relatie niet op maar rekent haar uit; het REV slaat de bestuurslaag "
+               "wél op, maar bij bijna de helft niet. Geen van beide databases bewaart welke "
+               "organisatie op een bepaald moment bevoegd was.",
      "join": "nee", "waarom": "IMEV noemt de bestuurslaag, GIR de organisatie. Uit 'gemeente' "
              "volgt niet wélke gemeente, en uit een OIN volgt geen bestuurslaag."},
     {"begrip": "De vergunning",
-     "gir": "buiten scope gelaten — geen Omgevingsvergunning-entiteit en geen "
-            "vergunningnummer in de tabellen",
-     "gir_im": "klassen Omgevingsvergunning en Vergunninghouder, plus Besluit met Besluitidentificat"
-               "ie {id}, Url, Bestuursorgaan, Ingangsdatum, Vervaldatum en Vervalreden, en BesluitIn"
-               "formatieobject",
-     "imev": "basisVergunningNummer (1-50 tekens), datumVergunningOfMelding, vergunningsPlicht",
+     "rev_im": "basisVergunningNummer (1-50 tekens), datumVergunningOfMelding en "
+               "vergunningsPlicht als attributen op 44 van de 79 objecttypen -- geen eigen "
+               "objecttype",
+     "gir_im": "klassen Omgevingsvergunning en Vergunninghouder, plus Besluit met "
+               "Besluitidentificatie {id}, Url, Bestuursorgaan, Ingangsdatum, Vervaldatum en "
+               "Vervalreden, en BesluitInformatieobject",
+     "vgl_im": "Entiteit tegenover kenmerk. GIR maakt van het besluit een ding met een eigen "
+               "identiteit; IMEV hangt het nummer als label aan het risico.",
+     "rev_db": "basisvergunningnummer en datumvergunningofmelding in 2 van de 45 lagen, beide "
+               "tekst. Van 30.519 activiteiten: 14.512 een waarde, 14.559 een geenWaardeReden "
+               "als JSON, 1.448 een losse tekst ('onbekend', '-', 'Onbekend', ...). De datum "
+               "staat tussen aanhalingstekens in de kolom, en 275 keer als 1901-01-01",
+     "gir_db": "buiten scope gelaten -- geen Omgevingsvergunning-entiteit en geen "
+               "vergunningnummer in de tabellen",
+     "vgl_db": "Hier draait het om: op niveau 1 is GIR rijker, op niveau 2 is het REV de enige "
+               "met een vergunningnummer -- en bij de helft van de rijen is dat een reden "
+               "waarom het ontbreekt.",
      "join": "nee", "waarom": "Niet eenzijdig, zoals hier eerder stond, maar onvergelijkbaar: "
              "een Besluitidentificatie is een zaaksleutel van de nemende organisatie en "
              "basisVergunningNummer is vrije tekst van maximaal vijftig tekens. Twee "
              "identificaties uit twee stelsels, zonder crosswalk ertussen."},
     {"begrip": "De wettelijke grondslag",
-     "gir": "wettelijke grondslag als Juriconnect-URI in een varchar; reg_wet met BWB-nummer "
-            "is ontworpen maar nooit gebouwd",
-     "gir_im": "klasse Wet met titel en bwb-nummer; in de view Inspectieresultaten bovendien een eig"
-               "en klasse Wettelijke grondslag met omschrijving en juriconnect",
-     "imev": "balActiviteit als lijst, plus idActiviteitTR — een IMOW-identificatie uit het "
-             "DSO, bijvoorbeeld nl.imow-mnre1034.activiteit.KoelinstalKooldioKoolwstAmmo",
+     "rev_im": "BKLActiviteit als type, balActiviteit als lijst, plus idActiviteitTR -- een "
+               "IMOW-identificatie uit het DSO, bijvoorbeeld "
+               "nl.imow-mnre1034.activiteit.KoelinstalKooldioKoolwstAmmo",
+     "gir_im": "klasse Wet met titel en bwb-nummer; in de view Inspectieresultaten bovendien "
+               "een eigen klasse Wettelijke grondslag met omschrijving en juriconnect",
+     "vgl_im": "Twee stelsels: IMEV wijst naar de activiteit in het omgevingsrecht, GIR naar de "
+               "wettekst. Allebei resolvbaar, geen van beide naar de ander.",
+     "rev_db": "balactiviteit als tekstkolom met een JSON-lijst, gevuld bij 83 van 30.519 "
+               "activiteiten; idActiviteitTR heeft géén kolom in de publicatie",
+     "gir_db": "wettelijke grondslag als Juriconnect-URI in een varchar; reg_wet met "
+               "BWB-nummer is ontworpen maar nooit gebouwd",
+     "vgl_db": "In beide databases blijft van de grondslag één tekstveld over. De IMOW-sleutel "
+               "die IMEV wel modelleert, haalt de REV-publicatie niet.",
      "join": "deels", "waarom": "Beide verwijzen naar wetgeving, maar via verschillende "
              "stelsels: Juriconnect wijst naar de tekst, IMOW naar de activiteit in het "
              "omgevingsplan. Die twee zijn te verbinden, maar niet zonder tussentabel."},
     {"begrip": "De stof",
-     "gir": "een waarde in de generieke attribuuttabel, opgeslagen als varchar",
-     "gir_im": "klasse Gevaarlijke stof met hoeveelheid kennisgeving, en Stofcategorie met code, gev"
-               "aarsoort en lage/hoge drempelwaarde mét eenheid — géén CAS-nummer, nergens",
-     "imev": "CASNummer als eigen type; de reguliere expressie die het formaat afdwingt is een "
-             "constructie van het berichtschema, niet van het informatiemodel",
-     "join": "nee", "waarom": "IMEV valideert het CAS-nummer, GIR kent het niet als begrip. "
-             "Aan de GIR-kant is een stof een vrije tekst in een sleutel-waardetabel."},
+     "rev_im": "CASNummer als eigen type; de reguliere expressie die het formaat afdwingt is een "
+               "constructie van het berichtschema, niet van het informatiemodel",
+     "gir_im": "klasse Gevaarlijke stof met hoeveelheid kennisgeving, en Stofcategorie met code, "
+               "gevaarsoort en lage/hoge drempelwaarde mét eenheid -- géén CAS-nummer, nergens",
+     "vgl_im": "Het enige begrip waarop IMEV duidelijk preciezer is: een stof heeft er een "
+               "identificatie, in GIR alleen een categorie.",
+     "rev_db": "maatgevende_stof in 29 van de 45 lagen, als JSON-object in een tekstkolom "
+               "(categorieNaam, chemischeNaam, of een geenWaardeReden); geen CAS-kolom in welke "
+               "laag dan ook",
+     "gir_db": "een waarde in de generieke attribuuttabel, opgeslagen als varchar",
+     "vgl_db": "Op niveau 2 zijn ze gelijk: in beide databases is een stof tekst zonder "
+               "CAS-nummer. Het voordeel van IMEV haalt de publicatie niet.",
+     "join": "nee", "waarom": "IMEV valideert het CAS-nummer, GIR kent het niet als begrip -- en "
+             "de REV-publicatie draagt het ook niet. Op stof koppelen kan aan geen van beide "
+             "kanten."},
     {"begrip": "Geldigheid in de tijd",
-     "gir": "datum_ingang en datum_einde, met een losse precision-kolom (1=jaar, 2=jaar en "
-            "maand, 3=compleet) voor onvolledige datums uit het handelsregister",
-     "gir_im": "een eigen datatype DatumIncompleet op élke datum, plus datum begin/einde geldigheid "
-               "op de typeklassen (Milieubelastende activiteittype, Risicotype)",
-     "imev": "beginGeldigheid en eindGeldigheid op alle 79 objecttypen die een levensloop "
-             "hebben",
+     "rev_im": "beginGeldigheid en eindGeldigheid op alle 79 objecttypen die een levensloop "
+               "hebben; geen registratietijdstip",
+     "gir_im": "een eigen datatype DatumIncompleet op élke datum, plus datum begin/einde "
+               "geldigheid op de typeklassen (Milieubelastende activiteittype, Risicotype)",
+     "vgl_im": "GIR maakt een onvolledige datum expliciet, IMEV kent die precisie niet.",
+     "rev_db": "begin_geldigheid als dateTime en eind_geldigheid in 37 lagen; in de locatielaag "
+               "is eind_geldigheid bij 0 van 30.519 rijen gevuld. Daarnaast tijdstip_registratie "
+               "-- een kolom zonder tegenhanger in het berichtschema",
+     "gir_db": "datum_ingang en datum_einde, met een losse precision-kolom (1=jaar, 2=jaar en "
+               "maand, 3=compleet) voor onvolledige datums uit het handelsregister",
+     "vgl_db": "GIR legt de onzekerheid vast in een kolom; het REV vult een onbekende datum op "
+               "(1901-01-01) en houdt een registratietijd bij die het model niet kent.",
      "join": "deels", "waarom": "Hetzelfde begrip, andere omgang met onzekerheid. GIR maakt "
              "een onvolledige datum expliciet; IMEV kent die precisie niet."},
     {"begrip": "Een ontbrekende waarde",
-     "gir": "NULL",
-     "gir_im": "multipliciteit per attribuut ([0..1], [0..*]) en DatumIncompleet voor een onvolledig"
-               "e datum — maar nergens een reden bij een leeg veld",
-     "imev": "Voidable in het berichtschema: het veld mag ontbreken, maar dan moet er een "
-             "geenWaardeReden bij — gegevenInTransitie, nietVanToepassing of waardeOnbekend",
+     "rev_im": "Voidable in het berichtschema: het veld mag ontbreken, maar dan moet er een "
+               "geenWaardeReden bij -- gegevenInTransitie, nietVanToepassing of waardeOnbekend",
+     "gir_im": "multipliciteit per attribuut ([0..1], [0..*]) en DatumIncompleet voor een "
+               "onvolledige datum -- maar nergens een reden bij een leeg veld",
+     "vgl_im": "IMEV eist een reden, GIR alleen een toegestane leegte.",
+     "rev_db": "de reden overleeft als JSON-tekst ín de kolom zelf "
+               "({'geenWaardeReden': 'waardeOnbekend'}) -- maar niet consequent: bij het "
+               "vergunningnummer 14.559 keer zo en 1.448 keer als losse tekst in vijf "
+               "spellingen, waarvan 'onbekend' en '-' geen toegestane reden zijn",
+     "gir_db": "NULL",
+     "vgl_db": "Het REV houdt de reden vast, maar als tekst in dezelfde kolom als de waarde -- "
+               "waarde en reden zijn alleen door de inhoud te ontleden uit elkaar te houden. In "
+               "GIR is leeg gewoon leeg.",
      "join": "nee", "waarom": "Dit is het scherpste verschil. IMEV dwingt af dat je zégt "
              "waarom iets leeg is; 11 velden mogen zo leeg, op 166 plekken in het schema. Een "
              "NULL in GIR zegt niets."},
     {"begrip": "Historie",
-     "gir": "reg_locatie_historie bestaat; reg_mba_historie en "
-            "reg_mba_attribuut_waarde_historie zijn ontworpen maar nooit gebouwd",
-     "gir_im": "geen historieklassen; geldigheid wordt per relatie en per type gedragen (datum ingan"
-               "g/einde op Exploitant, datum begin/einde geldigheid op de typeklassen)",
-     "imev": "een /historie-endpoint per resource in de API-specificatie, werkend",
-     "join": "nee", "waarom": "IMEV levert de tijdlijn, GIR deels. Een vergelijking over de "
-             "tijd is daarmee aan één kant onmogelijk."},
+     "rev_im": "geen historieklassen; levensloop via beginGeldigheid en eindGeldigheid per "
+               "objecttype",
+     "gir_im": "geen historieklassen; geldigheid wordt per relatie en per type gedragen (datum "
+               "ingang/einde op Exploitant, datum begin/einde geldigheid op de typeklassen)",
+     "vgl_im": "Op niveau 1 gelijk: geen van beide modelleert historie als ding, allebei "
+               "geldigheid als attribuut.",
+     "rev_db": "geen historielaag onder de 45, en eind_geldigheid nergens gevuld: de publicatie "
+               "toont alleen de actuele stand",
+     "gir_db": "reg_locatie_historie bestaat; reg_mba_historie en "
+               "reg_mba_attribuut_waarde_historie zijn ontworpen maar nooit gebouwd",
+     "vgl_db": "GIR heeft historie voor één tabel; de REV-publicatie voor geen enkele.",
+     "join": "nee", "waarom": "De REV-API heeft een /historie-pad per resource; de publicatie "
+             "en het GIR-databasemodel hebben de tijdlijn hooguit deels. Een vergelijking over "
+             "de tijd is daarmee aan één kant onmogelijk."},
     {"begrip": "Domino-relaties tussen Seveso-bedrijven",
-     "gir": "reg_domino_relatie met veroorzaker en blootgestelde; nooit gebouwd, en nu "
-            "vervangen door een losse boolean op de MBA",
-     "gir_im": "wél aanwezig: datum dominoaanwijzing en /domino blootgesteld vanuit [0..*] op Seveso"
-               "-inrichting, met de associatie 'domino veroorzakend naar'",
-     "imev": "geen tegenhanger",
+     "rev_im": "geen tegenhanger",
+     "gir_im": "wél aanwezig: datum dominoaanwijzing en /domino blootgesteld vanuit [0..*] op "
+               "Seveso-inrichting, met de associatie 'domino veroorzakend naar'",
+     "vgl_im": "Alleen GIR modelleert het.",
+     "rev_db": "geen kolom en geen laag",
+     "gir_db": "reg_domino_relatie met veroorzaker en blootgestelde; nooit gebouwd, en nu "
+               "vervangen door een losse boolean op de MBA",
+     "vgl_db": "In geen van beide databases als relatie aanwezig.",
      "join": "nee", "waarom": "Een relatie die alleen in GIR bestaat, en daar als vlag in "
              "plaats van als relatie. Welk bedrijf welk ander blootstelt, is in geen van beide "
              "registers te bevragen."},
@@ -654,9 +826,15 @@ HERKOMST = {
              "dragen, welke 11 Voidable zijn, en wat de enumeratie BevoegdGezag bevat",
              "dat IMEV óók als begrippenkader bestaat: /api/begrippen vindt 'kwetsbaar gebouw' "
              "onder conceptschema IMEV op definities.geostandaarden.nl",
-             "de REV-WFS, waarop /wfs-kwaliteit al een scan draait tegen IMEV 3.0.2"],
+             "de REV-WFS, waarop /wfs-kwaliteit al een scan draait tegen IMEV 3.0.2",
+             "niveau 2 aan de REV-kant: de kolommen van alle 45 rev_public-lagen via "
+             "DescribeFeatureType, en de vulling van ev_activiteiten en ev_locatie_activiteiten "
+             "over de héle laag (30.519 rijen elk), geteld op 2026-12-08"],
     "document": ["het GIR 2.0 databasemodel — een intern ICTU-document, niet publiek te "
                  "bevragen; alle GIR-cijfers komen uit het pdf",
+                 "het GIR 2.0 informatiemodel (november 2023) — aangeleverde modelset, geen "
+                 "publieke URL. Beide GIR-cellen van de 2x2 zijn dus niet na te kijken; beide "
+                 "REV-cellen wel",
                  "CIM-VTH-Flo, een werkversie waarvan de views en objecttypen in /vth staan"],
 }
 
@@ -692,11 +870,13 @@ def telling() -> dict:
             **{f"schema_{k}": v for k, v in indeling().items()},
             "api_resourcefamilies": 2, "api_paden": 20,
             "gir_tabellen": 38, "gir_niet_gebouwd": 10,
-            "cim_views": 7}
+            "cim_views": 7,
+            **{f"wfs_{k}": v for k, v in REV_DB.items() if k != "peildatum"}}
 
 
 def analyse() -> dict:
     return {"bronnen": BRONNEN, "artefacten": ARTEFACTEN,
             "gir_artefacten": GIR_ARTEFACTEN, "lagen": LAGEN,
+            "niveaus": NIVEAUS, "rev_db": REV_DB,
             "vertalingen": VERTALINGEN, "overlap": OVERLAP, "bevindingen": BEVINDINGEN,
             "herkomst": HERKOMST, "telling": telling()}

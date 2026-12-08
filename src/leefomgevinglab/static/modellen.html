@@ -115,6 +115,19 @@
     .ov .kanten .gim .lbl { color:var(--kan); }
     .ov .kanten .gim { border-left:2px solid var(--kan); }
     .ov .kanten .i { border-left:2px solid var(--gebeurt); }
+    /* 2x2: rij = niveau, kolom = register. De vergelijkingszin hoort bij de rij. */
+    .ov .nv { margin-top:8px; }
+    .ov .nv .nvkop { font-size:10px; text-transform:uppercase; letter-spacing:.09em;
+      color:var(--dim); font-weight:700; margin-bottom:4px; }
+    .ov .nv .vgl { font-size:12.5px; color:var(--text); margin-top:6px; padding-left:10px;
+      border-left:2px solid var(--border); }
+    .ov .kanten .rdb .lbl { color:var(--gebeurt); } .ov .kanten .rdb { border-left:2px dashed var(--gebeurt); }
+    .ov .kanten .gdb { border-left:2px dashed var(--mag); }
+    .niveaus { display:grid; gap:9px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+      margin-top:10px; font-size:12.5px; color:var(--muted); }
+    .niveaus > div { background:var(--panel); border:1px solid var(--border); border-radius:9px;
+      padding:10px 13px; }
+    .niveaus b { color:#eafff6; }
     .ov .waarom { margin-top:10px; padding-top:9px; border-top:1px solid var(--border);
       font-size:13px; color:var(--text); }
     .joinbalk { display:flex; gap:20px; flex-wrap:wrap; margin-top:12px; font-size:12.5px;
@@ -225,14 +238,18 @@
       joinen</b> — want zonder gedeelde sleutel is overeenkomst van begrippen alleen een
       gesprek, geen koppeling. Per begrip staat hier wat elk register ervan vastlegt en of de
       twee bij elkaar te brengen zijn.</p>
-    <p class="tekst zacht"><b>Drie kolommen, en de eerste twee zijn van gelijke soort.</b> Deze
-      tabel zette eerst IMEV tegenover het GIR-<i>databasemodel</i> — een berichtschema tegenover
-      tabellen, en dat is geen eerlijke vergelijking. Links staat nu het REV-informatiemodel met
-      zijn schema, in het midden het <b>GIR-informatiemodel</b> (dezelfde laag: klassen met
-      attributen, datatypen en multipliciteit) en rechts het databasemodel. Op twee plekken loopt
-      het midden en rechts uiteen, en dat is informatie: de vergunning en de domino-relatie staan
-      in het informatiemodel wél en in de database niet. Het <b>joinoordeel</b> gaat over de
-      registers, niet over de modellen — een gedeeld begrip is nog geen gedeelde sleutel.</p>
+    <p class="tekst zacht"><b>Twee registers, twee niveaus, en alleen gelijke niveaus naast
+      elkaar.</b> Per begrip vier cellen: bovenaan het <b>informatiemodel</b> (niveau 1 —
+      objecttypen en klassen met attributen), onderaan het <b>databasemodel</b> (niveau 2 —
+      kolommen, kolomtypen en wat er werkelijk in staat). Onder elk niveau één zin die REV en GIR
+      vergelijkt. Eerder stonden hier drie kolommen, met het REV-informatiemodel en zijn schema in
+      één cel; dat was scheef.</p>
+    <p class="tekst zacht"><b>De vier cellen hebben niet dezelfde herkomst.</b> Het REV publiceert
+      zijn interne databasemodel niet. Niveau 2 aan de REV-kant is daarom de WFS-publicatie
+      <code>rev_public</code>: 45 lagen, hier live geteld over de héle laag. Beide GIR-cellen komen
+      uit een document zonder publieke URL. Het <b>joinoordeel</b> gaat over de registers, niet
+      over de modellen — een gedeeld begrip is nog geen gedeelde sleutel.</p>
+    <div class="niveaus" id="niveaus"></div>
     <div class="joinbalk" id="joinbalk"></div>
     <div id="overlap"></div>
 
@@ -328,17 +345,22 @@
         `<div class="ov ${esc(o.join)}">` +
         `<div class="kop"><h4>${esc(o.begrip)}</h4>` +
         `<span class="chip">${esc(jb[o.join])}</span></div>` +
-        // Drie kanten, in deze orde met opzet: de twee **informatiemodellen** naast elkaar --
-        // dat is de vergelijking van gelijke soort -- en het databasemodel ernaast. Zolang de
-        // tabel alleen IMEV tegenover het datamodel zette, vergeleek zij een berichtschema met
-        // tabellen, en dat zijn niet dezelfde soort ding.
-        `<div class="kanten">` +
-        `<div class="i"><div class="lbl">REV · informatiemodel + schema</div>` +
-          `${esc(o.imev)}</div>` +
-        `<div class="gim"><div class="lbl">GIR 2.0 · informatiemodel</div>` +
-          `${esc(o.gir_im || "— niet in het informatiemodel")}</div>` +
-        `<div class="g"><div class="lbl">GIR 2.0 · databasemodel</div>${esc(o.gir)}</div>` +
-        `</div><div class="waarom">${esc(o.waarom)}</div></div>`).join("");
+        // Een 2x2: per niveau REV en GIR naast elkaar, en alleen binnen een niveau vergeleken.
+        // Zolang hier één REV-kolom stond die informatiemodel en schema mengde, tegenover twee
+        // GIR-kolommen, vergeleek de tabel ongelijke soorten.
+        `<div class="nv"><div class="nvkop">Niveau 1 · informatiemodel</div><div class="kanten">` +
+        `<div class="i"><div class="lbl">REV · informatiemodel</div>${esc(o.rev_im)}</div>` +
+        `<div class="gim"><div class="lbl">GIR 2.0 · informatiemodel</div>${esc(o.gir_im)}</div>` +
+        `</div><div class="vgl">${esc(o.vgl_im)}</div></div>` +
+        `<div class="nv"><div class="nvkop">Niveau 2 · databasemodel</div><div class="kanten">` +
+        `<div class="rdb"><div class="lbl">REV · databasemodel (WFS-publicatie)</div>${esc(o.rev_db)}</div>` +
+        `<div class="g gdb"><div class="lbl">GIR 2.0 · databasemodel</div>${esc(o.gir_db)}</div>` +
+        `</div><div class="vgl">${esc(o.vgl_db)}</div></div>` +
+        `<div class="waarom">${esc(o.waarom)}</div></div>`).join("");
+      $("niveaus").innerHTML = d.niveaus.map(n =>
+        `<div><b>Niveau ${n.niveau} · ${esc(n.naam)}</b> — ${esc(n.vraag)}<br>` +
+        `REV: ${esc(n.rev.bron)} <i>(${esc(n.rev.herkomst)})</i><br>` +
+        `GIR: ${esc(n.gir.bron)} <i>(${esc(n.gir.herkomst)})</i></div>`).join("");
 
       $("bevindingen").innerHTML = d.bevindingen.map(b =>
         `<div class="bev"><h4>${esc(b.kop)}</h4><p>${esc(b.wat)}</p>` +

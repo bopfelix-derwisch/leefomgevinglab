@@ -125,7 +125,7 @@ def test_geen_enkele_tekst_schrijft_de_api_keuze_aan_het_informatiemodel_toe(a):
     for v in a["vertalingen"]:
         teksten += [v["imev"], v["les"]]
     for o in a["overlap"]:
-        teksten += [o["imev"], o["waarom"]]
+        teksten += [o["rev_im"], o["waarom"]]
     for b in a["bevindingen"]:
         teksten.append(b["wat"])
     for x in a["artefacten"]:
@@ -181,7 +181,7 @@ def test_bevoegd_gezag_is_in_gir_een_query_en_geen_relatie(a):
 
 def test_elk_overlapbegrip_zegt_wat_beide_registers_ervan_vastleggen(a):
     for o in a["overlap"]:
-        assert o["begrip"] and o["gir"] and o["imev"]
+        assert o["begrip"] and o["gir_db"] and o["rev_im"]
         assert o["waarom"], f"{o['begrip']} zonder onderbouwing is een oordeel zonder grond"
 
 
@@ -197,7 +197,7 @@ def test_de_joinbare_begrippen_leunen_alle_op_een_basisregistratie(a):
     joinbaar = [o for o in a["overlap"] if o["join"] == "ja"]
     assert joinbaar, "zonder joinbare begrippen is de analyse leeg"
     for o in joinbaar:
-        tekst = o["gir"] + o["imev"] + o["waarom"]
+        tekst = o["gir_db"] + o["rev_im"] + o["waarom"]
         assert any(x in tekst for x in buiten), \
             f"{o['begrip']} heet joinbaar zonder sleutel van buiten te noemen"
 
@@ -212,12 +212,12 @@ def test_de_meeste_begrippen_zijn_niet_te_joinen(a):
 def test_bevoegd_gezag_is_in_beide_registers_iets_anders(a):
     o = next(x for x in a["overlap"] if "bevoegd gezag" in x["begrip"])
     assert o["join"] == "nee"
-    assert "OIN" in o["gir"] and "enum" in o["imev"]
+    assert "OIN" in o["gir_db"] and "enum" in o["rev_im"]
     # De twee GIR-artefacten doen het verschillend; "GIR" zonder meer is hier niet genoeg.
     # Het onderscheid tussen de twee GIR-artefacten staat nu in twee kolommen in plaats van in
     # één cel: het databasemodel lost bevoegdheid op als GEO-query, het informatiemodel draagt
     # een benoemde associatie. Beide kanten worden apart getoetst.
-    assert "GEO-query" in o["gir"] and "niet uit een opgeslagen verband" in o["gir"]
+    assert "GEO-query" in o["gir_db"] and "niet uit een opgeslagen verband" in o["gir_db"]
     assert "heeft als " in o["gir_im"] and "bevoegd gezag" in o["gir_im"], (
         "het informatiemodel draagt de relatie wél -- dat hoort in die kolom te staan")
 
@@ -274,7 +274,7 @@ def test_de_vergunning_is_aan_beide_kanten_vastgelegd_maar_onvergelijkbaar(a):
     """**Deze test heette eerst `..._is_eenzijdig_vastgelegd` en bewaakte een onjuiste
     bewering.** De pagina zei dat GIR de vergunningidentificatie laat vallen; de
     GIR-informatiemodel (november 2023) draagt Omgevingsvergunning plus een Besluit met
-    `Besluitidentificatie`. Het oude `assert "buiten scope" in o["gir"]` bleef na de
+    `Besluitidentificatie`. Het oude `assert "buiten scope" in o["gir_db"]` bleef na de
     correctie gewoon slagen -- de nieuwe tekst bevat die woorden óók, over het *databasemodel* --
     dus de test keurde de correctie goed zonder haar te zien. Precies het patroon dat dit
     project het meeste heeft gekost: groen om de verkeerde reden.
@@ -284,13 +284,13 @@ def test_de_vergunning_is_aan_beide_kanten_vastgelegd_maar_onvergelijkbaar(a):
     heeft het niet'."""
     o = next(x for x in a["overlap"] if x["begrip"] == "De vergunning")
     assert o["join"] == "nee"
-    assert "basisVergunningNummer" in o["imev"]
+    assert "basisVergunningNummer" in o["rev_im"]
     # De identificatie staat in de informatiemodelkolom; de databasemodelkolom zegt terecht dat
     # zij daar buiten scope is. Sinds de vergelijking op gelijk niveau wordt getrokken, zijn dat
     # twee kolommen in plaats van één cel met beide verhalen erin.
     assert "Besluitidentificatie" in o["gir_im"], (
         "het informatiemodel draagt de identificatie wél -- dat hoort in die kolom")
-    assert "buiten scope" in o["gir"], "en het databasemodel niet"
+    assert "buiten scope" in o["gir_db"], "en het databasemodel niet"
     # Op de bewering, niet op een los woord: de tekst mág "eenzijdig" noemen om te zeggen dat
     # zij dat juist níet is -- en die zelfcorrectie is waardevol voor een lezer. Wat hier moet
     # staan is de reden waarom het dán niet joint.
@@ -301,10 +301,10 @@ def test_de_vergunning_is_aan_beide_kanten_vastgelegd_maar_onvergelijkbaar(a):
 def test_imev_eist_een_reden_bij_een_ontbrekende_waarde_en_gir_niet(a):
     """De zekerheid-per-veld uit het waterdossier, hier als standaard aangetroffen."""
     o = next(x for x in a["overlap"] if "ontbrekende waarde" in x["begrip"])
-    assert "geenWaardeReden" in o["imev"]
-    assert o["gir"].strip() == "NULL"
+    assert "geenWaardeReden" in o["rev_im"]
+    assert o["gir_db"].strip() == "NULL"
     for reden in ("gegevenInTransitie", "nietVanToepassing", "waardeOnbekend"):
-        assert reden in o["imev"], reden
+        assert reden in o["rev_im"], reden
 
 
 def test_de_pagina_houdt_de_drie_soorten_apart(monkeypatch):
@@ -468,25 +468,30 @@ def test_twee_begrippen_lopen_tussen_de_twee_gir_artefacten_uiteen(a):
     informatiemodel wél en in het databasemodel niet -- in het ene geval buiten scope, in het
     andere ontworpen maar nooit gebouwd."""
     vergunning = next(o for o in a["overlap"] if o["begrip"] == "De vergunning")
-    assert "buiten scope" in vergunning["gir"]
-    assert "informatiemodel" not in vergunning["gir"], (
+    assert "buiten scope" in vergunning["gir_db"]
+    assert "informatiemodel" not in vergunning["gir_db"], (
         "de databasemodelkolom hoort alleen over het databasemodel te gaan -- anders is de "
         "scheiding in kolommen alleen een kopje")
     assert "Besluitidentificatie" in vergunning["gir_im"]
     domino = next(o for o in a["overlap"] if "Domino" in o["begrip"])
-    assert "nooit gebouwd" in domino["gir"] or "geschrapt" in domino["gir"]
+    assert "nooit gebouwd" in domino["gir_db"] or "geschrapt" in domino["gir_db"]
     assert "wél aanwezig" in domino["gir_im"]
 
 
-def test_de_pagina_toont_drie_kanten_en_zegt_waarom_twee_ervan_gelijkwaardig_zijn(monkeypatch):
+def test_de_pagina_toont_een_2x2_per_begrip(monkeypatch):
+    """Twee niveaus, twee registers. De oude drie kolommen zetten het REV-informatiemodel en zijn
+    schema in één cel tegenover twee GIR-cellen -- precies de scheefheid die de pagina elders
+    aanwijst."""
     import re as _re
     r = _client(monkeypatch).get("/modellen")
     plat = _re.sub(r"\s+", " ", r.text)
-    assert "GIR 2.0 · informatiemodel" in plat
-    assert "REV · informatiemodel + schema" in plat
-    assert "GIR 2.0 · databasemodel" in plat
-    assert "de eerste twee zijn van gelijke soort" in plat
-    assert "o.gir_im" in r.text, "de kolom hoort uit de API te komen"
+    for label in ("REV · informatiemodel", "GIR 2.0 · informatiemodel",
+                  "REV · databasemodel (WFS-publicatie)", "GIR 2.0 · databasemodel",
+                  "Niveau 1 · informatiemodel", "Niveau 2 · databasemodel"):
+        assert label in plat, label
+    assert "REV · informatiemodel + schema" not in plat, "de gemengde cel is terug"
+    for veld in ("o.rev_im", "o.gir_im", "o.rev_db", "o.gir_db", "o.vgl_im", "o.vgl_db"):
+        assert veld in r.text, f"{veld} hoort uit de API te komen"
 
 
 def test_het_joinoordeel_gaat_over_de_registers_en_niet_over_de_modellen(monkeypatch):
@@ -495,3 +500,52 @@ def test_het_joinoordeel_gaat_over_de_registers_en_niet_over_de_modellen(monkeyp
     import re as _re
     plat = _re.sub(r"\s+", " ", _client(monkeypatch).get("/modellen").text)
     assert "gaat over de registers, niet over de modellen" in plat
+
+
+# --- de 2x2: informatiemodel en databasemodel, per register ------------------------------------
+
+def test_elke_overlaprij_vult_alle_vier_de_cellen_en_beide_vergelijkingen(a):
+    for o in a["overlap"]:
+        for k in ("rev_im", "gir_im", "rev_db", "gir_db", "vgl_im", "vgl_db"):
+            assert o.get(k), f"{o['begrip']} mist {k}"
+        assert "imev" not in o and "gir" not in o, "de oude, scheve sleutels zijn terug"
+
+
+def test_geen_api_pad_in_een_modelcel(a):
+    """Een /historie-pad is interface, geen model. Het stond in de REV-kolom van 'Historie' en
+    zette daarmee een API-eigenschap op het niveau van het informatiemodel."""
+    for o in a["overlap"]:
+        for k in ("rev_im", "gir_im", "rev_db", "gir_db"):
+            assert "/historie" not in o[k] and "endpoint" not in o[k], (o["begrip"], k)
+
+
+def test_niveau_2_aan_de_revkant_zegt_dat_het_de_publicatie_is(a):
+    """Het interne REV-databasemodel is niet gepubliceerd. De cel mag niet doen alsof."""
+    db = next(n for n in a["niveaus"] if n["niveau"] == 2)
+    assert "niet gepubliceerd" in db["rev"]["bron"]
+    assert db["rev"]["herkomst"].startswith("live")
+    for n in a["niveaus"]:
+        assert n["gir"]["herkomst"].startswith("document"), "GIR is hier niet na te kijken"
+
+
+def test_de_revdb_cijfers_op_de_pagina_komen_uit_rev_db(a):
+    """Een getal in een cel dat niet in REV_DB staat, kan de live test niet natellen."""
+    d = a["rev_db"]
+    fmt = lambda n: f"{n:,}".replace(",", ".")
+    o = {x["begrip"]: x for x in a["overlap"]}
+    assert fmt(d["bevoegdgezag_leeg"]) in o["Het bevoegd gezag"]["rev_db"]
+    assert fmt(d["vergunningnummer_json_reden"]) in o["De vergunning"]["rev_db"]
+    assert fmt(d["vergunningnummer_losse_tekst"]) in o["De vergunning"]["rev_db"]
+    assert fmt(d["kvk_gevuld"]) in o["Wie het uitvoert"]["rev_db"]
+    assert fmt(d["locaties_uniek"]) in o["De plek"]["rev_db"]
+    assert str(d["stof_lagen"]) in o["De stof"]["rev_db"]
+    assert d["tekstkolommen"] <= d["kolommen"]
+
+
+def test_op_niveau_2_verdwijnt_het_cas_voordeel(a):
+    """De opbrengst van de 2x2 op één begrip: op niveau 1 is IMEV preciezer, op niveau 2 zijn
+    beide tekst zonder CAS-nummer."""
+    o = next(x for x in a["overlap"] if x["begrip"] == "De stof")
+    assert "CASNummer" in o["rev_im"]
+    assert "geen CAS-kolom" in o["rev_db"]
+    assert a["rev_db"]["cas_kolommen"] == 0

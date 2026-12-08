@@ -161,6 +161,18 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   correctie dus goed zonder haar te zien. Hij heet nu
   `test_de_vergunning_is_aan_beide_kanten_vastgelegd_maar_onvergelijkbaar` en pint de inhoudelijke
   positie.
+- **`/modellen`-overlap is een 2x2 (2026-12-08).** Per begrip vier cellen: `rev_im` / `gir_im`
+  (niveau 1, informatiemodel) en `rev_db` / `gir_db` (niveau 2, databasemodel), met per niveau een
+  vergelijkingszin `vgl_im` / `vgl_db`. De oude sleutels `imev` en `gir` bestaan in `OVERLAP` niet
+  meer (een test bewaakt dat); in `VERTALINGEN` wél nog. **Het REV publiceert zijn interne
+  databasemodel niet**: niveau 2 aan de REV-kant is de WFS-publicatie `rev_public` (45 lagen),
+  live geteld in `REV_DB` (peildatum in de dict; `test_modellen_live.py` toetst de structuur exact
+  en de vulling met 5% marge). Wat dat opleverde: 709 van 806 kolommen zijn `xsd:string`, KvK als
+  JSON-lijst in tekst, `bevoegdgezag` leeg bij 46% terwijl verplicht, vergunningnummer half
+  `geenWaardeReden` en 1.448× losse tekst ('onbekend', '-'), nergens een CAS-kolom, en
+  `tijdstip_registratie` als kolom zonder tegenhanger in het berichtschema. Kernbevinding: **op
+  niveau 2 lijken REV en GIR meer op elkaar dan op niveau 1** — het contrast specifiek/generiek zit
+  in de modellen, niet in de opslag. Join-oordelen (3/2/7) bewust ongewijzigd gelaten.
 - 🚧 **Doelbeeld D-VTH (`/dvth`, `/api/dvth/architectuur`):** doelarchitectuur voor één MBA Seveso-inrichting — DSO-loket → zaaksysteem OD → Data.OD → analyse/beoordeling → besluit als STOP/TPOD met uit IMEV afgeleid objectmodel → omgebouwd REV → GIR/LBR → LHSO, met CIM-VTH-Flo als informatiemodel. Interactieve architectuurplaat (17 componenten, 17 koppelvlakken), de keten in 8 stappen en een roadmap van 23 features. Data in `usecases/dvth.py`. **Het ketentje draait**: `GET /api/dvth/keten?live=1&straal=1000` doorloopt alle 8 stappen in ~1,4 s, met live bevraging van REV-WFS (DWITHIN) en BAG (bbox) op het RD-punt in stap 3; `live=0` slaat dat over en is reproduceerbaar. Code in `usecases/dvth_keten/` (casus, cim, bronnen, tpod, lbr, lhso, stappen, motor). Straal begrensd op 5000 m.
 - ✅ **Maquette: een stuk leefomgeving, uit de grond gestoken (`/maquette`, `/api/maquette`):**
   het functioneel eindbeeld uit BALO als **doorsnede door een gebied**, te draaien en uit elkaar
