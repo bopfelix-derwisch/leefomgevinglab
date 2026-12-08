@@ -217,3 +217,92 @@ def test_wfs_structuur(wfs_kolommen):
     assert tel("tijdstip_registratie") == d["registratietijd_lagen"]
     assert tel("eind_geldigheid") == d["eind_geldigheid_lagen"]
     assert not [c for kol in k.values() for c in kol if "cas" in c.lower()], "er is een CAS-kolom"
+
+
+def test_schema_als_referentie_voor_niveau_2(bestanden):
+    """De beweringen in de rev_db-cellen die op het schema leunen."""
+    S = yaml.safe_load(bestanden["imev30-schema.yaml"].replace("\r", ""))["components"]["schemas"]
+    props = lambda f: [v for v in S.values() if isinstance(v, dict) and f in (v.get("properties") or {})]
+    verplicht = lambda f: [v for v in props(f) if f in (v.get("required") or [])]
+    assert len(props("bevoegdGezag")) == 44 and not verplicht("bevoegdGezag")
+    assert len(verplicht("bronhoudercode")) == 79
+    assert len(verplicht("basisVergunningNummer")) == 44
+    assert len(verplicht("idActiviteitTR")) == 44
+    assert len(verplicht("maatgevendeStof")) == 8
+    assert len(verplicht("beginGeldigheid")) == 79 and not verplicht("eindGeldigheid")
+    assert len(S["SevesoInrichting"]["required"]) == 11
+    assert S["KvkNummer"]["pattern"] == r"^\d{8}$"
+    assert "CASnummer" in S["Stof"]["properties"]
+    assert not any("istor" in n.lower() for n in S), "er is toch een historietype"
+    for v in S.values():
+        if isinstance(v, dict) and "werkdruk" in (v.get("properties") or {}):
+            assert v["properties"]["werkdruk"]["type"] == "number"
+            break
+    else:
+        pytest.fail("werkdruk niet gevonden")
+
+
+# --- vulgraad (ter informatie): de hele laag, met 5% marge --------------------------------------
+
+def _laag(naam, velden):
+    with httpx.Client(timeout=240.0) as c:
+        r = c.get(WFS, params={"service": "WFS", "version": "2.0.0", "request": "GetFeature",
+                               "typeNames": f"rev_public:{naam}",
+                               "outputFormat": "application/json",
+                               "propertyName": ",".join(velden)})
+        if r.status_code != 200:
+            pytest.skip(f"{naam} geeft {r.status_code}")
+        return [f["properties"] for f in r.json()["features"]]
+
+
+def _ongeveer(gemeten, vastgelegd, wat):
+    assert abs(gemeten - vastgelegd) <= max(5, 0.05 * vastgelegd), (
+        f"{wat}: gemeten {gemeten}, VULGRAAD zegt {vastgelegd} (peildatum "
+        f"{mo.VULGRAAD['peildatum']}) -- tel opnieuw en werk VULGRAAD bij")
+
+
+def test_vulgraad_activiteiten():
+    v = mo.VULGRAAD
+    P = _laag("ev_activiteiten", ["bevoegdgezag", "basisvergunningnummer",
+                                  "datumvergunningofmelding", "balactiviteit"])
+    _ongeveer(len(P), v["activiteiten"], "activiteiten")
+    _ongeveer(sum(not p["bevoegdgezag"] for p in P), v["bevoegdgezag_leeg"], "bevoegdgezag leeg")
+    losse = {"onbekend", "waardeonbekend", "nietvantoepassing", "geenwaarde", "-"}
+    n = [str(p["basisvergunningnummer"] or "") for p in P]
+    _ongeveer(sum("geenWaardeReden" in x for x in n), v["vergunningnummer_json_reden"], "reden")
+    _ongeveer(sum(x.lower() in losse for x in n), v["vergunningnummer_losse_tekst"], "losse tekst")
+    _ongeveer(sum("1901-01-01" in str(p["datumvergunningofmelding"]) for p in P),
+              v["datum_1901"], "1901-01-01")
+    _ongeveer(sum(bool(p["balactiviteit"]) for p in P), v["balactiviteit_gevuld"], "balactiviteit")
+
+
+def test_vulgraad_locaties():
+    v = mo.VULGRAAD
+    L = _laag("ev_locatie_activiteiten", ["kvk_nummer_exploitant", "vestigings_nummer_exploitant",
+                                          "idnummeraanduidingbag", "eind_geldigheid"])
+    _ongeveer(len(L), v["locatierijen"], "locatierijen")
+    echt = lambda x: bool(x) and "geenWaardeReden" not in str(x)
+    _ongeveer(sum(echt(p["kvk_nummer_exploitant"]) for p in L), v["kvk_gevuld"], "KvK")
+    _ongeveer(sum(bool(p["vestigings_nummer_exploitant"]) for p in L), v["vestiging_gevuld"],
+              "vestiging")
+    _ongeveer(sum(bool(p["idnummeraanduidingbag"]) for p in L), v["bag_gevuld"], "BAG")
+    assert sum(bool(p["eind_geldigheid"]) for p in L) == v["eind_geldigheid_gevuld"]
+
+
+def test_vulgraad_stof(wfs_kolommen):
+    v = mo.VULGRAAD
+    cas = re.compile(r'"CASnummer"\s*:\s*"\d{2,7}-\d{2}-\d"')
+    tel = {"ev": [0, 0], "bl": [0, 0]}
+    for laag, kol in wfs_kolommen.items():
+        groep = laag.split(":")[1].split("_")[0]
+        if "maatgevende_stof" not in kol or groep not in tel:
+            continue
+        for p in _laag(laag.split(":")[1], ["maatgevende_stof"]):
+            s = str(p["maatgevende_stof"] or "")
+            if s and "geenWaardeReden" not in s:
+                tel[groep][0] += 1
+                tel[groep][1] += bool(cas.search(s))
+    _ongeveer(tel["ev"][0], v["stof_ev_rijen"], "stof ev")
+    _ongeveer(tel["ev"][1], v["stof_ev_cas"], "CAS ev")
+    _ongeveer(tel["bl"][0], v["stof_bl_rijen"], "stof bl")
+    _ongeveer(tel["bl"][1], v["stof_bl_cas"], "CAS bl")

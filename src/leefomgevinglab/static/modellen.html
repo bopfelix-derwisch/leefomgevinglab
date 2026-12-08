@@ -123,6 +123,12 @@
       border-left:2px solid var(--border); }
     .ov .kanten .rdb .lbl { color:var(--gebeurt); } .ov .kanten .rdb { border-left:2px dashed var(--gebeurt); }
     .ov .kanten .gdb { border-left:2px dashed var(--mag); }
+    .ov .uv { margin-top:9px; font-size:12.5px; color:var(--text); background:var(--panel2);
+      border-radius:7px; padding:8px 12px; border-left:3px solid var(--accent); }
+    .ov .uv b { text-transform:uppercase; font-size:10px; letter-spacing:.09em; color:var(--accent); }
+    .ov .vg { margin-top:7px; font-size:12px; color:var(--dim); padding:6px 12px;
+      border:1px dashed var(--border); border-radius:7px; }
+    .ov .vg b { text-transform:uppercase; font-size:10px; letter-spacing:.09em; }
     .niveaus { display:grid; gap:9px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
       margin-top:10px; font-size:12.5px; color:var(--muted); }
     .niveaus > div { background:var(--panel); border:1px solid var(--border); border-radius:9px;
@@ -238,18 +244,22 @@
       joinen</b> — want zonder gedeelde sleutel is overeenkomst van begrippen alleen een
       gesprek, geen koppeling. Per begrip staat hier wat elk register ervan vastlegt en of de
       twee bij elkaar te brengen zijn.</p>
+    <p class="tekst"><b>Doel.</b> <span id="doel"></span></p>
     <p class="tekst zacht"><b>Twee registers, twee niveaus, en alleen gelijke niveaus naast
       elkaar.</b> Per begrip vier cellen: bovenaan het <b>informatiemodel</b> (niveau 1 —
       objecttypen en klassen met attributen), onderaan het <b>databasemodel</b> (niveau 2 —
-      kolommen, kolomtypen en opslagvorm). Onder elk niveau één zin die REV en GIR
-      vergelijkt. Eerder stonden hier drie kolommen, met het REV-informatiemodel en zijn schema in
-      één cel; dat was scheef.</p>
-    <p class="tekst zacht"><b>De vier cellen hebben niet dezelfde herkomst.</b> Het REV publiceert
-      zijn interne databasemodel niet. Niveau 2 aan de REV-kant is daarom de WFS-publicatie
-      <code>rev_public</code>: 45 lagen, waarvan hier de kolommen en kolomtypen live zijn opgehaald.
-      Hoe goed die kolommen gevuld zijn, is datakwaliteit en staat hier bewust niet. Beide GIR-cellen komen
-      uit een document zonder publieke URL. Het <b>joinoordeel</b> gaat over de registers, niet
-      over de modellen — een gedeeld begrip is nog geen gedeelde sleutel.</p>
+      kolommen, typen en waardedomeinen). Onder elk niveau één zin die REV en GIR vergelijkt.</p>
+    <p class="tekst zacht"><b>Niveau 2 aan de REV-kant is een benadering.</b> Het REV publiceert
+      zijn databasemodel niet. De referentie is het <b>berichtschema</b>: wat een bronhouder
+      aanlevert valideert daartegen, dus de database moet minstens dát kunnen bevatten. De
+      WFS-publicatie <code>rev_public</code> vult aan waar het schema zwijgt, maar is een
+      selectie en verliest de typen — een getal in het schema is tekst in de WFS. Beide
+      GIR-cellen komen uit een document zonder publieke URL.</p>
+    <p class="tekst zacht">Per begrip staan er twee dingen bij die <b>niet</b> tot de
+      modelvergelijking horen: of het GIR-gegeven <b>uit de vergunning</b> kan komen (een
+      voorstel, te toetsen), en <b>ter informatie</b> de vulgraad in de REV-publicatie — dat is
+      datakwaliteit. Het <b>joinoordeel</b> gaat over de registers, niet over de modellen — een
+      gedeeld begrip is nog geen gedeelde sleutel.</p>
     <div class="niveaus" id="niveaus"></div>
     <div class="joinbalk" id="joinbalk"></div>
     <div id="overlap"></div>
@@ -357,7 +367,12 @@
         `<div class="rdb"><div class="lbl">REV · databasemodel (WFS-publicatie)</div>${esc(o.rev_db)}</div>` +
         `<div class="g gdb"><div class="lbl">GIR 2.0 · databasemodel</div>${esc(o.gir_db)}</div>` +
         `</div><div class="vgl">${esc(o.vgl_db)}</div></div>` +
+        `<div class="uv"><b>Uit de vergunning? ${esc(o.uit_vergunning)}</b> — ` +
+          `${esc(o.uit_vergunning_toelichting)}</div>` +
+        `<div class="vg"><b>Ter informatie · vulgraad REV-publicatie</b> — ${esc(o.vulgraad_rev)}` +
+          ` <i>(GIR: ${esc(d.vulgraad.gir)})</i></div>` +
         `<div class="waarom">${esc(o.waarom)}</div></div>`).join("");
+      $("doel").textContent = d.doel;
       $("niveaus").innerHTML = d.niveaus.map(n =>
         `<div><b>Niveau ${n.niveau} · ${esc(n.naam)}</b> — ${esc(n.vraag)}<br>` +
         `REV: ${esc(n.rev.bron)} <i>(${esc(n.rev.herkomst)})</i><br>` +

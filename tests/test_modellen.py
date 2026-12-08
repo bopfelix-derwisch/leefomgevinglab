@@ -530,8 +530,8 @@ def test_niveau_2_aan_de_revkant_zegt_dat_het_de_publicatie_is(a):
 
 def test_de_modelvergelijking_bevat_geen_vulgraad(a):
     """Vulgraad is datakwaliteit, geen model. Een eerdere versie van de 2x2 zette tellingen van
-    gevulde en lege rijen in de niveau-2-cellen en mengde zo twee vragen; die horen op
-    /wfs-kwaliteit en /datakwaliteit."""
+    gevulde en lege rijen in de niveau-2-cellen en mengde zo twee vragen. Zij staat nu apart, in
+    `vulgraad_rev` en `VULGRAAD`, en niet in de modelcellen."""
     import re
     vulling = re.compile(r"gevuld bij|leeg bij|\d+ van (de )?\d{1,3}\.\d{3}|\d+% van de rijen", re.I)
     for o in a["overlap"]:
@@ -549,10 +549,74 @@ def test_de_revdb_lagentellingen_staan_in_rev_db(a):
     assert d["tekstkolommen"] <= d["kolommen"]
 
 
-def test_op_niveau_2_verdwijnt_het_cas_voordeel(a):
-    """De opbrengst van de 2x2 op één begrip: op niveau 1 is IMEV preciezer, op niveau 2 zijn
-    beide tekst zonder CAS-nummer."""
+def test_niveau_2_rev_heeft_het_schema_als_referentie(a):
+    """De WFS is een selectie zonder typen. Een eerdere versie nam haar als databasemodel en
+    concludeerde dat het REV 'alles als tekst' opslaat -- een eigenschap van de publicatie."""
+    db = next(n for n in a["niveaus"] if n["niveau"] == 2)
+    assert "berichtschema" in db["rev"]["bron"] and "benadering" in db["rev"]["bron"]
+    for o in a["overlap"]:
+        assert o["rev_db"].startswith("schema:"), f"{o['begrip']}: niveau 2 begint bij het schema"
+    assert not any("lijken het REV en het GIR meer op elkaar" in b["kop"]
+                   for b in a["bevindingen"]), "de vervallen kernbevinding is terug"
+
+
+def test_de_stof_heeft_in_het_schema_een_cas_nummer_en_in_gir_niet(a):
     o = next(x for x in a["overlap"] if x["begrip"] == "De stof")
-    assert "CASNummer" in o["rev_im"]
-    assert "geen CAS-kolom" in o["rev_db"]
-    assert a["rev_db"]["cas_kolommen"] == 0
+    assert "CAS-nummer" in o["rev_db"] and "formaatcontrole" in o["vgl_db"]
+    v = a["vulgraad"]
+    assert v["stof_ev_cas"] < 0.01 * v["stof_ev_rijen"], "inrichtingen leveren het vrijwel nooit"
+
+
+def test_bevoegd_gezag_is_in_het_schema_niet_verplicht(a):
+    """Hier stond eerst 'terwijl het informatiemodel het verplicht stelt'. Het schema zegt in
+    geen van de 44 objecttypen required. Een lege waarde is dus geen overtreding."""
+    o = next(x for x in a["overlap"] if "bevoegd gezag" in x["begrip"])
+    assert "in geen enkel verplicht" in o["rev_db"]
+    assert "toegestaan" in o["vulgraad_rev"]
+    for x in a["overlap"]:
+        for k in ("rev_db", "vgl_db", "vulgraad_rev"):
+            assert "verplicht stelt" not in x[k] or "niet verplicht" in x[k], (x["begrip"], k)
+
+
+# --- het doel: een toezichtstandaard en een vergunningstandaard ---------------------------------
+
+def test_elk_begrip_zegt_of_het_uit_de_vergunning_kan_komen(a):
+    for o in a["overlap"]:
+        assert o["uit_vergunning"] in a["uit_vergunning"], o["begrip"]
+        assert len(o["uit_vergunning_toelichting"]) > 25, o["begrip"]
+    t = a["telling"]
+    assert sum(t[f"uit_vergunning_{k.replace('.', '')}"] for k in a["uit_vergunning"]) == len(a["overlap"])
+
+
+def test_de_bevinding_over_de_vergunning_volgt_de_telling(a):
+    t = a["telling"]
+    b = next(x for x in a["bevindingen"] if "uit het vergunningbesluit komen" in x["kop"])
+    woorden = {7: "zeven", 3: "Drie"}
+    assert woorden[t["uit_vergunning_ja"]] in b["wat"]
+    assert woorden[t["uit_vergunning_deels"]] in b["wat"]
+    assert "voorstel" in b["bron"]
+
+
+def test_vulgraad_staat_apart_en_alleen_aan_de_revkant(a):
+    v = a["vulgraad"]
+    assert v["gir"].startswith("onbekend")
+    fmt = lambda n: f"{n:,}".replace(",", ".")
+    o = {x["begrip"]: x for x in a["overlap"]}
+    assert fmt(v["bevoegdgezag_leeg"]) in o["Het bevoegd gezag"]["vulgraad_rev"]
+    assert fmt(v["vergunningnummer_json_reden"]) in o["De vergunning"]["vulgraad_rev"]
+    assert fmt(v["vergunningnummer_losse_tekst"]) in o["De vergunning"]["vulgraad_rev"]
+    assert fmt(v["kvk_gevuld"]) in o["Wie het uitvoert"]["vulgraad_rev"]
+    assert fmt(v["vestiging_gevuld"]) in o["De vestiging"]["vulgraad_rev"]
+    assert fmt(v["bag_gevuld"]) in o["De plek"]["vulgraad_rev"]
+    assert fmt(v["stof_ev_rijen"]) in o["De stof"]["vulgraad_rev"]
+
+
+def test_de_pagina_toont_doel_vergunning_en_vulgraad(monkeypatch):
+    import re as _re
+    r = _client(monkeypatch).get("/modellen")
+    plat = _re.sub(r"\s+", " ", r.text)
+    assert "Uit de vergunning?" in plat
+    assert "Ter informatie · vulgraad REV-publicatie" in plat
+    assert "Niveau 2 aan de REV-kant is een benadering" in plat
+    for veld in ("o.uit_vergunning", "o.vulgraad_rev", "d.doel", "d.vulgraad.gir"):
+        assert veld in r.text, veld

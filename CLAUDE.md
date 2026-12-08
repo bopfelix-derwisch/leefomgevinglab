@@ -161,19 +161,21 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   correctie dus goed zonder haar te zien. Hij heet nu
   `test_de_vergunning_is_aan_beide_kanten_vastgelegd_maar_onvergelijkbaar` en pint de inhoudelijke
   positie.
-- **`/modellen`-overlap is een 2x2 (2026-12-08).** Per begrip vier cellen: `rev_im` / `gir_im`
-  (niveau 1, informatiemodel) en `rev_db` / `gir_db` (niveau 2, databasemodel), met per niveau een
-  vergelijkingszin `vgl_im` / `vgl_db`. De oude sleutels `imev` en `gir` bestaan in `OVERLAP` niet
-  meer (een test bewaakt dat); in `VERTALINGEN` wél nog. **Het REV publiceert zijn interne
-  databasemodel niet**: niveau 2 aan de REV-kant is de WFS-publicatie `rev_public` (45 lagen),
-  alleen als **structuur** vastgelegd in `REV_DB` (lagen, kolommen, kolomtypen; peildatum in de dict;
-  `test_modellen_live.py` toetst exact). **Geen vulgraad op deze pagina** — Bob: vulgraad is
-  datakwaliteit, `/modellen` vergelijkt alleen modellen; een test bewaakt dat. Wat de structuur
-  opleverde: 709 van 806 kolommen zijn `xsd:string`, KvK/stof/grondslag als JSON in een tekstkolom,
-  `bevoegdgezag` in maar 1 laag, nergens een CAS-kolom, en `tijdstip_registratie` (39 lagen) als
-  kolom zonder tegenhanger in het berichtschema. Kernbevinding: **op niveau 2 lijken REV en GIR meer
-  op elkaar dan op niveau 1** — het contrast specifiek/generiek zit in de modellen, niet in de
-  opslag. Join-oordelen (3/2/7) gaan over de sleutel, niet over vulling.
+- **`/modellen`-overlap is een 2x2 (2026-12-08).** **Doel (Bob):** zien wat een standaard voor
+  GIR (toezicht) en een standaard voor de vergunning die in het REV komt moeten dragen — veel van
+  GIR komt waarschijnlijk uit de vergunningpublicatie (`DOEL`, en per begrip `uit_vergunning`:
+  7 ja / 3 deels / 1 nee / 1 n.v.t., als voorstel). Per begrip vier modelcellen `rev_im` /
+  `gir_im` (niveau 1) en `rev_db` / `gir_db` (niveau 2) met `vgl_im` / `vgl_db`; de oude sleutels
+  `imev`/`gir` bestaan in `OVERLAP` niet meer. **Niveau 2 REV = het berichtschema als referentie**
+  (wat aanlevering valideert, moet de database kunnen bevatten), aangevuld met de WFS `rev_public`
+  (`REV_DB`). **De WFS is géén databasemodel**: zij is een selectie (idActiviteitTR niet
+  gepubliceerd) en verliest typen (schema `number`/`date`/enum → WFS `xsd:string`). Een eerdere
+  versie trok uit de WFS de conclusie "REV slaat alles als tekst op, lijkt op niveau 2 op GIR" —
+  vervallen. **Vulgraad** staat apart (`vulgraad_rev`, `VULGRAAD`, "ter informatie"), nooit in de
+  modelcellen (test bewaakt dat); alleen REV meetbaar. Opvallend: `bevoegdGezag` is in het schema
+  in **geen** objecttype verplicht (0/44; het commentaar in `wfs_kwaliteit.py` zegt van wel), en
+  CAS-nummers zitten in de stof-JSON bij buisleidingen (99%) maar bij inrichtingen in 33 van
+  156.382 rijen. Live tests (`--run-live`) tellen schema exact en vulgraad met 5% marge na.
 - 🚧 **Doelbeeld D-VTH (`/dvth`, `/api/dvth/architectuur`):** doelarchitectuur voor één MBA Seveso-inrichting — DSO-loket → zaaksysteem OD → Data.OD → analyse/beoordeling → besluit als STOP/TPOD met uit IMEV afgeleid objectmodel → omgebouwd REV → GIR/LBR → LHSO, met CIM-VTH-Flo als informatiemodel. Interactieve architectuurplaat (17 componenten, 17 koppelvlakken), de keten in 8 stappen en een roadmap van 23 features. Data in `usecases/dvth.py`. **Het ketentje draait**: `GET /api/dvth/keten?live=1&straal=1000` doorloopt alle 8 stappen in ~1,4 s, met live bevraging van REV-WFS (DWITHIN) en BAG (bbox) op het RD-punt in stap 3; `live=0` slaat dat over en is reproduceerbaar. Code in `usecases/dvth_keten/` (casus, cim, bronnen, tpod, lbr, lhso, stappen, motor). Straal begrensd op 5000 m.
 - ✅ **Maquette: een stuk leefomgeving, uit de grond gestoken (`/maquette`, `/api/maquette`):**
   het functioneel eindbeeld uit BALO als **doorsnede door een gebied**, te draaien en uit elkaar
