@@ -528,17 +528,24 @@ def test_niveau_2_aan_de_revkant_zegt_dat_het_de_publicatie_is(a):
         assert n["gir"]["herkomst"].startswith("document"), "GIR is hier niet na te kijken"
 
 
-def test_de_revdb_cijfers_op_de_pagina_komen_uit_rev_db(a):
-    """Een getal in een cel dat niet in REV_DB staat, kan de live test niet natellen."""
+def test_de_modelvergelijking_bevat_geen_vulgraad(a):
+    """Vulgraad is datakwaliteit, geen model. Een eerdere versie van de 2x2 zette tellingen van
+    gevulde en lege rijen in de niveau-2-cellen en mengde zo twee vragen; die horen op
+    /wfs-kwaliteit en /datakwaliteit."""
+    import re
+    vulling = re.compile(r"gevuld bij|leeg bij|\d+ van (de )?\d{1,3}\.\d{3}|\d+% van de rijen", re.I)
+    for o in a["overlap"]:
+        for k in ("rev_im", "gir_im", "rev_db", "gir_db", "vgl_im", "vgl_db", "waarom"):
+            assert not vulling.search(o[k]), (o["begrip"], k, o[k])
+    assert not [k for k in a["rev_db"] if "gevuld" in k or "leeg" in k], "vulling in REV_DB"
+
+
+def test_de_revdb_lagentellingen_staan_in_rev_db(a):
     d = a["rev_db"]
-    fmt = lambda n: f"{n:,}".replace(",", ".")
     o = {x["begrip"]: x for x in a["overlap"]}
-    assert fmt(d["bevoegdgezag_leeg"]) in o["Het bevoegd gezag"]["rev_db"]
-    assert fmt(d["vergunningnummer_json_reden"]) in o["De vergunning"]["rev_db"]
-    assert fmt(d["vergunningnummer_losse_tekst"]) in o["De vergunning"]["rev_db"]
-    assert fmt(d["kvk_gevuld"]) in o["Wie het uitvoert"]["rev_db"]
-    assert fmt(d["locaties_uniek"]) in o["De plek"]["rev_db"]
-    assert str(d["stof_lagen"]) in o["De stof"]["rev_db"]
+    assert f"{d['bevoegdgezag_lagen']} van de {d['lagen']} lagen" in o["Het bevoegd gezag"]["rev_db"]
+    assert f"{d['vergunningnummer_lagen']} van de {d['lagen']} lagen" in o["De vergunning"]["rev_db"]
+    assert f"{d['stof_lagen']} van de {d['lagen']} lagen" in o["De stof"]["rev_db"]
     assert d["tekstkolommen"] <= d["kolommen"]
 
 
