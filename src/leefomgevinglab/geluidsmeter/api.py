@@ -59,6 +59,7 @@ from leefomgevinglab.usecases import stoffengraaf as stoffengraaf_mod
 from leefomgevinglab.usecases import eindbeeld as eindbeeld_mod
 from leefomgevinglab.usecases import maaskaart as maaskaart_mod
 from leefomgevinglab.usecases import modellen as modellen_mod
+from leefomgevinglab.usecases import rmba as rmba_mod
 from leefomgevinglab.usecases import waterkwaliteitsuitleg as waterkwaliteit_mod
 from leefomgevinglab.usecases.kmg import service as kmg_service
 from leefomgevinglab.usecases.kmg import doelen as kmg_doelen
@@ -555,6 +556,18 @@ def modellen_page():
 def api_modellen():
     """De vergelijking van de drie modellen, met hun tellingen en herkomst."""
     return modellen_mod.analyse()
+
+
+@app.get("/rmba", response_class=HTMLResponse)
+def rmba_page():
+    """CIM-VTH-Flo, het rMBA-gegevensmodel en het REV naast elkaar, met de leervragen."""
+    return (Path(__file__).parent.parent / "static" / "rmba.html").read_text()
+
+
+@app.get("/api/rmba")
+def api_rmba():
+    """De vergelijking CIM-VTH-Flo / rMBA / REV, de leervragen en de valkuilen."""
+    return rmba_mod.analyse()
 
 
 @app.get("/maaskaart", response_class=HTMLResponse)
