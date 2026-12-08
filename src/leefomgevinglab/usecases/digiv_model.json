@@ -1,0 +1,1922 @@
+{
+ "entiteiten": {
+  "ActiviteitCategorie": {
+   "Activiteit_Categorie": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Landelijk": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Status": {
+    "nullable": false,
+    "type": "ActiviteitCategorieSchemaStatus",
+    "verplicht": true
+   },
+   "Tenant": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "Bedrijf": {
+   "BevoegdGezag": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Branche": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Emailadres": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Goedgekeurd": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Huisnummer": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "KVKNummer": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Locatienummer": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Naam": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Plaatsnaam": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Postcode": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Straatnaam": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Telefoonnummer": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Tenant": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Volgend": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Vorig": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   }
+  },
+  "BedrijfActiviteit": {
+   "Activiteit_categorie": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Bedrijf_lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Status": {
+    "nullable": false,
+    "type": "BedrijfActiviteitSchemaStatus",
+    "verplicht": true
+   }
+  },
+  "BedrijfInstallatie": {
+   "Bedrijf_lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Installatie_type": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Naam": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Status": {
+    "nullable": false,
+    "type": "BedrijfInstallatieSchemaStatus",
+    "verplicht": true
+   }
+  },
+  "BedrijfLineage": {
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Tenant": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "Besluit": {
+   "Algemene_Overweging": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Bedrijf": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Begin_Geldigheid": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Begrippen": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Besluit_Datum": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Besluit_Tekst": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Bijlage": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Conclusie": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Duiding": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Eind_Geldigheid": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Index": {
+    "nullable": true,
+    "type": "number",
+    "verplicht": false
+   },
+   "Lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "OLO_Nummer": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Omschrijving": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Ons_Kenmerk": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Ontwerp_Beschikking": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Overige_Overweging": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Status": {
+    "nullable": false,
+    "type": "BesluitSchemaStatus",
+    "verplicht": true
+   },
+   "Toetsingskader": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Type": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Uw_Kenmerk": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Volgend": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Vorig": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Zaaknummer": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   }
+  },
+  "BesluitGrondslag": {
+   "Besluit": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Grondslag": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "BesluitLineage": {
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Tenant": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "BesluitOpmerking": {
+   "Besluit": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Check": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Index": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Opmerking": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Veld": {
+    "nullable": false,
+    "type": "BesluitOpmerkingSchemaVeld",
+    "verplicht": true
+   }
+  },
+  "BesluitType": {
+   "Actief": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Initieel": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Naam": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Wijziging_zonder_besluit": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   }
+  },
+  "BevoegdGezag": {
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Index": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Landelijk": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Naam": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ObjectStatus": {
+    "nullable": false,
+    "type": "BevoegdGezagSchemaObjectStatus",
+    "verplicht": true
+   },
+   "Opmerking": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Stop_Lineage": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Volgend": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Vorig": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   }
+  },
+  "BevoegdGezagLineage": {
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Tenant": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "Definitie": {
+   "Definitie": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Voorschrift": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "EmImIssie": {
+   "Gegeven": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Voorschrift": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "Grondslag": {
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Landelijk": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Naam": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "HB": {
+   "Besluit": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Hoofdstuk": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Type": {
+    "nullable": false,
+    "type": "HBSchemaType",
+    "verplicht": true
+   }
+  },
+  "HistorischBesluit": {
+   "Bedrijf_lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Besluit_Datum": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Besluit_Nummer": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Besluit_Omschrijving": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "Hoofdstuk": {
+   "Grondslag": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Index": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Nummer": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "ObjectStatus": {
+    "nullable": false,
+    "type": "HoofdstukSchemaObjectStatus",
+    "verplicht": true
+   },
+   "Ontwerp": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Stop_Lineage": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Titel": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Volgend": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Vorig": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   }
+  },
+  "HoofdstukLineage": {
+   "Besluit_lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "HoofdstukReservering": {
+   "Gebruiker": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Geldig_Tot": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Reservering_lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "InstallatieType": {
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Installatie_Type": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Landelijk": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Status": {
+    "nullable": false,
+    "type": "InstallatieTypeSchemaStatus",
+    "verplicht": true
+   },
+   "Tenant": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "Label": {
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Label": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Landelijk": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Map": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Status": {
+    "nullable": false,
+    "type": "LabelSchemaStatus",
+    "verplicht": true
+   }
+  },
+  "LabelMap": {
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Landelijk": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Map": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Naam": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Tenant": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "OverwegingHoofdstuk": {
+   "Besluit": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Hoofdstuk_lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "InhoudelijkeOverweging": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "OverwegingHoofdstukOpmerking": {
+   "Check": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Index": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Opmerking": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "OverwegingHoofdstuk": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "PHB": {
+   "Besluit": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Hoofdstuk": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Paragraaf": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Rang": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Type": {
+    "nullable": false,
+    "type": "PHBSchemaType",
+    "verplicht": true
+   }
+  },
+  "Paragraaf": {
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Index": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Nummer": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "ObjectStatus": {
+    "nullable": false,
+    "type": "ParagraafSchemaObjectStatus",
+    "verplicht": true
+   },
+   "Ontwerp": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Stop_Lineage": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Titel": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Volgend": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Vorig": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   }
+  },
+  "ParagraafLineage": {
+   "Besluit_lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "SPPB": {
+   "Besluit": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Paragraaf": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Rang": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Subparagraaf": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Type": {
+    "nullable": false,
+    "type": "SPPBSchemaType",
+    "verplicht": true
+   }
+  },
+  "STDDefinitie": {
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Definitie": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "STD_Voorschrift": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "STDEmImIssie": {
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Gegeven": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "STD_Voorschrift": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "STDMap": {
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Grondslag": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "InhoudelijkeOverweging": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Landelijk": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Map": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Naam": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Status": {
+    "nullable": false,
+    "type": "STDMapSchemaStatus",
+    "verplicht": true
+   },
+   "Tenant": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Toelichting": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   }
+  },
+  "STDParagraaf": {
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Map": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Nummer": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Rang": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Titel": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Toelichting": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   }
+  },
+  "STDSubparagraaf": {
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Paragraaf": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Rang": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Titel": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Toelichting": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Transparent": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   }
+  },
+  "STDVoorschrift": {
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Nummer": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Rang": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Subparagraaf": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Toelichting": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Voorschrift": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "STDVoorschriftKoppeling": {
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "STD_Voorschrift_1": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "STD_Voorschrift_2": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "STDVoorschriftLabel": {
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Label": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "STD_Voorschrift": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "Subparagraaf": {
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Index": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ObjectStatus": {
+    "nullable": false,
+    "type": "SubparagraafSchemaObjectStatus",
+    "verplicht": true
+   },
+   "Ontwerp": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Stop_Lineage": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Titel": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Transparent": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Volgend": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Vorig": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   }
+  },
+  "SubparagraafLineage": {
+   "Besluit_lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "VSPB": {
+   "Besluit": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Rang": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Subparagraaf": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Type": {
+    "nullable": false,
+    "type": "VSPBSchemaType",
+    "verplicht": true
+   },
+   "Voorschrift": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "Voorschrift": {
+   "Begin_Geldigheid": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Beroep_Ingediend": {
+    "nullable": true,
+    "type": "number",
+    "verplicht": false
+   },
+   "Eind_Geldigheid": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Index": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Nummer": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ObjectStatus": {
+    "nullable": false,
+    "type": "VoorschriftSchemaObjectStatus",
+    "verplicht": true
+   },
+   "Ontwerp": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Stop_Lineage": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Volgend": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Voorlopige_Voorziening": {
+    "nullable": true,
+    "type": "number",
+    "verplicht": false
+   },
+   "Voorschrift": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Vorig": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   }
+  },
+  "VoorschriftActiviteitInstallatie": {
+   "Bedrijf_activiteit": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Bedrijf_installatie": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Voorschrift_lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "VoorschriftHistorischBesluit": {
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Historisch_besluit": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Origineel_voorschriftnummer": {
+    "nullable": true,
+    "type": "string",
+    "verplicht": false
+   },
+   "Voorschrift_lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "VoorschriftKoppeling": {
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Voorschrift_1": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Voorschrift_2": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "VoorschriftLabel": {
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Label": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Voorschrift_lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "VoorschriftLineage": {
+   "Besluit_lineage": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  },
+  "VoorschriftOpmerking": {
+   "Check": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Created_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Created_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "ID": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Index": {
+    "nullable": false,
+    "type": "number",
+    "verplicht": true
+   },
+   "Modified_By": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Modified_Date": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Opmerking": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   },
+   "Voorschrift": {
+    "nullable": false,
+    "type": "string",
+    "verplicht": true
+   }
+  }
+ },
+ "enums": {
+  "ActiviteitCategorieSchemaStatus": [
+   "Actief",
+   "Archief"
+  ],
+  "BedrijfActiviteitSchemaStatus": [
+   "Actief",
+   "Archief"
+  ],
+  "BedrijfInstallatieSchemaStatus": [
+   "Actief",
+   "Archief"
+  ],
+  "BesluitOpmerkingSchemaVeld": [
+   "AlgemeneOverweging"
+  ],
+  "BesluitSchemaStatus": [
+   "Publicatie",
+   "Ontwerp",
+   "Bevroren",
+   "Opmerking"
+  ],
+  "BevoegdGezagSchemaObjectStatus": [
+   "Standaard",
+   "Hersteld",
+   "IngetrokkenGepubliceerd"
+  ],
+  "FilterSchemaOp": [
+   "is_null",
+   "is_not_null",
+   "eq",
+   "ne",
+   "gt",
+   "lt",
+   "ge",
+   "le",
+   "like",
+   "ilike",
+   "not_ilike",
+   "in",
+   "not_in"
+  ],
+  "HBSchemaType": [
+   "Eigen",
+   "Publicatie",
+   "MBIO"
+  ],
+  "HoofdstukSchemaObjectStatus": [
+   "Standaard",
+   "Hersteld",
+   "IngetrokkenGepubliceerd"
+  ],
+  "InstallatieTypeSchemaStatus": [
+   "Actief",
+   "Archief"
+  ],
+  "LabelSchemaStatus": [
+   "Actief",
+   "Archief"
+  ],
+  "PHBSchemaType": [
+   "Eigen",
+   "Publicatie",
+   "MBIO"
+  ],
+  "ParagraafSchemaObjectStatus": [
+   "Standaard",
+   "Hersteld",
+   "IngetrokkenGepubliceerd"
+  ],
+  "SPPBSchemaType": [
+   "Eigen",
+   "Publicatie",
+   "MBIO"
+  ],
+  "STDMapSchemaStatus": [
+   "Actief",
+   "Archief"
+  ],
+  "SortSchemaDirection": [
+   "asc",
+   "desc"
+  ],
+  "SubparagraafSchemaObjectStatus": [
+   "Standaard",
+   "Hersteld",
+   "IngetrokkenGepubliceerd"
+  ],
+  "VSPBSchemaType": [
+   "Eigen",
+   "Publicatie",
+   "MBIO"
+  ],
+  "VoorschriftSchemaObjectStatus": [
+   "Standaard",
+   "Hersteld",
+   "IngetrokkenGepubliceerd"
+  ]
+ }
+}

@@ -60,6 +60,7 @@ from leefomgevinglab.usecases import eindbeeld as eindbeeld_mod
 from leefomgevinglab.usecases import maaskaart as maaskaart_mod
 from leefomgevinglab.usecases import modellen as modellen_mod
 from leefomgevinglab.usecases import rmba as rmba_mod
+from leefomgevinglab.usecases import digiv as digiv_mod
 from leefomgevinglab.usecases import waterkwaliteitsuitleg as waterkwaliteit_mod
 from leefomgevinglab.usecases.kmg import service as kmg_service
 from leefomgevinglab.usecases.kmg import doelen as kmg_doelen
@@ -568,6 +569,18 @@ def rmba_page():
 def api_rmba():
     """De vergelijking CIM-VTH-Flo / rMBA / REV, de leervragen en de valkuilen."""
     return rmba_mod.analyse()
+
+
+@app.get("/digiv", response_class=HTMLResponse)
+def digiv_page():
+    """Digi-V, de altijd actuele vergunning, naast CIM-VTH-Flo en het REV."""
+    return (Path(__file__).parent.parent / "static" / "digiv.html").read_text()
+
+
+@app.get("/api/digiv")
+def api_digiv():
+    """Het afgeleide Digi-V-model, de vergelijking en de eerste bevindingen."""
+    return digiv_mod.analyse()
 
 
 @app.get("/maaskaart", response_class=HTMLResponse)

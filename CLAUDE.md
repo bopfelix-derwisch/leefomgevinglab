@@ -193,6 +193,24 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   KvK en BAG zitten in maar 2 objecttypen. Kernbevinding voor de vergunningstandaard:
   `basisVergunningNummer` heeft in het rMBA geen plek. `tests/test_rmba_live.py` telt de
   schema-getallen na.
+- 🚧 **Digi-V naast CIM-VTH-Flo en REV (`/digiv`, `/api/digiv`, 2026-12-08, eerste resultaten):**
+  Digi-V® = applicatie van AADV (provincie Zuid-Holland + DCMR) met de geconsolideerde
+  vergunningvoorschriften per bedrijf. **Geen gepubliceerd informatiemodel gevonden**; het model
+  is afgeleid uit `src/api/generated/digiVAPI.schemas.ts` in de **publieke source map** van de
+  frontend (`digi-v.nl/assets/index-*.js.map`, orval uit OpenAPI 1.0). Momentopname in
+  `usecases/digiv_model.json` (47 entiteiten, 345 velden; `GebruikerSchema` weggelaten),
+  `parse_schemas()` in `usecases/digiv.py`; `tests/test_digiv_live.py` leidt opnieuw af en faalt
+  bij een modelwijziging. **De Digi-V API zelf (`digi-v.nl/api/v1.0`, groepen fix/dyn/oth, `/spec`)
+  is NIET bevraagd**: auto-mode blokkeerde dat als ongeautoriseerde toegang, en dat is terecht
+  (inlog per tenant). Zoek geen omweg. Kern van "altijd actueel": 7 objecten met `Lineage` +
+  `Vorig`/`Volgend`/`Index`/`Stop_Lineage`/`Ontwerp`/`ObjectStatus`; vigerend = geen opvolger,
+  niet gestopt, geen ontwerp; besluitstatus Ontwerp/Bevroren/Opmerking/Publicatie; structuur per
+  besluit via koppeltabellen HB/PHB/SPPB/VSPB (Type Eigen/Publicatie/MBIO). Bevindingen: Digi-V
+  heeft de vergunning zelf + besluitidentificatie + volledige historie, maar **geen enkele
+  stelselsleutel** (geen IMOW/OIN/BAG/geometrie/vestigingsnummer/CAS; KvK optioneel);
+  `VoorschriftActiviteitInstallatie` bestaat in de API maar het beheerscherm activiteiten is leeg;
+  emissie/immissie is één tekstveld; "Grondslag" = vijf domeinen, geen wetsartikel. `LEVERT`:
+  4 ja / 4 deels / 4 nee. Elke vergelijkingsregel noemt Digi-V-velden; een test eist dat ze bestaan.
 - 🚧 **Doelbeeld D-VTH (`/dvth`, `/api/dvth/architectuur`):** doelarchitectuur voor één MBA Seveso-inrichting — DSO-loket → zaaksysteem OD → Data.OD → analyse/beoordeling → besluit als STOP/TPOD met uit IMEV afgeleid objectmodel → omgebouwd REV → GIR/LBR → LHSO, met CIM-VTH-Flo als informatiemodel. Interactieve architectuurplaat (17 componenten, 17 koppelvlakken), de keten in 8 stappen en een roadmap van 23 features. Data in `usecases/dvth.py`. **Het ketentje draait**: `GET /api/dvth/keten?live=1&straal=1000` doorloopt alle 8 stappen in ~1,4 s, met live bevraging van REV-WFS (DWITHIN) en BAG (bbox) op het RD-punt in stap 3; `live=0` slaat dat over en is reproduceerbaar. Code in `usecases/dvth_keten/` (casus, cim, bronnen, tpod, lbr, lhso, stappen, motor). Straal begrensd op 5000 m.
 - ✅ **Maquette: een stuk leefomgeving, uit de grond gestoken (`/maquette`, `/api/maquette`):**
   het functioneel eindbeeld uit BALO als **doorsnede door een gebied**, te draaien en uit elkaar
