@@ -176,6 +176,23 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   in **geen** objecttype verplicht (0/44; het commentaar in `wfs_kwaliteit.py` zegt van wel), en
   CAS-nummers zitten in de stof-JSON bij buisleidingen (99%) maar bij inrichtingen in 33 van
   156.382 rijen. Live tests (`--run-live`) tellen schema exact en vulgraad met 5% marge na.
+- ✅ **CIM-VTH-Flo, rMBA en REV (`/rmba`, `/api/rmba`, 2026-12-08):** de drie naast elkaar op
+  informatiemodelniveau, plus de twee leervragen van het VTH-leerspoor (behoeften en hoe de
+  voorziening gekozen is; wat je dataficeert, proces, keuzes, valkuilen). Data in
+  `usecases/rmba.py`: `VERGELIJKING` (10 begrippen), `REV_NAAR_RMBA` (11 velden: 7 landen, 2
+  deels, 2 niet), `LEERVRAGEN`, `VALKUILEN` (9), `GOEDE_PRAKTIJKEN` (5), `CIM_DEFINITIES`
+  (letterlijk uit `VTH_CiM_Kader.ttl` van Geonovum/vth-cim-flo) en `REV_SCHEMA`. **Bron rMBA:**
+  *Solutionarchitectuur tijdelijke voorziening v1.0 (26-3-2026)*, intern document, **geen URL en
+  geen persoonsnamen op de pagina** (test bewaakt de namen). **Paginanummers zijn die van de
+  PDF-viewer** (63 pagina's), niet de gedrukte slidenummers — die lopen tot 6 achter. Elke
+  rMBA-bewering draagt er één; een test eist dat. **Correcties bij het bouwen:** "de vorige
+  aanlevering wordt verwijderd" en "Inspectieview wil het voor eigen gebruik" stonden niet in het
+  document (test houdt ze weg); wél erin: "factor 5" kosten REV (p24), "geen historie" (p18),
+  terugweg rMBA-ID in themaregister buiten scope (p17). In het REV is `idActiviteitTR` per
+  objecttype **één vaste enum-waarde** (30 waarden, incl. 'Niet beschikbaar'), geen keuzelijst;
+  KvK en BAG zitten in maar 2 objecttypen. Kernbevinding voor de vergunningstandaard:
+  `basisVergunningNummer` heeft in het rMBA geen plek. `tests/test_rmba_live.py` telt de
+  schema-getallen na.
 - 🚧 **Doelbeeld D-VTH (`/dvth`, `/api/dvth/architectuur`):** doelarchitectuur voor één MBA Seveso-inrichting — DSO-loket → zaaksysteem OD → Data.OD → analyse/beoordeling → besluit als STOP/TPOD met uit IMEV afgeleid objectmodel → omgebouwd REV → GIR/LBR → LHSO, met CIM-VTH-Flo als informatiemodel. Interactieve architectuurplaat (17 componenten, 17 koppelvlakken), de keten in 8 stappen en een roadmap van 23 features. Data in `usecases/dvth.py`. **Het ketentje draait**: `GET /api/dvth/keten?live=1&straal=1000` doorloopt alle 8 stappen in ~1,4 s, met live bevraging van REV-WFS (DWITHIN) en BAG (bbox) op het RD-punt in stap 3; `live=0` slaat dat over en is reproduceerbaar. Code in `usecases/dvth_keten/` (casus, cim, bronnen, tpod, lbr, lhso, stappen, motor). Straal begrensd op 5000 m.
 - ✅ **Maquette: een stuk leefomgeving, uit de grond gestoken (`/maquette`, `/api/maquette`):**
   het functioneel eindbeeld uit BALO als **doorsnede door een gebied**, te draaien en uit elkaar
