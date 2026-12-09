@@ -61,6 +61,7 @@ from leefomgevinglab.usecases import maaskaart as maaskaart_mod
 from leefomgevinglab.usecases import modellen as modellen_mod
 from leefomgevinglab.usecases import rmba as rmba_mod
 from leefomgevinglab.usecases import digiv as digiv_mod
+from leefomgevinglab.usecases import imgeluid as imgeluid_mod
 from leefomgevinglab.usecases import waterkwaliteitsuitleg as waterkwaliteit_mod
 from leefomgevinglab.usecases.kmg import service as kmg_service
 from leefomgevinglab.usecases.kmg import doelen as kmg_doelen
@@ -581,6 +582,24 @@ def digiv_page():
 def api_digiv():
     """Het afgeleide Digi-V-model, de vergelijking en de eerste bevindingen."""
     return digiv_mod.analyse()
+
+
+@app.get("/imgeluid", response_class=HTMLResponse)
+def imgeluid_page():
+    """IMGeluid en het geluidregister (CVGG) naast REV, rMBA en Digi-V."""
+    return (Path(__file__).parent.parent / "static" / "imgeluid.html").read_text()
+
+
+@app.get("/api/imgeluid")
+def api_imgeluid():
+    """Het IMGeluid-model, de vergelijking, de toegang en de live registerfeed."""
+    return imgeluid_mod.analyse()
+
+
+@app.get("/api/imgeluid/meting")
+def api_imgeluid_meting():
+    """Voor de geluidspagina: meting, buurtreferentie en plafond naast elkaar, en het laatste uit het register."""
+    return imgeluid_mod.meting_context()
 
 
 @app.get("/maaskaart", response_class=HTMLResponse)

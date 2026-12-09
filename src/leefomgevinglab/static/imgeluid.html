@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LeefomgevingLab — IMGeluid en het geluidregister</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --bg:#080c14; --panel:#0d1b2a; --panel2:#0a1220; --border:#1a3a5c;
+      --accent:#2ecc8f; --accent2:#26a69a; --text:#e0e6ed; --muted:#8aa0b2; --dim:#5b7385;
+      --cim:#2ecc8f; --dv:#f0a35e; --img:#c792ea; --rev:#4fc3f7; --mag:#e8b84b; --weg:#ff7a6b; }
+    body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif;
+           line-height:1.65; }
+    a { color:inherit; }
+    header { background:var(--panel); border-bottom:1px solid var(--border); padding:12px 20px;
+      display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    header .mark { width:22px; height:22px; border-radius:6px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2)); flex:none; }
+    header h1 { font-size:15px; color:var(--accent); font-weight:700; }
+    .badge { font-size:10px; padding:2px 9px; border-radius:10px; border:1px solid var(--border);
+      color:var(--muted); }
+    header nav { margin-left:auto; display:flex; gap:6px; flex-wrap:wrap; }
+    header nav a { font-size:12px; color:var(--muted); padding:4px 10px; border-radius:12px;
+      border:1px solid transparent; text-decoration:none; }
+    header nav a:hover { border-color:var(--border); color:var(--accent); }
+
+    .wrap { max-width:1060px; margin:0 auto; padding:0 20px 70px; }
+    .hero { padding:30px 0 16px; border-bottom:1px solid var(--border); }
+    .hero h2 { font-size:28px; font-weight:800; color:#eafff6; margin-bottom:9px; text-wrap:balance; }
+    .hero p { color:var(--muted); font-size:14.5px; max-width:78ch; }
+    .hero p + p { margin-top:9px; }
+    .hero b { color:var(--text); }
+    .cijfers { display:flex; gap:22px; flex-wrap:wrap; margin-top:16px; }
+    .cijfers div { font-size:12px; color:var(--dim); }
+    .cijfers b { display:block; font-size:22px; color:#eafff6; font-variant-numeric:tabular-nums; }
+
+    .section-title { font-size:11px; text-transform:uppercase; letter-spacing:1px;
+      color:var(--dim); margin:36px 0 10px; }
+    .tekst { font-size:14.5px; max-width:78ch; }
+    .tekst.zacht { color:var(--muted); }
+    code { font-family:ui-monospace,monospace; font-size:.86em; background:var(--panel2);
+      padding:1px 5px; border-radius:3px; border:1px solid var(--border); }
+
+    .bronnen { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); margin-top:12px; }
+    .bron { background:var(--panel); border:1px solid var(--border); border-top:3px solid var(--l);
+      border-radius:11px; padding:14px 16px; }
+    .bron.digiv { --l:var(--dv); } .bron.cim { --l:var(--cim); } .bron.rev { --l:var(--rev); }
+    .bron .soort { font-size:10.5px; text-transform:uppercase; letter-spacing:.1em; color:var(--l); font-weight:700; }
+    .bron h3 { font-size:16px; color:#eafff6; margin:3px 0 6px; }
+    .bron dl { display:grid; grid-template-columns:auto 1fr; gap:4px 10px; font-size:12.5px; }
+    .bron dt { color:var(--dim); } .bron dd { color:var(--muted); }
+
+    /* Het antwoord op de API-vraag staat bovenaan, als eigen blok. */
+    .api { background:var(--panel); border:1px solid var(--border); border-left:3px solid var(--dv);
+      border-radius:11px; padding:15px 18px; margin-top:12px; }
+    .api h3 { font-size:16px; color:#eafff6; margin-bottom:8px; }
+    .api dl { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; font-size:13px; }
+    .api dt { color:var(--dim); white-space:nowrap; } .api dd { color:var(--muted); }
+    .api .niet { margin-top:10px; font-size:12.5px; color:var(--text); padding-left:10px;
+      border-left:2px solid var(--weg); }
+
+    .stappen { counter-reset:s; display:grid; gap:9px; margin-top:12px; }
+    .stap { background:var(--panel); border:1px solid var(--border); border-radius:10px;
+      padding:11px 15px 11px 46px; position:relative; }
+    .stap::before { counter-increment:s; content:counter(s); position:absolute; left:14px; top:11px;
+      width:22px; height:22px; border-radius:50%; background:var(--dv); color:#1a1208;
+      font-size:12px; font-weight:800; display:grid; place-items:center; }
+    .stap h4 { font-size:14px; color:#eafff6; margin-bottom:3px; }
+    .stap p { font-size:13px; color:var(--muted); }
+    .velden { margin-top:5px; display:flex; flex-wrap:wrap; gap:5px; }
+    .velden code { font-size:11px; color:var(--dv); }
+
+    .begrip { background:var(--panel); border:1px solid var(--border); border-radius:11px;
+      padding:14px 16px; margin-top:11px; }
+    .begrip .kop { display:flex; align-items:center; gap:10px; margin-bottom:9px; flex-wrap:wrap; }
+    .begrip h4 { font-size:15px; color:#eafff6; }
+    .drie { display:grid; gap:9px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .drie > div { background:var(--panel2); border-left:3px solid var(--l); border-radius:7px;
+      padding:8px 11px; font-size:12.5px; color:var(--muted); }
+    .drie .lbl { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.09em;
+      color:var(--l); font-weight:700; margin-bottom:2px; }
+    .drie .c { --l:var(--cim); } .drie .d { --l:var(--dv); } .drie .v { --l:var(--rev); }
+    .obs { margin-top:9px; font-size:13px; color:var(--text); padding-left:11px; border-left:2px solid var(--mag); }
+    .obs::before { content:"lab: "; color:var(--mag); font-weight:700; }
+    @media (max-width:760px) { .drie { grid-template-columns:1fr; } }
+
+    .kan { font-size:10.5px; font-weight:700; padding:1px 8px; border-radius:9px;
+      text-transform:uppercase; letter-spacing:.06em; border:1px solid currentColor; white-space:nowrap; }
+    .kan.ja { color:var(--cim); } .kan.deels { color:var(--mag); } .kan.nee { color:var(--weg); }
+
+    table { width:100%; border-collapse:collapse; margin-top:12px; font-size:12.5px; }
+    th { text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.08em;
+      color:var(--dim); font-weight:600; padding:6px 9px; border-bottom:1px solid var(--border); }
+    td { padding:7px 9px; border-bottom:1px solid var(--border); vertical-align:top; color:var(--muted); }
+    td:first-child { color:var(--text); }
+
+    .kaarten { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); margin-top:12px; }
+    .kaart { background:var(--panel); border:1px solid var(--border); border-left:3px solid var(--mag);
+      border-radius:9px; padding:11px 14px; }
+    .kaart h4 { font-size:14px; color:#eafff6; margin-bottom:4px; }
+    .kaart p { font-size:12.5px; color:var(--muted); }
+
+    /* Het hele afgeleide model, inklapbaar, voor wie het wil nalopen. */
+    details.model { margin-top:12px; background:var(--panel2); border:1px solid var(--border);
+      border-radius:9px; padding:9px 13px; }
+    details.model summary { cursor:pointer; font-size:13px; color:var(--text); }
+    .ents { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); margin-top:10px; }
+    .ent { background:var(--panel); border:1px solid var(--border); border-radius:7px; padding:7px 10px; }
+    .ent b { font-size:12.5px; color:var(--dv); font-family:ui-monospace,monospace; }
+    .ent .vv { font-size:11px; color:var(--muted); font-family:ui-monospace,monospace; margin-top:3px;
+      line-height:1.5; word-break:break-word; }
+    .ent .vv .v { color:var(--text); font-weight:700; }
+    .ent .au { font-size:10.5px; color:var(--dim); margin-top:3px; }
+
+    .voet { margin-top:40px; padding-top:14px; border-top:1px solid var(--border);
+      font-size:12px; color:var(--dim); max-width:82ch; }
+    .voet p + p { margin-top:7px; }
+    .fout { color:var(--weg); font-size:13px; margin-top:20px; }
+    @media (max-width:760px) { .wrap { padding:0 14px 50px; } }
+  
+    .bron.img { --l:var(--img); } .bron.uitwissel { --l:var(--img); } .bron.feed { --l:var(--mag); }
+    .api.img { border-left-color:var(--img); }
+    .twee { display:grid; gap:9px; grid-template-columns:minmax(0,3fr) minmax(0,2fr); }
+    .twee > div { background:var(--panel2); border-left:3px solid var(--l); border-radius:7px;
+      padding:8px 11px; font-size:12.5px; color:var(--muted); }
+    .twee .lbl { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.09em;
+      color:var(--l); font-weight:700; margin-bottom:2px; }
+    .twee .i { --l:var(--img); } .twee .a { --l:var(--rev); }
+    .twee .velden code { color:var(--img); }
+    @media (max-width:760px) { .twee { grid-template-columns:1fr; } }
+    .pakket { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; padding:6px 0;
+      border-bottom:1px solid var(--border); font-size:12.5px; }
+    .pakket b { min-width:120px; color:var(--img); }
+    .pakket span { color:var(--muted); font-family:ui-monospace,monospace; font-size:11.5px; }
+    .note { margin-top:10px; font-size:12.5px; color:var(--muted); padding-left:10px; border-left:2px solid var(--mag); }
+    .toets { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); margin-top:12px; }
+    .toets > div { background:var(--panel); border:1px solid var(--border); border-radius:9px; padding:10px 13px; font-size:12.5px; }
+    .toets h4 { font-size:13.5px; color:#eafff6; margin-bottom:4px; }
+    .toets .ok { color:var(--cim); font-weight:700; } .toets .mis { color:var(--weg); font-weight:700; }
+    .toets ul { list-style:none; margin-top:5px; color:var(--muted); }
+    .kaart.live { border-left-color:var(--cim); } .kaart.volgende { border-left-color:var(--mag); }
+    .kaart.idee { border-left-color:var(--dim); }
+    .kaart .st { font-size:10px; text-transform:uppercase; letter-spacing:.08em; font-weight:700; color:var(--dim); }
+    .kaart.live .st { color:var(--cim); } .kaart.volgende .st { color:var(--mag); }
+    .ent b { color:var(--img); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="mark"></div><h1>LeefomgevingLab</h1><span class="badge">IMGeluid</span>
+    <nav>
+      <a href="/">Home</a><a href="/public">Geluid</a><a href="/modellen">REV en GIR</a>
+      <a href="/rmba">rMBA</a><a href="/digiv">Digi-V</a>
+    </nav>
+  </header>
+
+  <div class="wrap">
+    <div class="hero">
+      <h2>IMGeluid: het geluidregister naast de vergunning</h2>
+      <p><b>IMGeluid</b> is het informatiemodel van de Centrale Voorziening Geluidgegevens (CVGG),
+        het geluidregister onder de Omgevingswet dat het RIVM beheert. Rijk, provincies, gemeenten en
+        waterschappen leveren er geluidproductieplafonds, basisgeluidemissies, monitoringresultaten en
+        de brongegevens daarachter aan.</p>
+      <p>Het register is een van de themaregisters naast het REV. Deze pagina legt het model naast de
+        vergunningkant (REV, rMBA, Digi-V), toetst de live registerfeed aan het model en zet op een rij
+        wat het lab ermee kan.</p>
+      <div class="cijfers" id="cijfers"></div>
+    </div>
+
+    <div class="section-title">Is het register open?</div>
+    <div id="toegang"></div>
+
+    <div class="section-title">De bronnen</div>
+    <div class="bronnen" id="bronnen"></div>
+    <div class="note" id="versies"></div>
+
+    <div class="section-title">Het model in zeven domeinen</div>
+    <p class="tekst zacht">Per domein de objecttypen die het overzicht in de catalogus noemt. Het
+      basismodel komt in elk domein terug.</p>
+    <div id="pakketten"></div>
+
+    <div class="section-title">Begrip voor begrip: IMGeluid naast de vergunningkant</div>
+    <p class="tekst zacht">Het label zegt of via dit begrip een koppeling met REV, rMBA of Digi-V te
+      maken is.</p>
+    <div id="vergelijking"></div>
+
+    <div class="section-title">Live: de registerfeed tegen het model</div>
+    <p class="tekst zacht" id="feedkop"></p>
+    <div class="toets" id="toets"></div>
+    <div id="recent"></div>
+
+    <div class="section-title">Wat het lab ermee kan</div>
+    <div class="kaarten" id="toepassingen"></div>
+
+    <div class="section-title">Bevindingen</div>
+    <div class="kaarten" id="bevindingen"></div>
+
+    <div class="section-title">Het model</div>
+    <details class="model" id="model"><summary></summary><div class="ents"></div></details>
+
+    <div class="voet">
+      <p><b>Herkomst.</b> Het model komt uit de vastgestelde catalogus IMGeluid 4.0 op
+        docs.geostandaarden.nl. Paginanummers bij de uitwisselstandaard zijn die van de PDF op GitHub
+        (versie 0.6). De feed wordt live gelezen; er zijn geen uitleverbestanden gedownload en geen
+        API's aangeroepen. Een live test leidt het model opnieuw af en laat zien wanneer het verandert.</p>
+      <p>Zie ook: <a href="/public">de geluidsmeting</a> · <a href="/rmba">CIM-VTH-Flo, rMBA en REV</a> ·
+        <a href="/digiv">Digi-V</a> · <a href="/modellen">REV en GIR</a>.</p>
+    </div>
+  </div>
+
+  <script>
+    const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    const velden = vs => `<div class="velden">${vs.map(v => `<code>${esc(v)}</code>`).join("")}</div>`;
+
+    fetch("/api/imgeluid").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+      const t = d.telling, f = d.feed;
+      document.getElementById("cijfers").innerHTML = [
+        [t.objecttypen, "objecttypen"], [t.attributen, "attributen"], [t.waardelijsten, "waardelijsten"],
+        [[t.koppelt_ja, t.koppelt_deels, t.koppelt_nee].join(" / "), "begrippen koppelbaar: ja / deels / nee"],
+        [f.aantal ?? 0, "publicaties in de feed"]
+      ].map(([n, l]) => `<div><b>${esc(n)}</b>${esc(l)}</div>`).join("");
+
+      const a = d.toegang;
+      document.getElementById("toegang").innerHTML = `<div class="api img">
+        <h3>Open om te downloaden, niet om te bevragen.</h3>
+        <dl><dt>API</dt><dd>${esc(a.api)}</dd><dt>downloads</dt><dd>${esc(a.uitleveren)}</dd>
+          <dt>RSS</dt><dd>${esc(a.rss)}</dd><dt>GitHub</dt><dd>${esc(a.github)}</dd>
+          <dt>niet</dt><dd>${esc(a.geen)}</dd></dl>
+        <div class="niet">${esc(a.niet_gedaan)}</div></div>`;
+
+      document.getElementById("bronnen").innerHTML = ["img", "uitwissel", "feed"].map(k => {
+        const b = d.bronnen[k];
+        return `<div class="bron ${k}"><div class="soort">${esc(b.soort)}</div><h3>${esc(b.naam)}</h3>
+          <dl><dt>houder</dt><dd>${esc(b.houder)}</dd><dt>versie</dt><dd>${esc(b.versie)}</dd>
+          <dt>vindplaats</dt><dd>${esc(b.vindplaats)}</dd><dt>rol</dt><dd>${esc(b.rol)}</dd></dl></div>`;
+      }).join("");
+      document.getElementById("versies").textContent =
+        [d.versies.vastgesteld, d.versies.vaste_link, d.versies.verschil].join(" ");
+
+      document.getElementById("pakketten").innerHTML = Object.entries(d.pakketten).map(([p, ots]) =>
+        `<div class="pakket"><b>${esc(p)}</b><span>${ots.map(esc).join(", ")}</span></div>`).join("");
+
+      document.getElementById("vergelijking").innerHTML = d.vergelijking.map(r => `
+        <div class="begrip">
+          <div class="kop"><h4>${esc(r.begrip)}</h4><span class="kan ${esc(r.koppelt)}">${esc(r.koppelt)}</span></div>
+          <div class="twee">
+            <div class="i"><span class="lbl">IMGeluid · CVGG</span>${esc(r.img)}${velden(r.velden)}</div>
+            <div class="a"><span class="lbl">Vergunningkant</span>${esc(r.andere)}</div>
+          </div>
+          <div class="obs">${esc(r.observatie)}</div>
+        </div>`).join("");
+
+      if (f.fout && !f.toets) {
+        document.getElementById("feedkop").innerHTML = `<span class="fout">${esc(f.fout)}</span>`;
+      } else {
+        document.getElementById("feedkop").innerHTML =
+          `De feed toont ${esc(f.aantal)} publicaties van ${esc(f.bronhouders)} bronhouders, van ${esc(f.van)} tot ${esc(f.tot)}` +
+          ` (opgehaald ${esc(f.opgehaald)}). Of dat alle publicaties zijn, zegt de feed niet.` +
+          (f.fout ? ` Let op: ${esc(f.fout)}.` : "");
+        document.getElementById("toets").innerHTML = Object.entries(f.toets).map(([cat, x]) => `<div>
+          <h4>${esc(cat)} → ${esc(x.waardelijst)}</h4>
+          ${x.afwijkend.length ? `<span class="mis">${esc(x.afwijkend.length)} waarden niet in het model: ${esc(x.afwijkend.join(", "))}</span>`
+                               : `<span class="ok">alle waarden staan in het model</span>`}
+          <ul>${Object.entries(x.telling).map(([w, n]) => `<li>${esc(w)}: ${esc(n)}</li>`).join("")}</ul>
+          ${x.ongebruikt.length ? `<div class="au">niet in de feed: ${esc(x.ongebruikt.join(", "))}</div>` : ""}
+        </div>`).join("");
+        document.getElementById("recent").innerHTML = `<table>
+          <thead><tr><th>datum</th><th>bronhouder</th><th>geluidbron</th><th>systematiek</th><th>type</th></tr></thead><tbody>
+          ${f.recent.map(i => `<tr><td>${esc(i.datum)}</td><td>${esc(i.bronhouder)}</td><td>${esc(i.geluidbron)}</td>
+            <td>${esc(i.systematiek)}</td><td>${esc(i.type)}</td></tr>`).join("")}
+          </tbody></table>`;
+      }
+
+      document.getElementById("toepassingen").innerHTML = d.toepassingen.map(b =>
+        `<div class="kaart ${esc(b.status)}"><div class="st">${esc(b.status)}</div><h4>${esc(b.kop)}</h4><p>${esc(b.tekst)}</p></div>`).join("");
+      document.getElementById("bevindingen").innerHTML = d.bevindingen.map(b =>
+        `<div class="kaart"><h4>${esc(b.kop)}</h4><p>${esc(b.tekst)}</p></div>`).join("");
+
+      const m = document.getElementById("model");
+      m.querySelector("summary").innerHTML =
+        `Alle ${esc(t.objecttypen)} objecttypen met hun attributen (vet) en relaties, ${esc(d.titel)}`;
+      m.querySelector(".ents").innerHTML = d.objecttypen.map(e => `<div class="ent"><b>${esc(e.naam)}</b>
+        <div class="vv"><span class="v">${e.attributen.map(esc).join(", ")}</span>${e.relaties.length ? " → " + e.relaties.map(esc).join(", ") : ""}</div>
+        <div class="au">${esc(e.definitie)}</div></div>`).join("");
+    }).catch(e => {
+      document.getElementById("toegang").innerHTML = `<p class="fout">Kon /api/imgeluid niet laden (${esc(e.message)}).</p>`;
+    });
+  </script>
+</body>
+</html>

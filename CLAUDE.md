@@ -211,6 +211,25 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   `VoorschriftActiviteitInstallatie` bestaat in de API maar het beheerscherm activiteiten is leeg;
   emissie/immissie is één tekstveld; "Grondslag" = vijf domeinen, geen wetsartikel. `LEVERT`:
   4 ja / 4 deels / 4 nee. Elke vergelijkingsregel noemt Digi-V-velden; een test eist dat ze bestaan.
+- 🚧 **IMGeluid en het geluidregister (`/imgeluid`, `/api/imgeluid`, `/api/imgeluid/meting`, 2026-12-09):**
+  informatiemodel van de CVGG (RIVM) naast REV/rMBA/Digi-V. Momentopname van de **vastgestelde
+  catalogus IMGeluid 4.0** (`docs.geostandaarden.nl/cvgg/def-im-img-20261015/`; de vaste link
+  `cvgg/img/` toont nog 3.1.1) in `usecases/imgeluid_model.json` (44 objecttypen, 167 attributen,
+  20 relaties, 22 waardelijsten, 7 domeinen), parser `usecases/imgeluid_parse.py`;
+  `tests/test_imgeluid_live.py` leidt opnieuw af. **Toegang:** de enige API is de Validatie-API
+  (API-key na eHerkenning, alleen oefenomgeving) — geen bevraging, geen WFS/OGC API; uitleverbestanden
+  (GML/ZIP) openbaar te downloaden op geluidgegevens.nl; **RSS-feed
+  `geluidgegevens.nl/cvgg-filedownloads/api/geluidregister/rss/publicaties.xml` is open (hergebruik
+  toegestaan)** en wordt live gelezen (cache 6 u, defusedxml) en getoetst aan de waardelijsten
+  Geluidbron/Systematiek/Gegevenscollectietype. Er is **niets gedownload en geen API aangeroepen**.
+  Bevindingen: KvK-nummer bronhouder zit in elk NEN3610-lokaalID (uitwisselstandaard 0.6 §5.2,
+  PDF p16-17), maar `HerkomstCollectie` hangt in de catalogus aan geen objecttype; norm is een getal
+  (GPP dB Lden); norm + naleving (Monitoringresultaat) in één model; **geen bedrijf/inrichting** in
+  het model (koppelen alleen ruimtelijk); besluit = `Documentverwijzing.linkNaarDocument` (URI).
+  Koppelbaar: 0 ja / 4 deels / 4 nee. De geluidspagina `/public` heeft een blok "Wat zegt het
+  geluidregister hier?" (meting vs RIVM-buurt vs GPP, en waarom niet te toetsen). Volgende stap
+  (vraagt akkoord voor download): referentiepunten GPP + aandachtsgebieden bij de meetlocatie;
+  vervangt de niet-bestaande PDOK-geluidkaarten-WFS in `scripts/03_fetch_external.py`.
 - 🚧 **Doelbeeld D-VTH (`/dvth`, `/api/dvth/architectuur`):** doelarchitectuur voor één MBA Seveso-inrichting — DSO-loket → zaaksysteem OD → Data.OD → analyse/beoordeling → besluit als STOP/TPOD met uit IMEV afgeleid objectmodel → omgebouwd REV → GIR/LBR → LHSO, met CIM-VTH-Flo als informatiemodel. Interactieve architectuurplaat (17 componenten, 17 koppelvlakken), de keten in 8 stappen en een roadmap van 23 features. Data in `usecases/dvth.py`. **Het ketentje draait**: `GET /api/dvth/keten?live=1&straal=1000` doorloopt alle 8 stappen in ~1,4 s, met live bevraging van REV-WFS (DWITHIN) en BAG (bbox) op het RD-punt in stap 3; `live=0` slaat dat over en is reproduceerbaar. Code in `usecases/dvth_keten/` (casus, cim, bronnen, tpod, lbr, lhso, stappen, motor). Straal begrensd op 5000 m.
 - ✅ **Maquette: een stuk leefomgeving, uit de grond gestoken (`/maquette`, `/api/maquette`):**
   het functioneel eindbeeld uit BALO als **doorsnede door een gebied**, te draaien en uit elkaar
