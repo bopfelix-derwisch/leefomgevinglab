@@ -64,33 +64,45 @@
     footer { border-top: 1px solid var(--border); padding: 28px 0 48px; color: var(--dim); font-size: 12px; }
     footer p { max-width: 760px; }
     footer a { color: var(--muted); text-decoration: underline; }
+
+    .section-title a.meer { color: var(--accent); text-transform: none; letter-spacing: 0; font-size: 12px; }
+    .uitleg { color: var(--muted); font-size: 13.5px; max-width: 820px; margin: -4px 0 14px; }
+    .laden { color: var(--dim); font-size: 13px; }
+    .indeling { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 12px; }
+    @media (max-width: 820px) { .indeling { grid-template-columns: 1fr; } }
+    .iblok { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .iblok h4 { font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 8px; }
+    .iblok h4 a { color: var(--accent); }
+    .iblok p { color: var(--muted); font-size: 13px; }
+    .themas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+    .thema { display: block; border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; background: var(--panel2); }
+    .thema:hover { border-color: var(--accent); }
+    .thema b { color: #eafff6; font-size: 14px; display: block; }
+    .thema span { color: var(--dim); font-size: 12px; }
+    .thema.gepland { border-style: dashed; opacity: .7; }
+    .mfilter { display: flex; gap: 16px; align-items: center; font-size: 12.5px; color: var(--muted); margin-bottom: 10px; flex-wrap: wrap; }
+    .mwrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
+    table.matrix { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+    .matrix th, .matrix td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: center; white-space: nowrap; }
+    .matrix th { color: var(--dim); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; position: sticky; top: 0; background: var(--panel); }
+    .matrix th a { color: var(--accent); }
+    .matrix td.lbl { text-align: left; color: var(--text); }
+    .matrix tr.groep td { text-align: left; color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .8px; background: var(--panel2); }
+    .matrix button { all: unset; cursor: pointer; min-width: 26px; padding: 1px 7px; border-radius: 10px; font-weight: 700; }
+    .matrix button.modellen { background: rgba(179,157,219,.16); color: #b39ddb; }
+    .matrix button.bronnen { background: rgba(79,195,247,.14); color: #4fc3f7; }
+    .matrix button.kennis { background: rgba(224,169,109,.16); color: #e0a96d; }
+    .matrix button:hover, .matrix button[aria-pressed="true"] { outline: 1px solid currentColor; }
+    .matrix .nul { color: #26394d; }
+    .brugmerk { color: var(--accent); }
+    .mdetail { margin-top: 10px; background: var(--panel); border: 1px solid var(--accent2); border-radius: 10px; padding: 12px 16px; font-size: 13px; color: var(--muted); }
+    .mdetail a { color: var(--accent); }
   </style>
 </head>
 <body>
-  <header>
-    <div class="mark"></div>
-    <h1>LeefomgevingLab</h1>
-    <span class="badge">experimenteel · indicatief</span>
-    <!-- De nav draagt alleen de ingangen; de kaarten hieronder dragen de volle lijst. Met
-         negentien chips werd dit een tweede inhoudsopgave die over drie regels afbrak. -->
-    <nav>
-      <a href="/demo">Rondleiding</a>
-      <a href="/water">Waterdossier</a>
-      <a href="/kennisbasis">Kennisbasis</a>
-      <a href="/vth">VTH-kapstok</a>
-      <a href="/modellen">Modellen</a>
-      <a href="/rmba">rMBA</a>
-      <a href="/digiv">Digi-V</a>
-      <a href="/imgeluid">IMGeluid</a>
-      <a href="/begrippen">Begrippen</a>
-      <a href="/afval">Afval</a>
-      <a href="/public">Geluidsmeter</a>
-      <a href="/roadmap">Roadmap</a>
-    </nav>
-  </header>
-
   <div class="wrap">
     <div class="hero">
+      <span class="badge" style="display:inline-block;margin-bottom:12px">experimenteel · indicatief</span>
       <h2>Een proeftuin voor de <span>leefomgeving</span>, op echte open data en API's.</h2>
       <p>
         LeefomgevingLab is een persoonlijk micro-innovatielab op een Jetson AGX Orin, in dezelfde lijn als
@@ -115,6 +127,25 @@
         <span>privacy-by-design</span>
       </div>
     </div>
+
+    <section id="indeling">
+      <div class="section-title">Hoe het lab is ingedeeld</div>
+      <div class="indeling" id="indeling-blokken"><p class="laden">De indeling wordt geladen…</p></div>
+    </section>
+
+    <section id="verbanden">
+      <div class="section-title">Verbanden — thema's tegen modellen, bronnen en kennis</div>
+      <p class="uitleg">Elke rij is een model, een bron of een kennisbron; elke kolom een tab. Een getal
+        is het aantal pagina's in die tab dat er gebruik van maakt — klik erop voor de pagina's.
+        Een rij met een <span class="brugmerk">●</span> verbindt twee of meer thema's: daar is wat in
+        het ene thema geleerd is direct bruikbaar in het andere.</p>
+      <div class="mfilter">
+        <label><input type="checkbox" id="alleen-bruggen"> alleen wat thema's verbindt</label>
+        <span id="m-telling"></span>
+      </div>
+      <div class="mwrap"><table class="matrix" id="matrix"></table></div>
+      <div class="mdetail" id="m-detail" hidden></div>
+    </section>
 
     <section>
       <div class="section-title">Doel</div>
@@ -141,88 +172,8 @@
         </p>
       </div>
     </section>
-
-    <section>
-      <div class="section-title">Water — het grootste dossier van dit lab</div>
-      <div style="background: var(--panel); border: 1px solid var(--border);
-                  border-left: 3px solid #4fc3f7; border-radius: 10px; padding: 20px 22px;">
-        <p style="font-size: 16px; color: #eafff6; font-weight: 700; margin-bottom: 10px;">
-          Wie mag wat lozen op de Maas, en hoeveel ruimte is er nog?
-        </p>
-        <p style="color: var(--muted); max-width: 820px;">
-          Eén directe lozing op een rijkswater, helemaal uitgewerkt: van de vraag wie het bevoegd
-          gezag is, langs de drie lagen <b>kan · mag · gebeurt</b> — de regels live uit het DSO,
-          69 vergunde vestigingen live uit de Atlas voor een Schone Maas, en de gemeten waarden
-          van 2025 uit het Waterkwaliteitsportaal — tot een kaart van het hele stroomgebied, een
-          kennisgraaf op de Aquo-domeintabel, en een synthetisch eindbeeld dat laat zien hoe een
-          informatieproduct eruitziet als de data er wél is.
-        </p>
-        <p style="color: var(--muted); max-width: 820px; margin-top: 10px;">
-          De kernbevinding: <b style="color:#eafff6">op de hoofdstroom van de Maas verklaart het
-          vergunde deel 0 tot 16,3% van wat er gemeten wordt</b> — op elk meetpunt blijft ruim
-          vijf zesde onverklaard. Alleen de hoofdstroom, want vier van de negen meetpunten liggen
-          op getijden- of overgangswater en daar geldt het verdunningsmodel niet. En er staat een
-          scherper getal naast: van de 561 stof-puntcombinaties die te toetsen zijn, wordt er in
-          <b style="color:#eafff6">547 door géén enkele vergunning</b> een grens gesteld. Het
-          register verklaart de waterkwaliteit dus niet, en dat is geen meetfout maar het stelsel.
-        </p>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px">
-          <a href="/water" style="display:inline-flex; align-items:center; gap:7px;
-             padding:9px 16px; border-radius:9px; font-size:13.5px; font-weight:700;
-             color:#042; background:linear-gradient(135deg, var(--accent), var(--accent2));">
-            Open het waterdossier →
-          </a>
-        </div>
-        <p style="color: var(--dim); font-size: 12px; margin-top: 14px;">
-          Het dossier zegt zelf welke pagina's erbij horen en in welke volgorde ze te lezen zijn —
-          daarom staan ze hier niet nog een keer.
-        </p>
-      </div>
-    </section>
-
-    <section>
-      <div class="section-title">Kennisbasis leefomgeving</div>
-      <div style="background: var(--panel); border: 1px solid var(--border);
-                  border-left: 3px solid #c98a4b; border-radius: 10px; padding: 20px 22px;">
-        <p style="font-size: 16px; color: #eafff6; font-weight: 700; margin-bottom: 10px;">
-          Vijf rapporten over VTH, als één doorzoekbaar dossier met de bron erbij.
-        </p>
-        <p style="color: var(--muted); max-width: 820px;">
-          Het Rli-advies <b style="color:#eafff6">Toezicht met vertrouwen</b>, het achtste
-          VTH-onderzoek van de ILT, het tweede reflectierapport van de Evaluatiecommissie
-          Omgevingswet, het Rekenkameronderzoek naar industriële lozingen en de kabinetsreactie
-          — niet samengevat maar ontsloten. Elke
-          bevinding draagt een <b style="color:#eafff6">letterlijk citaat en het paginanummer</b>,
-          en bij het openen van de pagina wordt nagerekend dat dat citaat daar werkelijk staat.
-          De plaat eronder is de maquette van het eindbeeld: elk blokje krijgt de bevindingen
-          die erop van toepassing zijn, dus "wat betekent dat blokje" krijgt een antwoord uit
-          een rapport in plaats van een architectuurdefinitie.
-        </p>
-        <p style="color: var(--muted); max-width: 820px; margin-top: 10px;">
-          Gebouwd op wat er al stond: dezelfde embeddings en vectorstore als de
-          vergunningen-chatbot, dezelfde triple-store als de kennisgraaf, en dezelfde scheiding
-          tussen bron en eigen lezing die dit lab overal aanhoudt. De scherpste spanning in het
-          dossier: het kabinet schrijft dat bij complexe bedrijven
-          de vergunning voor het hele bedrijf van kracht blijft — en juist daar meet de ILT dat
-          <b style="color:#eafff6">geen enkele omgevingsdienst de afgesproken actualiteit
-          haalt</b>.
-        </p>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px">
-          <a href="/kennisbasis" style="display:inline-flex; align-items:center; gap:7px;
-             padding:9px 16px; border-radius:9px; font-size:13.5px; font-weight:700;
-             color:#042; background:linear-gradient(135deg, var(--accent), var(--accent2));">
-            Open de kennisbasis →
-          </a>
-        </div>
-        <p style="color: var(--dim); font-size: 12px; margin-top: 14px;">
-          Eerste dossier: bevindingen VTH. De documenten staan op de dataschijf, niet in de
-          broncode; de pagina zegt zelf hoeveel citaten gecontroleerd zijn en of de index er is.
-        </p>
-      </div>
-    </section>
-
-    <section>
-      <div class="section-title">VTH &amp; externe veiligheid</div>
+    <section id="uitleg">
+      <div class="section-title">Uitleg — modellen, kapstok en begrippen · <a href="/uitleg" class="meer">alles onder Uitleg →</a></div>
       <div class="grid">
 
         <a class="card live" href="/vth">
@@ -242,47 +193,6 @@
           <div class="src">Bron: PDOK, REV, DSO, KOOP, data.overheid.nl, DAMO, LMA e.a.</div>
           <div class="go">Open de kaart →</div>
         </a>
-
-        <a class="card live" href="/dvth">
-          <div class="top"><h3>Doelbeeld D-VTH</h3><span class="pill actief">actief</span></div>
-          <p>De doelarchitectuur voor de digitale VTH-keten op één Seveso-inrichting: DSO-loket →
-             zaaksysteem → Data.OD → beoordeling → besluit als STOP/TPOD → omgebouwd REV → GIR/LBR →
-             LHSO. Het ketentje draait echt, in ongeveer anderhalve seconde.</p>
-          <div class="src">Live in stap 3: REV-WFS (DWITHIN) + BAG (bbox) op een RD-punt</div>
-          <div class="go">Bekijk het doelbeeld →</div>
-        </a>
-
-        <a class="card live" href="/evruimte">
-          <div class="top"><h3>Kan hier nog een Seveso-inrichting bij?</h3><span class="pill actief">actief</span></div>
-          <p>De aandachtsgebieden van een voorgenomen inrichting over de bestaande contouren uit het
-             REV, met de gebouwen eronder live geteld in de BAG en ingedeeld naar kwetsbaarheid.
-             Europoort, Botlek, Gouda en Zutphen naast elkaar.</p>
-          <div class="src">Live: BAG (gebruiksdoel binnen de contour) + REV + DSO</div>
-          <div class="go">Open de kaart →</div>
-        </a>
-
-        <a class="card live" href="/viewer">
-          <div class="top"><h3>REV-viewer</h3><span class="pill actief">actief</span></div>
-          <p>Risicovolle productiefaciliteiten op de kaart, met AI-duiding per object. De bron
-             levert lat,lon en splitst over zes sector-collections; de connector zet dat recht.</p>
-          <div class="src">Bron: REV via PDOK OGC API Features</div>
-          <div class="go">Open viewer →</div>
-        </a>
-
-        <a class="card live" href="/wfs-kwaliteit">
-          <div class="top"><h3>Datakwaliteitsscan REV</h3><span class="pill actief">actief</span></div>
-          <p>Live scan over álle REV-WFS-lagen: exacte tellingen per bronhouder en activiteit, en
-             steekproefmetingen op geometrie, lege velden en conformiteit aan IMEV 3.0.2.</p>
-          <div class="src">Een koude scan duurt een minuut of anderhalf — daarna gecachet</div>
-          <div class="go">Start de scan →</div>
-        </a>
-
-      </div>
-    </section>
-
-    <section>
-      <div class="section-title">Modellen, begrippen en semantiek</div>
-      <div class="grid">
 
         <a class="card live" href="/modellen">
           <div class="top"><h3>Een informatiemodel is geen datamodel</h3><span class="pill nieuw">nieuw</span></div>
@@ -337,22 +247,6 @@
           <div class="go">Verken het netwerk →</div>
         </a>
 
-        <a class="card live" href="/datavraag">
-          <div class="top"><h3>Datavraag-chatbot</h3><span class="pill actief">actief</span></div>
-          <p>Stel in taal een datavraag; de bot schrijft SPARQL op een linked-data-laag.
-             Bijvoorbeeld: "hoeveel productiefaciliteiten liggen bij een school?"</p>
-          <div class="src">Bron: eigen REV-LD + Kadaster KKG (SPARQL)</div>
-          <div class="go">Stel een vraag →</div>
-        </a>
-
-        <a class="card live" href="/chatbot">
-          <div class="top"><h3>Vergunningen-chatbot</h3><span class="pill actief">actief</span></div>
-          <p>"Welke regels gelden voor activiteit X op locatie Y?" — met bronverwijzing, disclaimer
-             en vangnet. Bij twijfel zegt hij dat de context geen antwoord geeft.</p>
-          <div class="src">Bron: DSO Toepasbare Regels + IPLO, via een lokale RAG-index</div>
-          <div class="go">Open chatbot →</div>
-        </a>
-
         <a class="card live" href="/poc">
           <div class="top"><h3>POC: datavragen op linked data</h3><span class="pill nieuw">uitleg</span></div>
           <p>Hoe RAG, LLM en SPARQL samen een informatievraag beantwoorden — en wat we daarbij
@@ -360,22 +254,48 @@
           <div class="src">Visueel overzicht van de aanpak</div>
           <div class="go">Lees de POC →</div>
         </a>
-
       </div>
     </section>
-
-    <section>
-      <div class="section-title">Afval, geluid en de balans</div>
+    <section id="water">
+      <div class="section-title">Thema · Water — het grootste dossier van dit lab</div>
+      <div style="background: var(--panel); border: 1px solid var(--border);
+                  border-left: 3px solid #4fc3f7; border-radius: 10px; padding: 20px 22px;">
+        <p style="font-size: 16px; color: #eafff6; font-weight: 700; margin-bottom: 10px;">
+          Wie mag wat lozen op de Maas, en hoeveel ruimte is er nog?
+        </p>
+        <p style="color: var(--muted); max-width: 820px;">
+          Eén directe lozing op een rijkswater, helemaal uitgewerkt: van de vraag wie het bevoegd
+          gezag is, langs de drie lagen <b>kan · mag · gebeurt</b> — de regels live uit het DSO,
+          69 vergunde vestigingen live uit de Atlas voor een Schone Maas, en de gemeten waarden
+          van 2025 uit het Waterkwaliteitsportaal — tot een kaart van het hele stroomgebied, een
+          kennisgraaf op de Aquo-domeintabel, en een synthetisch eindbeeld dat laat zien hoe een
+          informatieproduct eruitziet als de data er wél is.
+        </p>
+        <p style="color: var(--muted); max-width: 820px; margin-top: 10px;">
+          De kernbevinding: <b style="color:#eafff6">op de hoofdstroom van de Maas verklaart het
+          vergunde deel 0 tot 16,3% van wat er gemeten wordt</b> — op elk meetpunt blijft ruim
+          vijf zesde onverklaard. Alleen de hoofdstroom, want vier van de negen meetpunten liggen
+          op getijden- of overgangswater en daar geldt het verdunningsmodel niet. En er staat een
+          scherper getal naast: van de 561 stof-puntcombinaties die te toetsen zijn, wordt er in
+          <b style="color:#eafff6">547 door géén enkele vergunning</b> een grens gesteld. Het
+          register verklaart de waterkwaliteit dus niet, en dat is geen meetfout maar het stelsel.
+        </p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px">
+          <a href="/water" style="display:inline-flex; align-items:center; gap:7px;
+             padding:9px 16px; border-radius:9px; font-size:13.5px; font-weight:700;
+             color:#042; background:linear-gradient(135deg, var(--accent), var(--accent2));">
+            Open het waterdossier →
+          </a>
+        </div>
+        <p style="color: var(--dim); font-size: 12px; margin-top: 14px;">
+          Het dossier zegt zelf welke pagina's erbij horen en in welke volgorde ze te lezen zijn —
+          daarom staan ze hier niet nog een keer.
+        </p>
+      </div>
+    </section>
+    <section id="geluid">
+      <div class="section-title">Thema · Geluid · <a href="/geluid" class="meer">alles onder Geluid →</a></div>
       <div class="grid">
-
-        <a class="card live" href="/afval">
-          <div class="top"><h3>Afval &amp; circulariteit</h3><span class="pill actief">actief</span></div>
-          <p>Afvalindicatoren per provincie op de kaart, met trend, een duiding met doorkijk naar
-             2035 en een chatbot die de database in natuurlijke taal bevraagt — read-only SQL,
-             zichtbaar meegeleverd.</p>
-          <div class="src">CBS 83558NED + CLO/Afvalfonds/LMA in een DuckDB-datamodel</div>
-          <div class="go">Open dashboard →</div>
-        </a>
 
         <a class="card live" href="/public">
           <div class="top"><h3>Geluidsmeter</h3><span class="pill actief">actief</span></div>
@@ -391,6 +311,131 @@
           <div class="src">Bron: eigen sensor</div>
           <div class="go">Open dashboard →</div>
         </a>
+      </div>
+    </section>
+    <section id="ev">
+      <div class="section-title">Thema · Externe veiligheid · <a href="/externe-veiligheid" class="meer">alles onder Externe veiligheid →</a></div>
+      <div class="grid">
+
+        <a class="card live" href="/dvth">
+          <div class="top"><h3>Doelbeeld D-VTH</h3><span class="pill actief">actief</span></div>
+          <p>De doelarchitectuur voor de digitale VTH-keten op één Seveso-inrichting: DSO-loket →
+             zaaksysteem → Data.OD → beoordeling → besluit als STOP/TPOD → omgebouwd REV → GIR/LBR →
+             LHSO. Het ketentje draait echt, in ongeveer anderhalve seconde.</p>
+          <div class="src">Live in stap 3: REV-WFS (DWITHIN) + BAG (bbox) op een RD-punt</div>
+          <div class="go">Bekijk het doelbeeld →</div>
+        </a>
+
+        <a class="card live" href="/evruimte">
+          <div class="top"><h3>Kan hier nog een Seveso-inrichting bij?</h3><span class="pill actief">actief</span></div>
+          <p>De aandachtsgebieden van een voorgenomen inrichting over de bestaande contouren uit het
+             REV, met de gebouwen eronder live geteld in de BAG en ingedeeld naar kwetsbaarheid.
+             Europoort, Botlek, Gouda en Zutphen naast elkaar.</p>
+          <div class="src">Live: BAG (gebruiksdoel binnen de contour) + REV + DSO</div>
+          <div class="go">Open de kaart →</div>
+        </a>
+
+        <a class="card live" href="/viewer">
+          <div class="top"><h3>REV-viewer</h3><span class="pill actief">actief</span></div>
+          <p>Risicovolle productiefaciliteiten op de kaart, met AI-duiding per object. De bron
+             levert lat,lon en splitst over zes sector-collections; de connector zet dat recht.</p>
+          <div class="src">Bron: REV via PDOK OGC API Features</div>
+          <div class="go">Open viewer →</div>
+        </a>
+
+        <a class="card live" href="/wfs-kwaliteit">
+          <div class="top"><h3>Datakwaliteitsscan REV</h3><span class="pill actief">actief</span></div>
+          <p>Live scan over álle REV-WFS-lagen: exacte tellingen per bronhouder en activiteit, en
+             steekproefmetingen op geometrie, lege velden en conformiteit aan IMEV 3.0.2.</p>
+          <div class="src">Een koude scan duurt een minuut of anderhalf — daarna gecachet</div>
+          <div class="go">Start de scan →</div>
+        </a>
+
+        <a class="card live" href="/datavraag">
+          <div class="top"><h3>Datavraag-chatbot</h3><span class="pill actief">actief</span></div>
+          <p>Stel in taal een datavraag; de bot schrijft SPARQL op een linked-data-laag.
+             Bijvoorbeeld: "hoeveel productiefaciliteiten liggen bij een school?"</p>
+          <div class="src">Bron: eigen REV-LD + Kadaster KKG (SPARQL)</div>
+          <div class="go">Stel een vraag →</div>
+        </a>
+      </div>
+    </section>
+    <section id="afval">
+      <div class="section-title">Thema · Afval, en gepland: lucht</div>
+      <div class="grid">
+
+        <a class="card live" href="/afval">
+          <div class="top"><h3>Afval &amp; circulariteit</h3><span class="pill actief">actief</span></div>
+          <p>Afvalindicatoren per provincie op de kaart, met trend, een duiding met doorkijk naar
+             2035 en een chatbot die de database in natuurlijke taal bevraagt — read-only SQL,
+             zichtbaar meegeleverd.</p>
+          <div class="src">CBS 83558NED + CLO/Afvalfonds/LMA in een DuckDB-datamodel</div>
+          <div class="go">Open dashboard →</div>
+        </a>
+
+        <div class="card">
+          <div class="top"><h3>Lucht</h3><span class="pill binnenkort">gepland</span></div>
+          <p>Burger- en gevalideerde luchtmetingen op de kaart, met trend.</p>
+          <div class="src">Bron: Samen Meten · Luchtmeetnet</div>
+        </div>
+      </div>
+    </section>
+    <section id="kennis">
+      <div class="section-title">Kennisbasis leefomgeving · <a href="/kennis" class="meer">indeling per thema →</a></div>
+      <div style="background: var(--panel); border: 1px solid var(--border);
+                  border-left: 3px solid #c98a4b; border-radius: 10px; padding: 20px 22px;">
+        <p style="font-size: 16px; color: #eafff6; font-weight: 700; margin-bottom: 10px;">
+          Vijf rapporten over VTH, als één doorzoekbaar dossier met de bron erbij.
+        </p>
+        <p style="color: var(--muted); max-width: 820px;">
+          Het Rli-advies <b style="color:#eafff6">Toezicht met vertrouwen</b>, het achtste
+          VTH-onderzoek van de ILT, het tweede reflectierapport van de Evaluatiecommissie
+          Omgevingswet, het Rekenkameronderzoek naar industriële lozingen en de kabinetsreactie
+          — niet samengevat maar ontsloten. Elke
+          bevinding draagt een <b style="color:#eafff6">letterlijk citaat en het paginanummer</b>,
+          en bij het openen van de pagina wordt nagerekend dat dat citaat daar werkelijk staat.
+          De plaat eronder is de maquette van het eindbeeld: elk blokje krijgt de bevindingen
+          die erop van toepassing zijn, dus "wat betekent dat blokje" krijgt een antwoord uit
+          een rapport in plaats van een architectuurdefinitie.
+        </p>
+        <p style="color: var(--muted); max-width: 820px; margin-top: 10px;">
+          Gebouwd op wat er al stond: dezelfde embeddings en vectorstore als de
+          vergunningen-chatbot, dezelfde triple-store als de kennisgraaf, en dezelfde scheiding
+          tussen bron en eigen lezing die dit lab overal aanhoudt. De scherpste spanning in het
+          dossier: het kabinet schrijft dat bij complexe bedrijven
+          de vergunning voor het hele bedrijf van kracht blijft — en juist daar meet de ILT dat
+          <b style="color:#eafff6">geen enkele omgevingsdienst de afgesproken actualiteit
+          haalt</b>.
+        </p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px">
+          <a href="/kennisbasis" style="display:inline-flex; align-items:center; gap:7px;
+             padding:9px 16px; border-radius:9px; font-size:13.5px; font-weight:700;
+             color:#042; background:linear-gradient(135deg, var(--accent), var(--accent2));">
+            Open de kennisbasis →
+          </a>
+        </div>
+        <p style="color: var(--dim); font-size: 12px; margin-top: 14px;">
+          Eerste dossier: bevindingen VTH. De documenten staan op de dataschijf, niet in de
+          broncode; de pagina zegt zelf hoeveel citaten gecontroleerd zijn en of de index er is.
+        </p>
+      </div>
+    </section>
+    <section>
+      <div class="section-title">Kennisbasis · instrumenten</div>
+      <div class="grid">
+
+        <a class="card live" href="/chatbot">
+          <div class="top"><h3>Vergunningen-chatbot</h3><span class="pill actief">actief</span></div>
+          <p>"Welke regels gelden voor activiteit X op locatie Y?" — met bronverwijzing, disclaimer
+             en vangnet. Bij twijfel zegt hij dat de context geen antwoord geeft.</p>
+          <div class="src">Bron: DSO Toepasbare Regels + IPLO, via een lokale RAG-index</div>
+          <div class="go">Open chatbot →</div>
+        </a>
+      </div>
+    </section>
+    <section>
+      <div class="section-title">Over het lab</div>
+      <div class="grid">
 
         <a class="card live" href="/roadmap">
           <div class="top"><h3>Roadmap &amp; stelselkwaliteit</h3><span class="pill actief">actief</span></div>
@@ -399,16 +444,10 @@
           <div class="src">De balans van het lab</div>
           <div class="go">Bekijk de roadmap →</div>
         </a>
-
-        <div class="card">
-          <div class="top"><h3>Lucht</h3><span class="pill binnenkort">gepland</span></div>
-          <p>Burger- en gevalideerde luchtmetingen op de kaart, met trend.</p>
-          <div class="src">Bron: Samen Meten · Luchtmeetnet</div>
-        </div>
-
       </div>
     </section>
   </div>
+
 
   <footer>
     <div class="wrap">
@@ -419,5 +458,76 @@
       </p>
     </div>
   </footer>
+
+  <script>
+    // De indeling en de matrix komen uit /api/structuur: één bron voor de hoofdbalk, de hubs en dit.
+    const esc = s => String(s ?? "").replace(/[&<>"']/g,
+      c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+    let S = null;
+
+    function indeling() {
+      const t = S.telling.per_tab, tab = id => S.tabs.find(x => x.id === id);
+      const thema = id => `<a class="thema" href="${esc(tab(id).pad)}"><b>${esc(tab(id).label)}</b>` +
+        `<span>${esc(t[id])} pagina's</span></a>`;
+      const gepland = S.gepland.map(g => `<div class="thema gepland"><b>${esc(g.thema)}</b>` +
+        `<span>gepland</span></div>`).join("");
+      document.getElementById("indeling-blokken").innerHTML = [
+        `<div class="iblok"><h4><a href="/uitleg">Uitleg →</a></h4><p>${esc(t.uitleg)} pagina's: de ` +
+          `VTH-kapstok, de modellen en hun vergelijkingen, de begrippen, en hoe het lab werkt.</p></div>`,
+        `<div class="iblok"><h4>Thema's — labs en informatieproducten</h4><div class="themas">` +
+          ["water", "geluid", "ev", "afval"].map(thema).join("") + gepland + `</div></div>`,
+        `<div class="iblok"><h4><a href="/kennis">Kennisbasis →</a></h4><p>${esc(S.telling.kennis)} ` +
+          `kennisbronnen, ingedeeld per thema; de meeste gaan over VTH als geheel.</p></div>`,
+      ].join("");
+    }
+
+    function matrix() {
+      const alleenBrug = document.getElementById("alleen-bruggen").checked;
+      const M = S.matrix, kop = {modellen: "Modellen", bronnen: "Bronnen", kennis: "Kennis"};
+      let html = `<thead><tr><th style="text-align:left"></th>` +
+        M.kolommen.map(k => `<th><a href="${esc(k.pad)}">${esc(k.label)}</a></th>`).join("") +
+        `<th title="Aantal thema's">thema's</th></tr></thead><tbody>`;
+      let n = 0;
+      for (const soort of ["modellen", "bronnen", "kennis"]) {
+        const rijen = M.rijen.filter(r => r.soort === soort && (!alleenBrug || r.brug));
+        if (!rijen.length) continue;
+        html += `<tr class="groep"><td colspan="${M.kolommen.length + 2}">${esc(kop[soort])}</td></tr>`;
+        for (const r of rijen) {
+          n++;
+          html += `<tr><td class="lbl">${r.brug ? '<span class="brugmerk">● </span>' : ""}${esc(r.label)}</td>` +
+            M.kolommen.map(k => {
+              const c = r.cellen[k.id];
+              return c.length ? `<td><button class="${esc(soort)}" data-rij="${esc(soort)}:${esc(r.id)}" ` +
+                `data-kol="${esc(k.id)}" aria-pressed="false" title="${esc(c.map(x => x.titel).join(" · "))}">` +
+                `${esc(c.length)}</button></td>` : `<td class="nul">·</td>`;
+            }).join("") + `<td>${esc(r.themas.length)}</td></tr>`;
+        }
+      }
+      document.getElementById("matrix").innerHTML = html + "</tbody>";
+      document.getElementById("m-telling").textContent =
+        `${n} rijen · ${S.telling.bruggen} verbinden twee of meer thema's · ${S.telling.paginas} pagina's`;
+      document.getElementById("m-detail").hidden = true;
+    }
+
+    document.getElementById("matrix").addEventListener("click", e => {
+      const b = e.target.closest("button[data-rij]");
+      if (!b) return;
+      const [soort, id] = b.dataset.rij.split(":");
+      const r = S.matrix.rijen.find(x => x.soort === soort && x.id === id);
+      const k = S.matrix.kolommen.find(x => x.id === b.dataset.kol);
+      document.querySelectorAll(".matrix button[aria-pressed=true]").forEach(x => x.setAttribute("aria-pressed", "false"));
+      b.setAttribute("aria-pressed", "true");
+      const d = document.getElementById("m-detail");
+      d.innerHTML = `<b style="color:#eafff6">${esc(r.label)}</b> bij <b style="color:#eafff6">${esc(k.label)}</b>: ` +
+        r.cellen[k.id].map(x => `<a href="${esc(x.pad)}">${esc(x.titel)}</a>`).join(" · ");
+      d.hidden = false;
+    });
+    document.getElementById("alleen-bruggen").addEventListener("change", matrix);
+
+    fetch("/api/structuur").then(r => r.ok ? r.json() : Promise.reject(new Error(`HTTP ${esc(r.status)}`)))
+      .then(d => { S = d; indeling(); matrix(); })
+      .catch(e => { document.getElementById("indeling-blokken").innerHTML =
+        `<p class="laden">De indeling kon niet geladen worden (${esc(e.message)}).</p>`; });
+  </script>
 </body>
 </html>

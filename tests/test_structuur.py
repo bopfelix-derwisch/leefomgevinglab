@@ -1,0 +1,125 @@
+"""De indeling van het lab staat op één plek; deze tests houden haar volledig en consistent."""
+import re
+from pathlib import Path
+
+import pytest
+from fastapi.responses import HTMLResponse
+from fastapi.testclient import TestClient
+
+from leefomgevinglab.geluidsmeter.api import app
+from leefomgevinglab.usecases import structuur as s
+
+STATIC = Path(__file__).resolve().parents[1] / "src" / "leefomgevinglab" / "static"
+
+
+@pytest.fixture
+def c(monkeypatch):
+    monkeypatch.setattr("leefomgevinglab.geluidsmeter.api._config", {}, raising=False)
+    return TestClient(app)
+
+
+def _html_routes():
+    return [r.path for r in app.routes
+            if getattr(r, "response_class", None) is HTMLResponse and "{" not in r.path]
+
+
+def test_elke_pagina_heeft_een_plek_in_de_indeling():
+    """Een nieuwe pagina zonder plek valt hier op, in plaats van alleen op home te belanden."""
+    bekend = {p["pad"] for p in s.paginas()} | {t["pad"] for t in s.TABS}
+    zonder = [p for p in _html_routes() if p not in bekend]
+    assert not zonder, f"pagina's zonder tab in structuur.py: {zonder}"
+
+
+def test_elke_ingedeelde_pagina_bestaat():
+    routes = set(_html_routes())
+    assert not [p["pad"] for p in s.paginas() if p["pad"] not in routes]
+
+
+def test_paden_zijn_uniek_en_sleutels_bestaan():
+    ps = s.paginas()
+    pads = [p["pad"] for p in ps]
+    assert len(pads) == len(set(pads))
+    for p in ps:
+        assert p["tab"] in s.KOLOMMEN and p["soort"] in s.SOORTEN, p["pad"]
+        assert set(p["ook"]) <= set(s.KOLOMMEN) and p["tab"] not in p["ook"], p["pad"]
+        assert set(p["modellen"]) <= set(s.MODELLEN), p["pad"]
+        assert set(p["bronnen"]) <= set(s.BRONNEN), p["pad"]
+        assert set(p["kennis"]) <= set(s.KENNIS), p["pad"]
+
+
+def test_elke_live_waterbron_is_vertaald_of_intern():
+    assert s.onbekende_water_bronnen() == []
+
+
+def test_waterbronnen_komen_uit_de_water_hub():
+    kaart = next(p for p in s.paginas() if p["pad"] == "/waterruimte")
+    assert {"atlas", "dso", "krw", "pdok"} <= set(kaart["bronnen"])
+    assert kaart["herkomst"].startswith("bronnen uit water_hub")
+
+
+def test_kennisbasisrapporten_komen_uit_de_kennisbasis():
+    from leefomgevinglab.kennisbasis import bronnen
+    assert s.KB_RAPPORTEN == [b["id"] for b in bronnen.BRONNEN]
+    assert s.KENNIS["ar"]["thema"] == "water"
+
+
+def test_matrix_telt_wat_de_paginas_zeggen():
+    m = s.matrix()
+    assert [k["id"] for k in m["kolommen"]] == s.KOLOMMEN
+    rij = next(r for r in m["rijen"] if r["soort"] == "bronnen" and r["id"] == "rev")
+    verwacht = {p["pad"] for p in s.paginas() if "rev" in p["bronnen"]}
+    assert {x["pad"] for c in rij["cellen"].values() for x in c} == verwacht
+    for r in m["rijen"]:
+        assert r["brug"] == (len(r["themas"]) > 1)
+    assert s.telling()["ongebruikt"] == []
+
+
+def test_kennis_per_thema_toont_ook_lege_themas():
+    k = s.tab_overzicht("kennis")["kennis_per_thema"]
+    assert [g["thema"] for g in k] == ["overstijgend", *s.THEMAS]
+    assert any(not g["items"] for g in k), "verwacht een leeg thema; zo niet, pas deze test aan"
+
+
+def test_hoofdbalk_staat_er_een_keer_met_de_juiste_tab(c):
+    r = c.get("/vth")
+    assert r.text.count('id="lab-hoofdbalk"') == 1
+    actief = re.search(r'<a href="([^"]+)" class="actief"', r.text).group(1)
+    assert actief == "/uitleg"
+    assert re.search(r'<a href="/water" class="actief"', c.get("/maaskaart").text)
+
+
+def test_hoofdbalk_niet_op_schermvullende_paginas_en_niet_in_json(c):
+    assert 'lab-hoofdbalk' not in c.get("/semantiek").text
+    assert c.get("/api/structuur").json()["telling"]["paginas"] == len(s.paginas())
+
+
+def test_met_hoofdbalk_is_idempotent():
+    eens = s.met_hoofdbalk(b"<html><body class='x'><p>a</p></body></html>", "/geluid")
+    assert s.met_hoofdbalk(eens, "/geluid") == eens
+    assert eens.count(b'id="lab-hoofdbalk"') == 1
+
+
+@pytest.mark.parametrize("pad,tab", [("/uitleg", "uitleg"), ("/geluid", "geluid"),
+                                     ("/externe-veiligheid", "ev"), ("/kennis", "kennis")])
+def test_hubs_en_hun_api(c, pad, tab):
+    r = c.get(pad)
+    assert r.status_code == 200 and "/api/structuur/" in r.text
+    assert s.TAB[tab]["pad"] == pad
+    d = c.get(f"/api/structuur/{tab}").json()
+    assert d["groepen"] and d["tab"]["id"] == tab
+    assert c.get("/api/structuur/bestaatniet").status_code == 404
+
+
+def test_home_draagt_indeling_en_matrix():
+    html = (STATIC / "index.html").read_text()
+    assert 'id="matrix"' in html and 'fetch("/api/structuur")' in html
+    for pad in ("/uitleg", "/geluid", "/externe-veiligheid", "/kennis", "/water"):
+        assert f'href="{pad}"' in html or pad in s.TAB.get("water", {}).get("pad", ""), pad
+    assert "<nav>" not in html, "de hoofdbalk vervangt de nav van home"
+
+
+@pytest.mark.parametrize("pad", [STATIC / "thema.html", STATIC / "index.html"])
+def test_paginas_ontsnappen_alle_tekst(pad):
+    html = pad.read_text()
+    script = html[html.rindex("const esc"):]
+    assert not re.findall(r"\$\{(?:r|s|b|e|x|k|g|p|it|t|c|d)\.\w+(?:\.\w+)?\}", script)

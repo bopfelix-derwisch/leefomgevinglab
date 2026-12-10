@@ -81,6 +81,7 @@ from leefomgevinglab.usecases.toezicht import vraag as toezicht_vraag
 from leefomgevinglab.usecases.toezicht import graafbouw as toezicht_graafbouw
 from leefomgevinglab.usecases.wasstraat import dossier as wasstraat_dossier_mod
 from leefomgevinglab.kennisbasis import dossier as kennisbasis_dossier
+from leefomgevinglab.usecases import structuur as structuur_mod
 from leefomgevinglab.kennisbasis import index as kennisbasis_index
 import re
 from functools import lru_cache, partial
@@ -136,6 +137,26 @@ app = FastAPI(title="LeefomgevingLab API", version="0.1.0")
 _static_dir = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=str(_static_dir)), name="static")
 _config: dict = {}
+
+
+@app.middleware("http")
+async def _hoofdbalk(request, call_next):
+    """Zet de hoofdindeling (Home · Uitleg · thema's · Kennisbasis) bovenaan elke HTML-pagina.
+
+    De indeling staat op één plek, in `structuur.py`; de pagina's houden hun eigen nav als
+    lokale navigatie. Alleen GET, alleen HTML, en niet onder /api of /static.
+    """
+    response = await call_next(request)
+    pad = request.url.path
+    if (request.method != "GET" or pad.startswith(("/api/", "/static/"))
+            or not response.headers.get("content-type", "").startswith("text/html")
+            or response.status_code != 200):
+        return response
+    body = b"".join([chunk async for chunk in response.body_iterator])
+    headers = {k: v for k, v in response.headers.items() if k.lower() != "content-length"}
+    from starlette.responses import Response as _Response
+    return _Response(structuur_mod.met_hoofdbalk(body, pad), status_code=response.status_code,
+                     headers=headers)
 
 
 @app.on_event("startup")
@@ -582,6 +603,29 @@ def digiv_page():
 def api_digiv():
     """Het afgeleide Digi-V-model, de vergelijking en de eerste bevindingen."""
     return digiv_mod.analyse()
+
+
+@app.get("/uitleg", response_class=HTMLResponse)
+@app.get("/geluid", response_class=HTMLResponse)
+@app.get("/externe-veiligheid", response_class=HTMLResponse)
+@app.get("/kennis", response_class=HTMLResponse)
+def thema_hub_page():
+    """Hub per hoofdtab; welke tab volgt uit het pad, de inhoud uit /api/structuur/{tab}."""
+    return (Path(__file__).parent.parent / "static" / "thema.html").read_text()
+
+
+@app.get("/api/structuur")
+def api_structuur():
+    """De indeling van het lab: tabs, pagina's, en de matrix van thema's tegen modellen, bronnen en kennis."""
+    return structuur_mod.overzicht()
+
+
+@app.get("/api/structuur/{tab}")
+def api_structuur_tab(tab: str):
+    try:
+        return structuur_mod.tab_overzicht(tab)
+    except KeyError:
+        raise HTTPException(404, f"onbekende tab: {tab}")
 
 
 @app.get("/imgeluid", response_class=HTMLResponse)

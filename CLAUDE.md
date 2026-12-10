@@ -211,6 +211,19 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   `VoorschriftActiviteitInstallatie` bestaat in de API maar het beheerscherm activiteiten is leeg;
   emissie/immissie is één tekstveld; "Grondslag" = vijf domeinen, geen wetsartikel. `LEVERT`:
   4 ja / 4 deels / 4 nee. Elke vergelijkingsregel noemt Digi-V-velden; een test eist dat ze bestaan.
+- 🚧 **Indeling van het lab (`structuur.py`, `/api/structuur`, hubs `/uitleg` `/geluid`
+  `/externe-veiligheid` `/kennis`, 2026-12-10):** één bron voor de hoofdindeling Home · Uitleg ·
+  Water · Geluid · Externe veiligheid · Afval · Kennisbasis. Een middleware in `api.py` zet de
+  **hoofdbalk** direct na `<body>` op elke HTML-pagina (niet op `ZONDER_BALK`: semantiek,
+  waterpresentatie, docs); pagina's houden hun eigen nav als lokale nav. De balk gebruikt
+  `aria-current="true"`, niet `"page"` — de water-subnav telt `aria-current="page"` en mag er
+  één houden. Home toont de indeling en een **matrix** tab × (modellen, bronnen, kennis); een
+  rij die ≥2 thema's raakt is een "brug". Bronnen van waterpagina's komen uit
+  `water_hub.LEDEN[*].live` (via `_WATER_BRON`), de rest is per pagina uitgeschreven.
+  **Nieuwe pagina = ook een regel in `structuur.py`**, anders faalt
+  `test_elke_pagina_heeft_een_plek_in_de_indeling`. Afval is als vierde thema toegevoegd (stond
+  niet in de vraag, maar /afval had anders geen plek); geluid en externe veiligheid hebben in de
+  kennisbasis nog (bijna) niets en de hub laat dat zien.
 - 🚧 **IMGeluid en het geluidregister (`/imgeluid`, `/api/imgeluid`, `/api/imgeluid/meting`, 2026-12-09):**
   informatiemodel van de CVGG (RIVM) naast REV/rMBA/Digi-V. Momentopname van de **vastgestelde
   catalogus IMGeluid 4.0** (`docs.geostandaarden.nl/cvgg/def-im-img-20261015/`; de vaste link
