@@ -141,7 +141,7 @@ _config: dict = {}
 
 @app.middleware("http")
 async def _hoofdbalk(request, call_next):
-    """Zet de hoofdindeling (Home · Uitleg · thema's · Kennisbasis) bovenaan elke HTML-pagina.
+    """Zet de hoofdindeling (Home · Eenheid van taal · thema's · Kennisbasis) bovenaan elke HTML-pagina.
 
     De indeling staat op één plek, in `structuur.py`; de pagina's houden hun eigen nav als
     lokale navigatie. Alleen GET, alleen HTML, en niet onder /api of /static.
@@ -605,13 +605,19 @@ def api_digiv():
     return digiv_mod.analyse()
 
 
-@app.get("/uitleg", response_class=HTMLResponse)
+@app.get("/eenheid-van-taal", response_class=HTMLResponse)
 @app.get("/geluid", response_class=HTMLResponse)
 @app.get("/externe-veiligheid", response_class=HTMLResponse)
 @app.get("/kennis", response_class=HTMLResponse)
 def thema_hub_page():
     """Hub per hoofdtab; welke tab volgt uit het pad, de inhoud uit /api/structuur/{tab}."""
     return (Path(__file__).parent.parent / "static" / "thema.html").read_text()
+
+
+@app.get("/uitleg")
+def uitleg_oud():
+    """De tab heette kort "Uitleg"; die link stond een dag live."""
+    return RedirectResponse("/eenheid-van-taal", status_code=301)
 
 
 @app.get("/api/structuur")

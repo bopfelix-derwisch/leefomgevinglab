@@ -84,7 +84,7 @@ def test_hoofdbalk_staat_er_een_keer_met_de_juiste_tab(c):
     r = c.get("/vth")
     assert r.text.count('id="lab-hoofdbalk"') == 1
     actief = re.search(r'<a href="([^"]+)" class="actief"', r.text).group(1)
-    assert actief == "/uitleg"
+    assert actief == "/eenheid-van-taal"
     assert re.search(r'<a href="/water" class="actief"', c.get("/maaskaart").text)
 
 
@@ -99,7 +99,7 @@ def test_met_hoofdbalk_is_idempotent():
     assert eens.count(b'id="lab-hoofdbalk"') == 1
 
 
-@pytest.mark.parametrize("pad,tab", [("/uitleg", "uitleg"), ("/geluid", "geluid"),
+@pytest.mark.parametrize("pad,tab", [("/eenheid-van-taal", "taal"), ("/geluid", "geluid"),
                                      ("/externe-veiligheid", "ev"), ("/kennis", "kennis")])
 def test_hubs_en_hun_api(c, pad, tab):
     r = c.get(pad)
@@ -113,7 +113,7 @@ def test_hubs_en_hun_api(c, pad, tab):
 def test_home_draagt_indeling_en_matrix():
     html = (STATIC / "index.html").read_text()
     assert 'id="matrix"' in html and 'fetch("/api/structuur")' in html
-    for pad in ("/uitleg", "/geluid", "/externe-veiligheid", "/kennis", "/water"):
+    for pad in ("/eenheid-van-taal", "/geluid", "/externe-veiligheid", "/kennis", "/water"):
         assert f'href="{pad}"' in html or pad in s.TAB.get("water", {}).get("pad", ""), pad
     assert "<nav>" not in html, "de hoofdbalk vervangt de nav van home"
 
@@ -123,3 +123,8 @@ def test_paginas_ontsnappen_alle_tekst(pad):
     html = pad.read_text()
     script = html[html.rindex("const esc"):]
     assert not re.findall(r"\$\{(?:r|s|b|e|x|k|g|p|it|t|c|d)\.\w+(?:\.\w+)?\}", script)
+
+
+def test_oude_uitleg_link_verwijst_door(c):
+    r = c.get("/uitleg", follow_redirects=False)
+    assert r.status_code == 301 and r.headers["location"] == "/eenheid-van-taal"

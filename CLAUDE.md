@@ -211,8 +211,8 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   `VoorschriftActiviteitInstallatie` bestaat in de API maar het beheerscherm activiteiten is leeg;
   emissie/immissie is één tekstveld; "Grondslag" = vijf domeinen, geen wetsartikel. `LEVERT`:
   4 ja / 4 deels / 4 nee. Elke vergelijkingsregel noemt Digi-V-velden; een test eist dat ze bestaan.
-- 🚧 **Indeling van het lab (`structuur.py`, `/api/structuur`, hubs `/uitleg` `/geluid`
-  `/externe-veiligheid` `/kennis`, 2026-12-10):** één bron voor de hoofdindeling Home · Uitleg ·
+- 🚧 **Indeling van het lab (`structuur.py`, `/api/structuur`, hubs `/eenheid-van-taal` `/geluid`
+  `/externe-veiligheid` `/kennis`, 2026-12-10):** één bron voor de hoofdindeling Home · Eenheid van taal ·
   Water · Geluid · Externe veiligheid · Afval · Kennisbasis. Een middleware in `api.py` zet de
   **hoofdbalk** direct na `<body>` op elke HTML-pagina (niet op `ZONDER_BALK`: semantiek,
   waterpresentatie, docs); pagina's houden hun eigen nav als lokale nav. De balk gebruikt

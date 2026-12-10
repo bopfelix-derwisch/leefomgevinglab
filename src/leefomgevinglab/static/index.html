@@ -172,8 +172,8 @@
         </p>
       </div>
     </section>
-    <section id="uitleg">
-      <div class="section-title">Uitleg — modellen, kapstok en begrippen · <a href="/uitleg" class="meer">alles onder Uitleg →</a></div>
+    <section id="taal">
+      <div class="section-title">Eenheid van taal — kapstok, modellen en begrippen · <a href="/eenheid-van-taal" class="meer">alles onder Eenheid van taal →</a></div>
       <div class="grid">
 
         <a class="card live" href="/vth">
@@ -472,7 +472,7 @@
       const gepland = S.gepland.map(g => `<div class="thema gepland"><b>${esc(g.thema)}</b>` +
         `<span>gepland</span></div>`).join("");
       document.getElementById("indeling-blokken").innerHTML = [
-        `<div class="iblok"><h4><a href="/uitleg">Uitleg →</a></h4><p>${esc(t.uitleg)} pagina's: de ` +
+        `<div class="iblok"><h4><a href="/eenheid-van-taal">Eenheid van taal →</a></h4><p>${esc(t.taal)} pagina's: de ` +
           `VTH-kapstok, de modellen en hun vergelijkingen, de begrippen, en hoe het lab werkt.</p></div>`,
         `<div class="iblok"><h4>Thema's — labs en informatieproducten</h4><div class="themas">` +
           ["water", "geluid", "ev", "afval"].map(thema).join("") + gepland + `</div></div>`,

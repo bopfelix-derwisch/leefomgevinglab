@@ -7,8 +7,8 @@ hoofdbalk bovenaan elke pagina, de thema-hubs en de matrix op home worden eruit 
 
 Indeling, en waarom zo:
 
-* **Uitleg**: de modellen, de VTH-kapstok en de begrippen. Dat is het gereedschap waarmee
-  de thema's gelezen worden, dus het staat vóór de thema's en niet erin.
+* **Eenheid van taal**: de VTH-kapstok, de modellen en de begrippen. Dat is wat de thema's
+  delen, dus het staat vóór de thema's en niet erin.
 * **Thema's**: water, geluid, externe veiligheid en afval, met daarbinnen de labs en de
   informatieproducten. Afval stond niet in de oorspronkelijke vraag, maar zonder dat thema
   heeft /afval geen plek.
@@ -32,11 +32,12 @@ from leefomgevinglab.usecases import water_hub
 
 TABS = [
     {"id": "home", "pad": "/", "label": "Home", "groep": "home"},
-    {"id": "uitleg", "pad": "/uitleg", "label": "Uitleg", "groep": "uitleg",
-     "titel": "Modellen, kapstok en begrippen",
-     "intro": "Het gereedschap waarmee de thema's gelezen worden: de VTH-kapstok van Geonovum, "
-              "de informatiemodellen die tegen elkaar en tegen de data worden gehouden, en de "
-              "begrippen uit de Stelselcatalogus. Plus hoe het lab zelf werkt."},
+    {"id": "taal", "pad": "/eenheid-van-taal", "label": "Eenheid van taal", "groep": "taal",
+     "titel": "Eenheid van taal: kapstok, modellen en begrippen",
+     "intro": "Wat de thema's gemeen hebben: de VTH-kapstok van Geonovum, de informatiemodellen "
+              "die tegen elkaar en tegen de data worden gehouden, en de begrippen uit de "
+              "Stelselcatalogus. Waar die taal niet eenduidig is, lopen de thema's uit elkaar. "
+              "Plus hoe het lab zelf werkt."},
     {"id": "water", "pad": "/water", "label": "Water", "groep": "thema",
      "titel": "Water",
      "intro": "Wie mag wat lozen op de Maas, en hoeveel ruimte is er nog? Het grootste dossier "
@@ -154,7 +155,7 @@ _WATER_EXTRA = {
     "kaart": {"modellen": ["stop"]},
     "knelpunten": {"kennis": ["balo"], "ook": ["ev", "kennis"]},
     "kmg": {"modellen": ["stop"], "bronnen": ["wkp"]},
-    "model": {"modellen": ["aquo", "cim", "lozing"], "soort": "model", "ook": ["uitleg"]},
+    "model": {"modellen": ["aquo", "cim", "lozing"], "soort": "model", "ook": ["taal"]},
     "kennisgraaf": {"modellen": ["aquo"], "ook": ["kennis"]},
     "wasstraat": {"modellen": ["aquo"]},
     "toezicht": {"modellen": ["aquo"]},
@@ -172,44 +173,44 @@ _WATER_SOORT = {
 }
 
 _EIGEN = [
-    # -- uitleg ---------------------------------------------------------------------------------
-    {"pad": "/vth", "titel": "VTH-kapstok", "tab": "uitleg", "soort": "model",
+    # -- eenheid van taal ---------------------------------------------------------------------------------
+    {"pad": "/vth", "titel": "VTH-kapstok", "tab": "taal", "soort": "model",
      "kort": "CIM-VTH-Flo als kapstok over alle use-cases: welke views raken we met echte data?",
      "modellen": ["cim"], "ook": ["water", "ev"]},
-    {"pad": "/modellen", "titel": "Een informatiemodel is geen datamodel", "tab": "uitleg",
+    {"pad": "/modellen", "titel": "Een informatiemodel is geen datamodel", "tab": "taal",
      "soort": "model", "kort": "CIM-VTH-Flo, IMEV en het GIR naast elkaar: waarop kun je joinen?",
      "modellen": ["cim", "imev", "gir"], "bronnen": ["rev"], "ook": ["ev"]},
-    {"pad": "/rmba", "titel": "CIM-VTH-Flo, het rMBA en het REV", "tab": "uitleg",
+    {"pad": "/rmba", "titel": "CIM-VTH-Flo, het rMBA en het REV", "tab": "taal",
      "soort": "model", "kort": "Wat van het REV in het rMBA landt, en de twee leervragen.",
      "modellen": ["cim", "rmba", "imev"], "bronnen": ["rev"], "kennis": ["rmbasa"],
      "ook": ["ev"]},
-    {"pad": "/digiv", "titel": "Digi-V: de altijd actuele vergunning", "tab": "uitleg",
+    {"pad": "/digiv", "titel": "Digi-V: de altijd actuele vergunning", "tab": "taal",
      "soort": "model", "kort": "De vergunning zelf, met historie, maar zonder stelselsleutel.",
      "modellen": ["digiv", "cim", "imev"]},
-    {"pad": "/imgeluid", "titel": "IMGeluid en het geluidregister", "tab": "uitleg",
+    {"pad": "/imgeluid", "titel": "IMGeluid en het geluidregister", "tab": "taal",
      "soort": "model", "kort": "De norm als getal, norm en naleving in één model, geen bedrijf.",
      "modellen": ["imgeluid", "imev", "rmba", "digiv"], "bronnen": ["cvgg"],
      "kennis": ["cvggstd"], "ook": ["geluid"]},
-    {"pad": "/vth-bronnen", "titel": "Bronnenkaart CIM-VTH", "tab": "uitleg", "soort": "lab",
+    {"pad": "/vth-bronnen", "titel": "Bronnenkaart CIM-VTH", "tab": "taal", "soort": "lab",
      "kort": "34 registraties gekoppeld aan de objecttypen, met een live endpoint-check.",
      "modellen": ["cim"], "bronnen": ["rev", "dso"]},
-    {"pad": "/begrippen", "titel": "Begrippen", "tab": "uitleg", "soort": "uitleg",
+    {"pad": "/begrippen", "titel": "Begrippen", "tab": "taal", "soort": "uitleg",
      "kort": "De termen van het lab live opgezocht in de Stelselcatalogus.",
      "bronnen": ["stelsel"], "ook": ["kennis"]},
-    {"pad": "/semantiek", "titel": "Semantische browser", "tab": "uitleg", "soort": "uitleg",
+    {"pad": "/semantiek", "titel": "Semantische browser", "tab": "taal", "soort": "uitleg",
      "kort": "IMX-Geo en IMEV en hun koppelingen als 3D-netwerk.",
      "modellen": ["imx", "imev"]},
-    {"pad": "/maquette", "titel": "Doorsnede van de leefomgeving", "tab": "uitleg",
+    {"pad": "/maquette", "titel": "Doorsnede van de leefomgeving", "tab": "taal",
      "soort": "uitleg", "kort": "De maquette van het eindbeeld, ook de plaat onder de "
                                "kennisbasis.", "kennis": KB_RAPPORTEN, "ook": ["kennis"]},
-    {"pad": "/poc", "titel": "POC: datavragen op linked data", "tab": "uitleg",
+    {"pad": "/poc", "titel": "POC: datavragen op linked data", "tab": "taal",
      "soort": "uitleg", "kort": "Hoe RAG, LLM en SPARQL samen een informatievraag beantwoorden.",
      "modellen": ["imev"], "bronnen": ["rev", "kkg"]},
-    {"pad": "/demo", "titel": "Rondleiding", "tab": "uitleg", "soort": "over",
+    {"pad": "/demo", "titel": "Rondleiding", "tab": "taal", "soort": "over",
      "kort": "Twaalf stops door het lab, ongeveer tien minuten."},
-    {"pad": "/roadmap", "titel": "Roadmap en stelselkwaliteit", "tab": "uitleg", "soort": "over",
+    {"pad": "/roadmap", "titel": "Roadmap en stelselkwaliteit", "tab": "taal", "soort": "over",
      "kort": "Per bron wat schoon werkt en waar het schuurt."},
-    {"pad": "/kwaliteit", "titel": "Kwaliteit per POC", "tab": "uitleg", "soort": "over",
+    {"pad": "/kwaliteit", "titel": "Kwaliteit per POC", "tab": "taal", "soort": "over",
      "kort": "Hoe zeker elke POC is, en waarop dat berust."},
     # -- externe veiligheid ---------------------------------------------------------------------
     {"pad": "/dvth", "titel": "Doelbeeld D-VTH", "tab": "ev", "soort": "informatieproduct",
@@ -223,7 +224,7 @@ _EIGEN = [
      "modellen": ["imev"], "bronnen": ["rev"]},
     {"pad": "/wfs-kwaliteit", "titel": "Datakwaliteitsscan REV", "tab": "ev", "soort": "lab",
      "kort": "Live scan over alle REV-lagen, met conformiteit aan IMEV.",
-     "modellen": ["imev"], "bronnen": ["rev"], "ook": ["uitleg"]},
+     "modellen": ["imev"], "bronnen": ["rev"], "ook": ["taal"]},
     {"pad": "/datavraag", "titel": "Datavraag-chatbot", "tab": "ev", "soort": "instrument",
      "kort": "Een datavraag in taal, beantwoord met SPARQL op linked data.",
      "modellen": ["imev"], "bronnen": ["rev", "kkg"]},
