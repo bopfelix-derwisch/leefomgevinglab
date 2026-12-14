@@ -1,0 +1,22 @@
+[Unit]
+Description=LeefomgevingLab — llama-server embeddings (bge-m3)
+After=network.target
+
+[Service]
+Type=simple
+User=bob
+WorkingDirectory=/home/bob
+ExecStart=/home/bob/llama.cpp/build/bin/llama-server \
+  --model /mnt/nvme/nvme/models/bge-m3/bge-m3-FP16.gguf \
+  --embeddings \
+  --host 127.0.0.1 \
+  --port 8082 \
+  --ctx-size 8192 \
+  --n-gpu-layers 99 \
+  --threads 4 \
+  --log-disable
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
