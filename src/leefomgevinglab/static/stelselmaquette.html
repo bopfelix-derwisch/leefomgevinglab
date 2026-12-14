@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LeefomgevingLab — Stelselmaquette: waar de informatie woont</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #080c14; --panel: #0d1b2a; --panel2: #0a1220; --border: #1a3a5c;
+      --accent: #2ecc8f; --accent2: #26a69a; --text: #e0e6ed; --muted: #8aa0b2; --dim: #5b7385;
+      --aanbod: #4fc3f7; --thema: #b39ddb; --proces: #e0a96d; --vraag: #2ecc8f;
+      --bron: #eeebf6; --kopie: #ffb38a; --verwijzing: #b3aaff; --ontbreekt: #ff6b6b; --product: #2ecc8f;
+      --gedeeld: #2ecc8f; --deels: #ffd166; --nee: #ff6b6b; --onbekend: #8aa0b2;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; line-height: 1.55; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 0 20px 60px; }
+    .hero { padding: 34px 0 20px; }
+    .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); }
+    .hero h2 { font-size: 30px; font-weight: 800; color: #eafff6; margin: 4px 0 10px; letter-spacing: -.4px; }
+    .hero h2 span { color: var(--accent); }
+    .hero p { color: var(--muted); max-width: 860px; }
+    .lees { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; max-width: 1000px; }
+    @media (max-width: 760px) { .lees { grid-template-columns: 1fr; } }
+    .lees div { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 13.5px; color: var(--muted); }
+    .lees b { color: #eafff6; display: block; font-size: 13px; }
+
+    h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); margin: 38px 0 12px; }
+    .uitleg { color: var(--muted); font-size: 13.5px; max-width: 860px; margin: -4px 0 14px; }
+
+    /* de maquette */
+    .mq3 { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; margin-top: 18px; }
+    @media (max-width: 1050px) { .mq3 { grid-template-columns: 1fr; } }
+    .mq3-main { position: relative; border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+      background: radial-gradient(90% 70% at 50% 40%, rgba(46,204,143,.07), rgba(8,12,20,0) 72%), var(--panel2); }
+    .mq3-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 12px 0; position: relative; z-index: 3; }
+    .mq3-bar button { min-height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: rgba(255,255,255,.04); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+    .mq3-bar button:hover { border-color: var(--accent2); }
+    .mq3-bar button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #042; font-weight: 600; }
+    .mq3-bar .sq { width: 34px; padding: 0; font-size: 17px; }
+    .mq3-sep { flex: 1 1 auto; }
+    .mq3-themas { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+    .mq3-canvas { position: relative; height: min(64vh, 600px); min-height: 420px; cursor: grab; }
+    .mq3-canvas:active { cursor: grabbing; }
+    @media (max-width: 640px) {
+      .mq3-canvas { height: 340px; min-height: 0; }
+      .mq3-zone { font-size: 11px; padding: 2px 7px; }
+      .mq3-gate { font-size: 10.5px; padding: 1px 6px; }
+    }
+    .mq3-canvas canvas { display: block; width: 100% !important; height: 100% !important; }
+    .mq3-labels { position: absolute; inset: 0; pointer-events: none; }
+    .mq3-zone { pointer-events: auto; padding: 3px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: rgba(10,18,32,.85); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .mq3-zone:hover, .mq3-zone.on { border-color: var(--accent); color: #fff; }
+    .mq3-gate { padding: 2px 9px; border-radius: 999px; background: rgba(108,92,255,.85); color: #fff; font-size: 12px; white-space: nowrap; }
+    .mq3-gate.af { background: rgba(108,92,255,.35); }
+    .mq3-tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; padding: 7px 11px; border-radius: 9px;
+      background: #f4f2fa; color: #0a0710; font-size: 13px; line-height: 1.3; box-shadow: 0 10px 30px rgba(0,0,0,.45); max-width: 280px; }
+    .mq3-tip b { display: block; }
+    .mq3-tip span { font-size: 12px; color: #4b4660; }
+    .mq3-hint { padding: 0 16px 8px; font-size: 12.5px; color: var(--dim); }
+    .mq3-geen3d { display: none; padding: 30px 18px; color: var(--muted); font-size: 14px; }
+    .mq3-main.zonder3d .mq3-canvas, .mq3-main.zonder3d .mq3-hint { display: none; }
+    .mq3-main.zonder3d .mq3-geen3d { display: block; }
+    .mq3-time { padding: 12px 16px 14px; border-top: 1px solid var(--border); background: rgba(5,8,14,.5); }
+    .mq3-timehead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+    .mq3-timetitle { font-size: 15px; font-weight: 700; color: #eafff6; }
+    .mq3-play { min-height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: rgba(255,255,255,.04); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+    .mq3-play[aria-pressed="true"] { background: var(--accent); color: #042; border-color: var(--accent); }
+    .mq3-range { width: 100%; accent-color: var(--accent); height: 26px; cursor: pointer; }
+    .mq3-stops { display: flex; justify-content: space-between; gap: 4px; }
+    .mq3-stop { background: none; border: 0; padding: 3px 2px; color: var(--muted); font: inherit; font-size: 12.5px; cursor: pointer; text-align: center; line-height: 1.2; }
+    .mq3-stop small { display: block; color: var(--dim); font-size: 11px; }
+    .mq3-stop.on { color: var(--accent); font-weight: 700; }
+    .mq3-timecap { margin-top: 8px; color: var(--muted); font-size: 13.5px; min-height: 3.2em; }
+    .mq3-timecap b { color: #eafff6; }
+    .mq3-timecap .rm { display: block; color: var(--dim); font-size: 12px; margin-top: 3px; }
+
+    .mq3-panel { border: 1px solid var(--border); border-radius: 14px; background: var(--panel); padding: 18px 18px 20px;
+      max-height: calc(min(64vh, 600px) + 230px); overflow: auto; }
+    @media (max-width: 1050px) { .mq3-panel { max-height: none; } }
+    .mq3-panel h4 { font-size: 21px; color: #eafff6; line-height: 1.2; margin: 2px 0 8px; }
+    .mq3-panel h5 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .7px; color: var(--dim); margin: 16px 0 6px; }
+    .mq3-panel p { font-size: 13.5px; color: var(--muted); margin-top: 6px; }
+    .mq3-panel .pk { color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: .8px; }
+    .mq3-panel .vak { font-size: 12.5px; color: var(--dim); }
+    .sleutel { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; background: var(--panel2); font-size: 13px; }
+    .sleutel b { color: #eafff6; }
+    .pill { display: inline-block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .5px; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; margin-left: 4px; white-space: nowrap; }
+    .pill.gedeeld, .pill.ja { color: var(--gedeeld); } .pill.deels { color: var(--deels); }
+    .pill.ontbreekt, .pill.nee { color: var(--nee); } .pill.onbekend { color: var(--onbekend); }
+    .noot { border-left: 2px solid var(--deels); padding-left: 10px; }
+    .plek { display: flex; gap: 8px; align-items: baseline; font-size: 13px; padding: 4px 0; border-top: 1px solid rgba(26,58,92,.5); }
+    .plek:first-child { border-top: 0; }
+    .plek .rl { flex: none; width: 118px; }
+    .plek span.w { color: var(--muted); }
+    .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+    .sw.bron { background: var(--bron); } .sw.kopie { background: var(--kopie); }
+    .sw.verwijzing { background: rgba(179,170,255,.35); box-shadow: inset 0 0 0 1px var(--verwijzing); }
+    .sw.ontbreekt { border: 1px dashed var(--ontbreekt); } .sw.product { background: var(--product); }
+    .ln { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 7px; vertical-align: 3px; }
+    .ln.kopie { background: var(--kopie); } .ln.gedeeld { background: var(--gedeeld); } .ln.deels { background: var(--deels); }
+    .ln.ontbreekt { background: var(--nee); } .ln.onbekend { background: var(--onbekend); } .ln.product { background: #7fe7c0; }
+    .verloop { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .verloop td, .verloop th { padding: 4px 5px; border-bottom: 1px solid rgba(26,58,92,.6); text-align: left; vertical-align: top; }
+    .verloop th { color: var(--dim); font-weight: 600; font-size: 11px; }
+    .verloop tr.on td { color: #eafff6; background: rgba(46,204,143,.06); }
+    .bewijs { border-top: 1px solid rgba(26,58,92,.6); padding: 7px 0; font-size: 12.5px; color: var(--muted); }
+    .bewijs b { color: var(--text); font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: rgba(255,255,255,.03); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
+    .chip:hover { border-color: var(--accent2); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot.gedeeld { background: var(--gedeeld); } .dot.deels { background: var(--deels); } .dot.ontbreekt { background: var(--nee); }
+    .dot.onbekend { background: transparent; box-shadow: inset 0 0 0 1px var(--onbekend); } .dot.product { background: var(--product); border-radius: 2px; }
+    .acties { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+    .acties button { min-height: 32px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,.04);
+      color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
+    .acties button:disabled { opacity: .4; cursor: default; }
+    .stappen { display: flex; gap: 5px; margin-top: 10px; }
+    .stappen span { flex: 1; height: 3px; border-radius: 2px; background: var(--border); }
+    .stappen span.on { background: var(--accent); }
+    .verhaal { font-size: 15px !important; color: var(--text) !important; line-height: 1.5; }
+    .citaat { font-size: 11.5px !important; color: var(--dim) !important; }
+
+    /* plattegrond */
+    .plat { display: grid; grid-template-columns: 1fr 96px 1fr 1fr 96px 1fr; gap: 8px; overflow-x: auto; }
+    @media (max-width: 900px) { .plat { grid-template-columns: 1fr; } .plat .naad { min-height: 0; } }
+    .pz { background: var(--panel); border: 1px solid var(--border); border-top: 3px solid var(--zk); border-radius: 10px; padding: 10px 10px 4px; min-width: 0; }
+    .pz h4 { font-size: 13.5px; color: #eafff6; } .pz .wie { font-size: 11.5px; color: var(--dim); margin-bottom: 6px; }
+    .pr { border-top: 1px solid rgba(26,58,92,.6); padding: 6px 0; }
+    .pr .rn { font-size: 11px; color: var(--dim); margin-bottom: 4px; }
+    .pr .chip { font-size: 11.5px; padding: 2px 8px; margin: 0 3px 3px 0; }
+    .pr .chip.dim { opacity: .3; }
+    .chip.r-bron { background: rgba(238,235,246,.14); } .chip.r-kopie { border-color: var(--kopie); color: var(--kopie); }
+    .chip.r-verwijzing { border-style: dashed; border-color: var(--verwijzing); color: var(--verwijzing); }
+    .chip.r-ontbreekt { border-style: dashed; border-color: var(--ontbreekt); color: var(--ontbreekt); }
+    .chip.r-product { border-color: var(--product); color: var(--product); }
+    .chip.sel { outline: 2px solid var(--accent); }
+    .naad { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-height: 120px; }
+    .naad .poort { overflow-wrap: anywhere; hyphens: auto; font-size: 11px; text-align: center; color: #d6d0ff; border: 1px solid #6c5cff; border-radius: 8px; padding: 4px 3px; background: rgba(108,92,255,.15); cursor: pointer; }
+    .naad .poort.af { opacity: .45; border-style: dashed; }
+    .naad .leeg { font-size: 11px; text-align: center; color: var(--dim); }
+
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+    .kaart { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: 13px; color: var(--muted); }
+    .kaart b { color: #eafff6; display: block; font-size: 14px; margin-bottom: 3px; }
+    .kaart .nr { color: var(--accent); font-weight: 800; margin-right: 6px; }
+    table.sl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.sl th, table.sl td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    table.sl th { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+    table.sl td.o { white-space: nowrap; }
+    .verandering { font-size: 13px; color: var(--muted); padding: 5px 0; border-top: 1px solid rgba(26,58,92,.5); }
+    .verandering b { color: #eafff6; }
+    .herkomst li { list-style: none; font-size: 13px; color: var(--muted); padding: 6px 0; border-top: 1px solid rgba(26,58,92,.5); }
+    .herkomst li b { color: #eafff6; }
+    .fout { color: #ff8a80; padding: 20px 0; }
+    footer { color: var(--dim); font-size: 12px; margin-top: 40px; border-top: 1px solid var(--border); padding-top: 14px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="kicker">Eenheid van taal · stelselmaquette</div>
+      <h2>Waar de informatie woont, <span>van nu naar federatief</span></h2>
+      <p>Een vergunning, een meting, een inspectie: waar staan die gegevens vandaag, en waar in
+        2037? Deze maquette zet de belangrijkste informatieobjecten van de VTH-keten op de vier
+        gebieden van de doelarchitectuur, en laat met een tijdmachine zien hoe ze verhuizen: van
+        kopieën achter losse portalen, via twee rijksportalen, naar één bron met verwijzingen.</p>
+      <div class="lees">
+        <div><b>Van links naar rechts</b>aanbod (wie het maakt), thematische dataspaces,
+          procesdataspaces (de VTH-keten), en vraag (wie het gebruikt).</div>
+        <div><b>Elk blokje is een informatieobject</b>Hoogte en kleur zeggen de rol: een wit blok
+          is de bron, oranje is een kopie, glas is een verwijzing, rood gestippeld ontbreekt.</div>
+        <div><b>Klik een blokje</b>Dan zie je waar het nog meer staat, en of de sleutel er is om
+          het te vinden. Die sleutel komt uit wat het lab elders al vergeleek.</div>
+      </div>
+    </div>
+
+    <div class="mq3">
+      <div class="mq3-main" id="mq-main">
+        <div class="mq3-bar" role="toolbar" aria-label="Weergave van de maquette">
+          <span id="verhaalknoppen"></span>
+          <span class="mq3-themas" id="themaknoppen" role="group" aria-label="Filter op thema"></span>
+          <span class="mq3-sep" aria-hidden="true"></span>
+          <button type="button" data-act="xray" aria-pressed="false">Doorzicht</button>
+          <button type="button" class="sq" data-act="zin" aria-label="Inzoomen">+</button>
+          <button type="button" class="sq" data-act="zout" aria-label="Uitzoomen">&minus;</button>
+          <button type="button" data-act="reset">Beginpositie</button>
+        </div>
+        <div class="mq3-canvas" id="mq-canvas" role="img"
+             aria-label="Interactieve 3D-maquette. Alle informatieobjecten staan ook in de plattegrond onder de maquette en in het paneel ernaast.">
+          <div class="mq3-tip" id="mq-tip" hidden></div>
+        </div>
+        <p class="mq3-hint" id="mq-hint"></p>
+        <p class="mq3-geen3d" id="mq-geen3d">De 3D-weergave is hier niet beschikbaar. De plattegrond
+          hieronder toont dezelfde maquette, en de tijdmachine werkt ook daar.</p>
+        <div class="mq3-time">
+          <div class="mq3-timehead"><span class="mq3-timetitle">Tijdmachine</span>
+            <button type="button" class="mq3-play" id="mq-play" aria-pressed="false">Speel af</button></div>
+          <input class="mq3-range" id="mq-range" type="range" min="0" max="3" step="1" value="3"
+                 aria-label="Tijdmachine: kies een stap">
+          <div class="mq3-stops" id="mq-stops"></div>
+          <p class="mq3-timecap" id="mq-timecap" aria-live="polite"></p>
+        </div>
+      </div>
+      <aside class="mq3-panel" id="mq-panel" aria-live="polite" aria-label="Uitleg bij de maquette">
+        <p>De maquette wordt geladen…</p>
+      </aside>
+    </div>
+
+    <h3>Dezelfde maquette als plattegrond</h3>
+    <p class="uitleg">Voor wie liever leest dan draait, en voor als 3D niet werkt. De tijdmachine en
+      het themafilter werken hier ook; klik een object om het te kiezen.</p>
+    <div class="plat" id="plattegrond"></div>
+
+    <h3 id="kop-verandert">Wat er in deze stap verandert</h3>
+    <div id="verandert"></div>
+
+    <h3>De sleutel bepaalt of een verwijzing werkt</h3>
+    <p class="uitleg">In het doelbeeld staat een gegeven op één plek, en wijzen de dataspaces ernaar.
+      Dat kan alleen met een sleutel die iedereen gebruikt. Of die sleutel er vandaag is, staat hier
+      niet ingetypt: het volgt uit de vergelijkingen die dit lab al heeft gemaakt, en verandert mee als
+      die veranderen.</p>
+    <div style="overflow-x:auto"><table class="sl" id="sleutels"></table></div>
+
+    <h3>Wanneer een portaal dicht mag: de vier afbouwcriteria</h3>
+    <p class="uitleg">Een tijdelijke voorziening gaat pas dicht als de bron de functie aantoonbaar
+      levert. Bij elk criterium staat waar je het in dit lab op echte data ziet.</p>
+    <div class="grid2" id="criteria"></div>
+
+    <h3>Wat uit de bron komt en wat van dit lab is</h3>
+    <ul class="herkomst" id="herkomst"></ul>
+
+    <footer>Zie ook <a href="/maquette">de doorsnede van de leefomgeving</a> (wat er met gegevens
+      gebeurt) en <a href="/modellen">de modelvergelijking</a> (waarop je kunt koppelen). Indicatief,
+      geen vastgesteld beleid: de doelarchitectuur noemt zichzelf een werkhypothese.</footer>
+  </div>
+
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+  <script type="module">
+    const esc = s => String(s ?? "").replace(/[&<>"']/g,
+      c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+    const $ = id => document.getElementById(id);
+    const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const COARSE = matchMedia("(pointer: coarse)").matches;
+    const THEMAS = [["alle", "Alle thema's"], ["water", "Water"], ["geluid", "Geluid"],
+                    ["ev", "Externe veiligheid"], ["afval", "Afval"]];
+
+    let D = null, OBJ = {}, PROD = {}, ZONE = {}, STOPIDS = [];
+    const params = new URLSearchParams(location.search);
+    const S = { tijd: 3, sel: null, thema: "alle", xray: false, verhaal: null };
+    const luisteraars = [];
+
+    // ---------------------------------------------------------------- afgeleiden
+    function instanties(stop) {
+      const uit = [];
+      for (const o of D.objecten)
+        for (const p of o.plekken[stop])
+          // De rol hoort bij de sleutel: een kopie die een verwijzing wordt, is een ander blokje.
+          uit.push({ key: o.id + "@" + p.zone + ":" + p.rij + ":" + p.rol, soort: "obj", id: o.id, ding: o,
+                     zone: p.zone, rij: p.rij, rol: p.rol, systeem: p.systeem });
+      for (const p of D.producten)
+        uit.push({ key: p.id + "@vraag:" + p.rij + ":product", soort: "prod", id: p.id, ding: p, zone: "vraag",
+                   rij: p.rij, rol: "product", systeem: D.product_per_stop[stop] });
+      return uit;
+    }
+    const stopId = () => STOPIDS[S.tijd];
+    const rolNaam = r => D.rollen[r].naam;
+    const zoneNaam = z => ZONE[z].naam;
+    const rijNaam = (z, r) => ZONE[z].rijen.find(x => x.id === r).naam;
+    function inThema(inst) {
+      if (S.thema === "alle") return true;
+      if (inst.zone === "thema" && inst.rij !== S.thema) return false;
+      return inst.ding.themas.includes(S.thema);
+    }
+    function focusSet() {
+      if (S.sel && S.sel.soort === "obj") return new Set([S.sel.id]);
+      if (S.sel && S.sel.soort === "prod") return new Set([S.sel.id, ...PROD[S.sel.id].gebruikt]);
+      return null;
+    }
+    function draadKleur(o) { return o.sleutelstatus.status; }
+
+    // ---------------------------------------------------------------- paneel
+    const chipObj = o => `<button type="button" class="chip" data-kies="obj:${esc(o.id)}">` +
+      `<span class="dot ${esc(o.sleutelstatus.status)}"></span>${esc(o.naam)}</button>`;
+    const chipProd = p => `<button type="button" class="chip" data-kies="prod:${esc(p.id)}">` +
+      `<span class="dot product"></span>${esc(p.naam)}</button>`;
+    const acties = () => `<div class="acties"><button type="button" data-act="home">Terug naar het overzicht</button>` +
+      `<button type="button" data-act="copy">Kopieer link</button></div>`;
+
+    function panelHome() {
+      const stop = D.stops[S.tijd];
+      const fam = D.families.map(f => `<h5>${esc(f.naam)}</h5><div class="chips">` +
+        D.objecten.filter(o => o.familie === f.id).map(chipObj).join("") + `</div>`).join("");
+      const poorten = D.portalen[stop.id];
+      return `<p class="pk">Verken de maquette</p><h4>${esc(D.telling.objecten)} informatieobjecten, ` +
+        `${esc(D.telling.producten)} informatieproducten</h4>
+        <p>Klik een blokje, een portaal of een gebied. Met de tijdmachine zie je de objecten
+        verhuizen; met het themafilter blijft over wat bij één thema hoort.</p>
+        <h5>Rol op een plek</h5>
+        ${["bron", "kopie", "verwijzing", "ontbreekt", "product"].map(r =>
+          `<div class="plek"><span class="rl"><span class="sw ${esc(r)}"></span>${esc(rolNaam(r))}</span>` +
+          `<span class="w">${esc(D.rollen[r].wat)}</span></div>`).join("")}
+        <h5>Draden bij een gekozen object</h5>
+        <div class="plek"><span class="rl"><span class="ln kopie"></span>kopie</span><span class="w">van de bron naar een kopie, door het portaal heen</span></div>
+        <div class="plek"><span class="rl"><span class="ln gedeeld"></span>verwijzing</span><span class="w">sleutel gedeeld in alles wat het lab vergeleek</span></div>
+        <div class="plek"><span class="rl"><span class="ln deels"></span>verwijzing</span><span class="w">sleutel deels aanwezig</span></div>
+        <div class="plek"><span class="rl"><span class="ln ontbreekt"></span>verwijzing</span><span class="w">sleutel ontbreekt: deze verwijzing kan vandaag niet</span></div>
+        <div class="plek"><span class="rl"><span class="ln product"></span>product</span><span class="w">een informatieproduct haalt dit object op</span></div>
+        <h5>Informatieobjecten (stip: de sleutel vandaag)</h5>${fam}
+        <h5>Informatieproducten</h5><div class="chips">${D.producten.map(chipProd).join("")}</div>
+        <h5>Portalen in deze stap</h5>
+        ${poorten.length ? `<div class="chips">${poorten.map(g =>
+          `<button type="button" class="chip" data-kies="poort:${esc(g.id)}">${esc(g.naam)}</button>`).join("")}</div>`
+          : `<p>Geen: in het doelbeeld zijn de aanleverportalen afgebouwd.</p>`}`;
+    }
+
+    function panelObject(o) {
+      const stop = stopId();
+      const fam = D.families.find(f => f.id === o.familie);
+      const plekken = o.plekken[stop].map(p => `<div class="plek"><span class="rl"><span class="sw ${esc(p.rol)}"></span>` +
+        `${esc(rolNaam(p.rol))}</span><span class="w">${esc(zoneNaam(p.zone))} · ${esc(rijNaam(p.zone, p.rij))}` +
+        `<br><b style="color:var(--text);font-weight:500">${esc(p.systeem)}</b></span></div>`).join("");
+      const verloop = `<table class="verloop"><tr><th>Stap</th><th>Bron</th><th>kopie</th><th>verw.</th></tr>` +
+        o.verloop.map((v, i) => `<tr class="${i === S.tijd ? "on" : ""}"><td>${esc(D.stops[i].label)}</td>` +
+          `<td>${esc(v.bron.join("; "))}</td><td>${esc(v.kopie)}</td><td>${esc(v.verwijzing)}</td></tr>`).join("") + `</table>`;
+      const bew = o.bewijs.length ? o.bewijs.map(b => `<div class="bewijs"><b>${esc(b.vraag)}</b>` +
+        `<span class="pill ${esc(b.oordeel)}">${esc(b.oordeel)}</span><br>${esc(b.begrip)}: ${esc(b.tekst)} ` +
+        `<a href="${esc(b.pagina)}">${esc(b.pagina)}</a></div>`).join("")
+        : `<p>Dit lab heeft deze sleutel nog niet tegen twee bronnen gehouden.</p>`;
+      const in_prod = D.producten.filter(p => p.gebruikt.includes(o.id));
+      return `<p class="pk">${esc(fam.naam)}</p><h4>${esc(o.naam)}</h4>
+        <p>${esc(o.wat)}</p><p class="vak">In vaktaal: ${esc(o.vaktaal)}</p>
+        <div class="sleutel">Sleutel: <b>${esc(o.sleutel)}</b>
+          <span class="pill ${esc(o.sleutelstatus.status)}">${esc(o.sleutelstatus.status)}</span>
+          <br><span style="color:var(--muted)">${esc(o.sleutelstatus.uitleg)}</span></div>
+        ${o.noot ? `<p class="noot">${esc(o.noot)}</p>` : ""}
+        <h5>Waar het staat in deze stap (${esc(D.stops[S.tijd].label)})</h5>${plekken}
+        <h5>Door de tijd</h5>${verloop}
+        <h5>Wat het lab vond</h5>${bew}
+        ${in_prod.length ? `<h5>Gebruikt in</h5><div class="chips">${in_prod.map(chipProd).join("")}</div>` : ""}
+        <p style="margin-top:14px"><a href="${esc(o.waar)}">Bekijk dit object op echte data →</a></p>${acties()}`;
+    }
+
+    function panelProduct(p) {
+      return `<p class="pk">Informatieproduct · ${esc(rijNaam("vraag", p.rij))}</p><h4>${esc(p.naam)}</h4>
+        <p>${esc(p.wat)}</p>
+        <div class="sleutel">In deze stap: <b>${esc(D.product_per_stop[stopId()])}</b></div>
+        <h5>Gebruikt deze objecten</h5><div class="chips">${p.gebruikt.map(id => chipObj(OBJ[id])).join("")}</div>
+        <p style="margin-top:14px"><a href="${esc(p.waar)}">Zo'n product in dit lab →</a></p>${acties()}`;
+    }
+
+    function panelPoort(g) {
+      const crit = g.afbouwend ? `<h5>Dicht zodra</h5>` + D.afbouwcriteria.map(c =>
+        `<div class="plek"><span class="rl">${esc(c.nr)}</span><span class="w">${esc(c.naam)}</span></div>`).join("") : "";
+      return `<p class="pk">Portaal · ${esc(g.naad === "aanbod" ? "tussen aanbod en dataspaces" : "tussen dataspaces en vraag")}</p>
+        <h4>${esc(g.naam)}</h4><p>${esc(g.wat)}</p>${crit}${acties()}`;
+    }
+
+    function panelZone(z) {
+      const stop = stopId();
+      const inst = instanties(stop);
+      const rijen = z.rijen.map(r => {
+        const hier = inst.filter(i => i.zone === z.id && i.rij === r.id);
+        return `<h5>${esc(r.naam)}</h5>` + (hier.length ? `<div class="chips">${hier.map(i =>
+          `<button type="button" class="chip" data-kies="${esc(i.soort)}:${esc(i.id)}"><span class="sw ${esc(i.rol)}"></span>${esc(i.ding.naam)}</button>`).join("")}</div>`
+          : `<p>Niets in deze stap.</p>`);
+      }).join("");
+      return `<p class="pk">Gebied · ${esc(z.wie)}</p><h4>${esc(z.kop)}</h4><p>${esc(z.wat)}</p>
+        <div class="sleutel">In 2037: <b>${esc(z.doel_2037)}</b></div>${rijen}${acties()}`;
+    }
+
+    function panelVerhaal() {
+      const v = D.verhalen[S.verhaal.v], st = v.stappen[S.verhaal.i];
+      return `<p class="pk">${esc(v.naam)} · stap ${esc(S.verhaal.i + 1)} van ${esc(v.stappen.length)}</p>
+        <h4>${esc(D.stops[STOPIDS.indexOf(st.stop)].label)}: ${esc(D.stops[STOPIDS.indexOf(st.stop)].naam)}</h4>
+        <p class="verhaal">${esc(st.txt)}</p>
+        ${st.geciteerd ? `<p class="citaat">Woordelijk de fasetekst van de roadmap voor het REV.</p>` : ""}
+        <div class="stappen">${v.stappen.map((_, i) => `<span class="${i === S.verhaal.i ? "on" : ""}"></span>`).join("")}</div>
+        <div class="acties"><button type="button" data-act="prev" ${S.verhaal.i === 0 ? "disabled" : ""}>Vorige</button>
+        <button type="button" data-act="next">${S.verhaal.i === v.stappen.length - 1 ? "Opnieuw" : "Volgende"}</button>
+        <button type="button" data-act="stopverhaal">Stoppen</button></div>`;
+    }
+
+    function renderPanel() {
+      const P = $("mq-panel");
+      if (S.verhaal) P.innerHTML = panelVerhaal() + (S.sel && S.sel.soort === "obj" ? `<hr style="border:0;border-top:1px solid var(--border);margin:16px 0">` + panelObject(OBJ[S.sel.id]) : "");
+      else if (!S.sel) P.innerHTML = panelHome();
+      else if (S.sel.soort === "obj") P.innerHTML = panelObject(OBJ[S.sel.id]);
+      else if (S.sel.soort === "prod") P.innerHTML = panelProduct(PROD[S.sel.id]);
+      else if (S.sel.soort === "poort") {
+        const g = D.portalen[stopId()].find(x => x.id === S.sel.id);
+        P.innerHTML = g ? panelPoort(g) : panelHome();
+      } else if (S.sel.soort === "zone") P.innerHTML = panelZone(ZONE[S.sel.id]);
+    }
+
+    // ---------------------------------------------------------------- plattegrond en secties
+    function renderPlattegrond() {
+      const stop = stopId(), inst = instanties(stop), fs = focusSet();
+      const zoneHtml = z => `<div class="pz" style="--zk:${esc(z.kleur)}"><h4>${esc(z.kop)}</h4><div class="wie">${esc(z.wie)}</div>` +
+        z.rijen.map(r => `<div class="pr"><div class="rn">${esc(r.naam)}</div>` +
+          inst.filter(i => i.zone === z.id && i.rij === r.id).map(i => {
+            const dim = !inThema(i) || (fs && !fs.has(i.id));
+            const sel = S.sel && S.sel.soort === i.soort && S.sel.id === i.id;
+            return `<button type="button" class="chip r-${esc(i.rol)}${dim ? " dim" : ""}${sel ? " sel" : ""}" ` +
+              `data-kies="${esc(i.soort)}:${esc(i.id)}" title="${esc(rolNaam(i.rol))}: ${esc(i.systeem)}">${esc(i.ding.kort)}</button>`;
+          }).join("") + `</div>`).join("") + `</div>`;
+      const naad = n => {
+        const g = D.portalen[stop].filter(x => x.naad === n);
+        return `<div class="naad">${g.length ? g.map(x => `<div class="poort${x.afbouwend ? " af" : ""}" data-kies="poort:${esc(x.id)}">${esc(x.naam)}</div>`).join("")
+          : `<div class="leeg">geen portaal</div>`}</div>`;
+      };
+      $("plattegrond").innerHTML = zoneHtml(ZONE.aanbod) + naad("aanbod") + zoneHtml(ZONE.thema) +
+        zoneHtml(ZONE.proces) + naad("vraag") + zoneHtml(ZONE.vraag);
+    }
+
+    function renderVerandert() {
+      const stop = D.stops[S.tijd];
+      $("kop-verandert").textContent = S.tijd === 0 ? "Het vertrekpunt" : "Wat er verandert naar " + stop.label + ": " + stop.naam;
+      if (S.tijd === 0) {
+        const t = D.telling.per_stop.nu;
+        $("verandert").innerHTML = `<p class="uitleg">Nu staan er ${esc(t.kopie)} kopieën tegenover ${esc(t.bron)} bronplekken, ` +
+          `achter ${esc(t.portalen)} losse ingangen. Schuif de tijdmachine een stap op om te zien wat er verschuift.</p>`;
+        return;
+      }
+      const vorige = D.stops[S.tijd - 1];
+      const pv = D.portalen[vorige.id].map(g => g.naam), pn = D.portalen[stop.id].map(g => g.naam);
+      const weg = pv.filter(n => !pn.includes(n)), bij = pn.filter(n => !pv.includes(n));
+      const af = D.portalen[stop.id].filter(g => g.afbouwend && !D.portalen[vorige.id].some(x => x.id === g.id && x.afbouwend)).map(g => g.naam);
+      const delen = [];
+      if (weg.length) delen.push("dicht: " + esc(weg.join(", ")));
+      if (bij.length) delen.push("nieuw: " + esc(bij.join(", ")));
+      if (af.length) delen.push("alleen nog voor wie niet zelf levert: " + esc(af.join(", ")));
+      let html = delen.length ? `<div class="verandering"><b>Ingangen</b> · ${delen.join(" · ")}</div>` : "";
+      const v = D.veranderingen[stop.id] || [];
+      html += v.length ? v.map(x => `<div class="verandering"><b>${esc(x.naam)}</b> · ${esc(x.zinnen.join("; "))}</div>`).join("")
+        : `<div class="verandering">De informatieobjecten blijven op dezelfde plek staan. Wat verandert, zijn de ingangen: ` +
+          `één controle en één plek om op te halen, maar nog steeds kopieën.</div>`;
+      $("verandert").innerHTML = html;
+    }
+
+    function renderVast() {
+      $("sleutels").innerHTML = `<thead><tr><th>Object</th><th>Sleutel</th><th>Vandaag</th><th>Waar het op berust</th></tr></thead><tbody>` +
+        D.objecten.map(o => `<tr><td><button type="button" class="chip" data-kies="obj:${esc(o.id)}">${esc(o.naam)}</button></td>` +
+          `<td>${esc(o.sleutel)}</td><td class="o"><span class="pill ${esc(o.sleutelstatus.status)}">${esc(o.sleutelstatus.status)}</span></td>` +
+          `<td>${o.bewijs.length ? o.bewijs.map(b => `<a href="${esc(b.pagina)}">${esc(b.pagina)}</a> ${esc(b.begrip)} ` +
+            `<span class="pill ${esc(b.oordeel)}">${esc(b.oordeel)}</span>`).join("<br>") : `<span style="color:var(--dim)">niet onderzocht</span>`}</td></tr>`).join("") +
+        `</tbody>`;
+      $("criteria").innerHTML = D.afbouwcriteria.map(c => `<div class="kaart"><b><span class="nr">${esc(c.nr)}</span>${esc(c.naam)}</b>` +
+        `${esc(c.in_het_lab)} <a href="${esc(c.waar)}">${esc(c.waar)}</a></div>`).join("");
+      $("herkomst").innerHTML = D.herkomst.map(h => `<li><b>${esc(h.wat)}</b> — ` +
+        `<span class="pill ${h.van === "bron" ? "gedeeld" : "deels"}">${h.van === "bron" ? "bron" : "lezing lab"}</span> ${esc(h.bron)}</li>`).join("");
+      $("verhaalknoppen").innerHTML = D.verhalen.map((v, i) =>
+        `<button type="button" data-verhaal="${esc(i)}" aria-pressed="false">${esc(v.naam)}</button>`).join(" ");
+      $("themaknoppen").innerHTML = THEMAS.map(([id, naam]) =>
+        `<button type="button" data-thema="${esc(id)}" aria-pressed="false">${esc(naam)}</button>`).join("");
+      $("mq-stops").innerHTML = D.stops.map((s, i) =>
+        `<button type="button" class="mq3-stop" data-stop="${esc(i)}">${esc(s.label)}<small>${esc(s.jaren)}</small></button>`).join("");
+    }
+
+    function renderTijd() {
+      const s = D.stops[S.tijd];
+      $("mq-range").value = S.tijd;
+      $("mq-range").setAttribute("aria-valuetext", s.label + ": " + s.naam);
+      document.querySelectorAll(".mq3-stop").forEach((b, i) => b.classList.toggle("on", i === S.tijd));
+      $("mq-timecap").innerHTML = `<b>${esc(s.label)} · ${esc(s.naam)}.</b> ${esc(s.wat)}` +
+        `<span class="rm">Roadmap ${esc(s.roadmap.fase)} (${esc(s.jaren)}), ${esc(s.roadmap.naam)}: ${esc(s.roadmap.stand)}.</span>`;
+      document.querySelectorAll("[data-thema]").forEach(b => b.setAttribute("aria-pressed", b.dataset.thema === S.thema));
+      document.querySelectorAll("[data-verhaal]").forEach(b => b.setAttribute("aria-pressed", !!S.verhaal && +b.dataset.verhaal === S.verhaal.v));
+      document.querySelector('[data-act="xray"]').setAttribute("aria-pressed", S.xray);
+    }
+
+    function syncURL() {
+      const p = new URLSearchParams();
+      if (S.tijd !== 3) p.set("tijd", stopId());
+      if (S.sel) p.set("kies", S.sel.soort + ":" + S.sel.id);
+      if (S.thema !== "alle") p.set("thema", S.thema);
+      const q = p.toString();
+      history.replaceState(null, "", location.pathname + (q ? "?" + q : ""));
+    }
+
+    function update(opts = {}) {
+      renderPanel(); renderPlattegrond(); renderVerandert(); renderTijd();
+      if (!opts.noURL && !S.verhaal) syncURL();
+      luisteraars.forEach(f => f(opts));
+    }
+
+    // ---------------------------------------------------------------- invoer
+    function kies(waarde) {
+      const [soort, id] = waarde.split(":");
+      const geldig = soort === "obj" ? OBJ[id] : soort === "prod" ? PROD[id] : soort === "zone" ? ZONE[id]
+        : soort === "poort" ? D.portalen[stopId()].some(g => g.id === id) : null;
+      S.sel = geldig ? { soort, id } : null;
+      update();
+    }
+    let verhaalTimer = null;
+    function zetVerhaal(v, i) {
+      clearTimeout(verhaalTimer);
+      if (v === null) { S.verhaal = null; update(); return; }
+      const st = D.verhalen[v].stappen[i];
+      S.verhaal = { v, i }; S.tijd = STOPIDS.indexOf(st.stop);
+      S.sel = OBJ[st.kies] ? { soort: "obj", id: st.kies } : PROD[st.kies] ? { soort: "prod", id: st.kies } : null;
+      update({ noURL: true });
+      if (!REDUCED && i < D.verhalen[v].stappen.length - 1) verhaalTimer = setTimeout(() => zetVerhaal(v, i + 1), 9000);
+    }
+    let speelTimer = null;
+    function stopSpelen() { clearInterval(speelTimer); speelTimer = null; $("mq-play").setAttribute("aria-pressed", "false"); $("mq-play").textContent = "Speel af"; }
+    document.addEventListener("click", e => {
+      const b = e.target.closest("[data-kies],[data-act],[data-thema],[data-verhaal],[data-stop]");
+      if (!b) return;
+      if (b.dataset.kies) { clearTimeout(verhaalTimer); S.verhaal = null; return kies(b.dataset.kies); }
+      if (b.dataset.thema) { S.thema = b.dataset.thema; return update(); }
+      if (b.dataset.verhaal !== undefined) { const v = +b.dataset.verhaal; stopSpelen(); return zetVerhaal(S.verhaal && S.verhaal.v === v ? null : v, 0); }
+      if (b.dataset.stop !== undefined) { S.tijd = +b.dataset.stop; stopSpelen(); return update(); }
+      switch (b.dataset.act) {
+        case "home": S.sel = null; return update();
+        case "xray": S.xray = !S.xray; return update();
+        case "next": { const v = S.verhaal.v, n = D.verhalen[v].stappen.length; return zetVerhaal(v, S.verhaal.i === n - 1 ? 0 : S.verhaal.i + 1); }
+        case "prev": return zetVerhaal(S.verhaal.v, Math.max(0, S.verhaal.i - 1));
+        case "stopverhaal": return zetVerhaal(null);
+        case "copy": {
+          const url = location.href;
+          (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
+            () => { b.textContent = "Link gekopieerd"; }, () => { b.textContent = "Kopiëren lukte niet"; });
+          return;
+        }
+      }
+    });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && (S.sel || S.verhaal)) { S.sel = null; zetVerhaal(null); } });
+    $("mq-range").addEventListener("input", () => { S.tijd = +$("mq-range").value; stopSpelen(); update(); });
+    $("mq-play").addEventListener("click", () => {
+      if (speelTimer) return stopSpelen();
+      $("mq-play").setAttribute("aria-pressed", "true"); $("mq-play").textContent = "Pauze";
+      if (S.tijd === 3) { S.tijd = 0; update(); }
+      speelTimer = setInterval(() => { if (S.tijd >= 3) return stopSpelen(); S.tijd++; update(); }, REDUCED ? 1600 : 2600);
+    });
+
+    // ---------------------------------------------------------------- start
+    async function start() {
+      try {
+        const r = await fetch("/api/stelselmaquette");
+        if (!r.ok) throw new Error(`HTTP ${esc(r.status)}`);
+        D = await r.json();
+      } catch (e) {
+        $("mq-panel").innerHTML = `<p class="fout">De maquette kon niet geladen worden (${esc(e.message)}).</p>`;
+        return;
+      }
+      D.objecten.forEach(o => { OBJ[o.id] = o; });
+      D.producten.forEach(p => { PROD[p.id] = p; });
+      D.zones.forEach(z => { ZONE[z.id] = z; });
+      STOPIDS = D.stops.map(s => s.id);
+      const t = STOPIDS.indexOf(params.get("tijd")); if (t >= 0) S.tijd = t;
+      if (THEMAS.some(([id]) => id === params.get("thema"))) S.thema = params.get("thema");
+      renderVast();
+      if (params.get("kies")) {
+        const [soort, id] = params.get("kies").split(":");
+        if ((soort === "obj" && OBJ[id]) || (soort === "prod" && PROD[id]) || (soort === "zone" && ZONE[id])) S.sel = { soort, id };
+      }
+      update({ noURL: true });
+      try { await start3d(); }
+      catch (e) { console.error(e); $("mq-main").classList.add("zonder3d"); }
+    }
+
+    // ---------------------------------------------------------------- de 3D-maquette
+    async function start3d() {
+      const probe = document.createElement("canvas");
+      if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) throw new Error("geen WebGL");
+      const THREE = await import("three");
+      const { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
+      const { RoundedBoxGeometry } = await import("three/addons/geometries/RoundedBoxGeometry.js");
+      const { CSS2DRenderer, CSS2DObject } = await import("three/addons/renderers/CSS2DRenderer.js");
+
+      const stage = $("mq-canvas"), tip = $("mq-tip");
+      // maten: vier gebieden naast elkaar, vier rijen in de diepte
+      const ZW = 8.4, GAP = 2.4, RD = 3.9, KOP = 0.7, PH = 0.45;
+      const DZ = RD * 4, TOT = 4 * ZW + 3 * GAP;
+      const ZONES = D.zones.map(z => z.id);
+      const zx0 = z => ZONES.indexOf(z) * (ZW + GAP) - TOT / 2;
+      const rz0 = (z, r) => -DZ / 2 + ZONE[z].rijen.findIndex(x => x.id === r) * RD;
+      const naadX = n => n === "aanbod" ? zx0("aanbod") + ZW + GAP / 2 : zx0("proces") + ZW + GAP / 2;
+      const BW = 1.72, BD = 1.25, SLOTW = (ZW - 0.5) / 4;
+      const HOOG = { bron: 1.25, kopie: 0.85, verwijzing: 0.5, ontbreekt: 0.85, product: 1.05 };
+      const KLEUR = { bron: 0xeeebf6, kopie: 0xffb38a, verwijzing: 0xb3aaff, ontbreekt: 0xff6b6b, product: 0x2ecc8f };
+      const DRAAD = { kopie: 0xffb38a, gedeeld: 0x2ecc8f, deels: 0xffd166, ontbreekt: 0xff6b6b, onbekend: 0x8aa0b2, product: 0x7fe7c0 };
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      stage.appendChild(renderer.domElement);
+      const labels = new CSS2DRenderer(); labels.domElement.className = "mq3-labels"; stage.appendChild(labels.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(28, 1, 0.5, 500);
+      const HOME = { pos: new THREE.Vector3(10, 34, 46), target: new THREE.Vector3(0, 0, 0) };
+      const HOMEDIR = new THREE.Vector3(0.22, 0.78, 1).normalize();
+      let touched = false, goHome = false;
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x0b1a2a, 1.2));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(12, 30, 22); sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 20, bottom: -20, near: 1, far: 90 });
+      sun.shadow.radius = 4; sun.shadow.bias = -0.0004; scene.add(sun);
+      const rim = new THREE.DirectionalLight(0x4fc3f7, 0.6); rim.position.set(-20, 12, -20); scene.add(rim);
+      {
+        const grid = new THREE.GridHelper(70, 70, 0x1a3a5c, 0x102236);
+        grid.material.transparent = true; grid.material.opacity = 0.35; grid.position.y = -0.01; scene.add(grid);
+      }
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true; controls.dampingFactor = 0.08; controls.enablePan = false; controls.enableZoom = false;
+      controls.minPolarAngle = 0.2; controls.maxPolarAngle = 1.3; controls.rotateSpeed = 0.7;
+      if (COARSE) { controls.touches = { ONE: -1, TWO: THREE.TOUCH.DOLLY_ROTATE }; renderer.domElement.style.touchAction = "pan-y"; }
+
+      // ---- de vier gebieden: glazen vlakken met de rijnamen erop
+      const vlakken = [];
+      function vlakTextuur(z) {
+        const cw = 1024, ch = Math.round(1024 * DZ / ZW);
+        const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+        const g = cv.getContext("2d");
+        z.rijen.forEach((r, i) => {
+          const y0 = i * ch / 4;
+          g.fillStyle = i % 2 ? "rgba(255,255,255,0.035)" : "rgba(255,255,255,0.0)"; g.fillRect(0, y0, cw, ch / 4);
+          g.fillStyle = "rgba(224,230,237,0.62)"; g.font = "600 40px system-ui, sans-serif"; g.textBaseline = "middle";
+          g.fillText(r.naam, 26, y0 + (KOP / RD) * ch / 4 * 0.55 + 6);
+          g.strokeStyle = "rgba(255,255,255,0.10)"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y0); g.lineTo(cw, y0); g.stroke();
+        });
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        return t;
+      }
+      D.zones.forEach(z => {
+        const kleur = new THREE.Color(z.kleur);
+        const geo = new THREE.BoxGeometry(ZW, PH, DZ);
+        const mesh = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: kleur, transparent: true, opacity: 0.16,
+          roughness: 0.25, depthWrite: false, clearcoat: 1 }));
+        mesh.position.set(zx0(z.id) + ZW / 2, PH / 2, 0); mesh.userData.zone = z.id; mesh.receiveShadow = true;
+        const rand = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: kleur, transparent: true, opacity: 0.7 }));
+        rand.position.copy(mesh.position);
+        const top = new THREE.Mesh(new THREE.PlaneGeometry(ZW, DZ), new THREE.MeshBasicMaterial({ map: vlakTextuur(z), transparent: true, depthWrite: false }));
+        top.rotation.x = -Math.PI / 2; top.position.set(mesh.position.x, PH + 0.005, 0);
+        scene.add(mesh, rand, top);
+        const knop = document.createElement("button"); knop.type = "button"; knop.className = "mq3-zone"; knop.textContent = z.naam;
+        knop.dataset.kies = "zone:" + z.id;
+        const lab = new CSS2DObject(knop); lab.position.set(mesh.position.x, 0, DZ / 2 + 1.3); scene.add(lab);
+        vlakken.push({ id: z.id, mesh, rand, knop });
+      });
+
+      // ---- blokjes: één per (ding, plek), over alle stappen heen
+      function tekstTextuur(txt, w, d, donker) {
+        const cw = 512, ch = Math.max(96, Math.round(512 * d / w));
+        const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+        const g = cv.getContext("2d"); g.fillStyle = donker ? "#0a0710" : "#ffffff"; g.textAlign = "center"; g.textBaseline = "middle";
+        let size = Math.min(ch * 0.36, 92); g.font = `600 ${size}px system-ui, sans-serif`;
+        const wd = g.measureText(txt).width; if (wd > cw * 0.88) { size *= cw * 0.88 / wd; g.font = `600 ${size}px system-ui, sans-serif`; }
+        g.fillText(txt, cw / 2, ch / 2);
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        return t;
+      }
+      const BLOK = new Map(), pickables = [];
+      function maakBlok(inst) {
+        const h = HOOG[inst.rol], glas = inst.rol === "verwijzing", gat = inst.rol === "ontbreekt";
+        const mat = new THREE.MeshStandardMaterial({ color: KLEUR[inst.rol], roughness: glas ? 0.2 : 0.82, metalness: 0,
+          transparent: true, opacity: 1, emissive: 0x000000 });
+        const mesh = new THREE.Mesh(new RoundedBoxGeometry(BW, h, BD, 3, Math.min(0.09, h / 6)), mat);
+        mesh.castShadow = !glas && !gat; mesh.receiveShadow = true;
+        const egeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(BW * 1.004, h * 1.004, BD * 1.004));
+        const emat = new THREE.LineDashedMaterial({ color: gat ? 0xff6b6b : glas ? 0xb3aaff : 0x0a0710, transparent: true, opacity: 0.3,
+          dashSize: 0.2, gapSize: gat || glas ? 0.12 : 0 });
+        const edges = new THREE.LineSegments(egeo, emat); edges.computeLineDistances();
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(BW * 0.94, BD * 0.94), new THREE.MeshBasicMaterial({
+          map: tekstTextuur(inst.ding.kort, BW, BD, !(glas || gat)), transparent: true, depthWrite: false }));
+        face.rotation.x = -Math.PI / 2; face.position.y = h / 2 + 0.012;
+        const g = new THREE.Group(); g.add(mesh, edges, face); scene.add(g);
+        mesh.userData.inst = inst; pickables.push(mesh);
+        const b = { g, mesh, mat, emat, face, h, rol: inst.rol, x: 0, z: 0, xT: 0, zT: 0, s: 0.001, sT: 0, op: 0, opT: 0, lift: 0, liftT: 0 };
+        BLOK.set(inst.key, b);
+        return b;
+      }
+      for (const s of STOPIDS) for (const inst of instanties(s)) if (!BLOK.has(inst.key)) maakBlok(inst);
+
+      // ---- portalen op de naden
+      const POORT = new Map();
+      function maakPoort(id, groot) {
+        const kleur = groot ? 0x6c5cff : 0xff8f63;
+        const mat = new THREE.MeshStandardMaterial({ color: kleur, roughness: 0.5, transparent: true, opacity: 1 });
+        const g = new THREE.Group();
+        const hoog = groot ? 3.4 : 2.1, diep = groot ? DZ - 0.6 : 2.4;
+        const paal = new THREE.BoxGeometry(0.26, hoog, 0.26);
+        const a = new THREE.Mesh(paal, mat), b = new THREE.Mesh(paal, mat);
+        a.position.set(0, hoog / 2, -diep / 2); b.position.set(0, hoog / 2, diep / 2);
+        const balk = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, diep + 0.26), mat); balk.position.set(0, hoog, 0);
+        [a, b, balk].forEach(m => { m.castShadow = true; m.userData.poort = id; pickables.push(m); g.add(m); });
+        let lab = null;
+        if (groot) {
+          const el = document.createElement("span"); el.className = "mq3-gate";
+          lab = new CSS2DObject(el); lab.position.set(0, hoog + 0.7, 0); g.add(lab);
+        }
+        scene.add(g);
+        const p = { g, mat, hoog, op: 0, opT: 0, lab, groot };
+        POORT.set(id, p); return p;
+      }
+      const KLEIN = D.portalen.nu;
+      KLEIN.forEach(gk => {
+        const p = maakPoort(gk.id, false);
+        const lijst = KLEIN.filter(x => x.naad === gk.naad), k = lijst.indexOf(gk);
+        p.g.position.set(naadX(gk.naad), 0, -DZ / 2 + (k + 0.5) * DZ / lijst.length);
+      });
+      ["bronportaal", "afnemersportaal"].forEach(id => {
+        const p = maakPoort(id, true);
+        p.g.position.set(naadX(id === "bronportaal" ? "aanbod" : "vraag"), 0, 0);
+      });
+      const poortTop = (id, z) => { const p = POORT.get(id); return new THREE.Vector3(p.g.position.x, p.hoog + 0.2, p.groot ? z : p.g.position.z); };
+
+      // ---- draden bij een keuze
+      let draden = null;
+      function topVan(key) { const b = BLOK.get(key); return new THREE.Vector3(b.xT, PH + b.h + 0.06, b.zT); }
+      function boog(a, b, extra = 1.4) {
+        const m = a.clone().lerp(b, 0.5); m.y = Math.max(a.y, b.y) + extra;
+        return new THREE.QuadraticBezierCurve3(a, m, b);
+      }
+      function via(a, w, b) {
+        const pad = new THREE.CurvePath();
+        const m1 = a.clone().lerp(w, 0.5); m1.y = Math.max(a.y, w.y) + 0.5;
+        const m2 = w.clone().lerp(b, 0.5); m2.y = Math.max(w.y, b.y) + 0.5;
+        pad.add(new THREE.QuadraticBezierCurve3(a, m1, w)); pad.add(new THREE.QuadraticBezierCurve3(w, m2, b));
+        return pad;
+      }
+      function poortOpPad(stop, van, naar, voor) {
+        // Een draad die een naad oversteekt gaat door het portaal op die naad: in de tussenbeelden
+        // het ene rijksportaal, nu alleen het portaal van het eigen register (`voor`), of het
+        // algemene als dat er is. Heeft het register geen portaal, dan loopt de draad er buitenom.
+        const kruist = n => { const x = naadX(n); return (van.x - x) * (naar.x - x) < 0; };
+        for (const n of ["aanbod", "vraag"]) {
+          if (!kruist(n)) continue;
+          const g = D.portalen[stop].filter(x => x.naad === n);
+          if (!g.length) continue;
+          const kies = g.length === 1 && !("voor" in g[0]) ? g[0]
+            : g.find(x => x.voor === voor) || g.find(x => "voor" in x && x.voor === null);
+          if (kies) return poortTop(kies.id, (van.z + naar.z) / 2);
+        }
+        return null;
+      }
+      function bouwDraden() {
+        if (draden) { scene.remove(draden); draden.traverse(m => m.geometry && m.geometry.dispose()); draden = null; }
+        if (!S.sel || (S.sel.soort !== "obj" && S.sel.soort !== "prod")) return;
+        const stop = stopId(), inst = instanties(stop);
+        draden = new THREE.Group(); draden.renderOrder = 10;
+        const buis = (curve, kleur) => {
+          const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.06, 6),
+            new THREE.MeshBasicMaterial({ color: kleur, transparent: true, opacity: 0.95, depthTest: !S.xray }));
+          m.userData.groei = 0; m.geometry.setDrawRange(0, 0); m.renderOrder = 10; draden.add(m);
+        };
+        const lijnenVoor = (o, kleurOverride) => {
+          const hier = inst.filter(i => i.soort === "obj" && i.id === o.id);
+          const bron = hier.find(i => i.rol === "bron" && i.zone === "aanbod") || hier.find(i => i.rol === "bron");
+          if (!bron) return;
+          const a = topVan(bron.key);
+          for (const i of hier) {
+            if (i === bron || i.rol === "ontbreekt" || i.rol === "bron") continue;
+            const b = topVan(i.key);
+            if (i.rol === "kopie") {
+              const w = poortOpPad(stop, a, b, i.zone + ":" + i.rij);
+              buis(w ? via(a, w, b) : boog(a, b), kleurOverride || DRAAD.kopie);
+            } else buis(boog(b, a), kleurOverride || DRAAD[draadKleur(o)]);
+          }
+        };
+        if (S.sel.soort === "obj") lijnenVoor(OBJ[S.sel.id]);
+        else {
+          const p = PROD[S.sel.id], pk = inst.find(i => i.soort === "prod" && i.id === p.id);
+          const a = topVan(pk.key);
+          for (const oid of p.gebruikt) {
+            const hier = inst.filter(i => i.soort === "obj" && i.id === oid && i.rol !== "ontbreekt");
+            // een product haalt uit de dataspace als die er is, anders uit de bron
+            const doel = hier.find(i => i.zone !== "aanbod" && i.rol === "verwijzing") || hier.find(i => i.zone !== "aanbod" && i.rol === "kopie")
+              || hier.find(i => i.rol === "bron");
+            if (!doel) continue;
+            const b = topVan(doel.key);
+            const w = poortOpPad(stop, b, a, doel.zone + ":" + doel.rij);
+            buis(w ? via(b, w, a) : boog(b, a, 1.8), DRAAD.product);
+          }
+        }
+        scene.add(draden);
+      }
+
+      // ---- doelen per toestand
+      function zetDoelen() {
+        const stop = stopId(), inst = instanties(stop), fs = focusSet();
+        const actief = new Set(inst.map(i => i.key));
+        const perPlek = {};
+        inst.forEach(i => { const k = i.zone + ":" + i.rij; (perPlek[k] = perPlek[k] || []).push(i); });
+        Object.entries(perPlek).forEach(([plek, lijst]) => {
+          const [z, r] = plek.split(":");
+          lijst.forEach((i, k) => {
+            const b = BLOK.get(i.key);
+            const kol = k % 4, sub = Math.floor(k / 4);
+            b.xT = zx0(z) + 0.25 + kol * SLOTW + SLOTW / 2;
+            b.zT = rz0(z, r) + KOP + 0.12 + sub * (BD + 0.3) + BD / 2;
+            if (b.sT === 0) { b.x = b.xT; b.z = b.zT; }
+          });
+        });
+        BLOK.forEach((b, key) => {
+          const i = inst.find(x => x.key === key);
+          if (!actief.has(key)) { b.sT = 0; b.opT = 0; return; }
+          b.sT = 1;
+          const dim = !inThema(i) || (fs && !fs.has(i.id));
+          let op = b.rol === "verwijzing" ? 0.42 : b.rol === "ontbreekt" ? 0.08 : 1;
+          if (S.xray && (b.rol === "bron" || b.rol === "kopie" || b.rol === "product")) op = 0.35;
+          if (b.rol === "product" && stop === "nu") op = Math.min(op, 0.6);
+          if (dim) op = Math.min(op, 0.1);
+          b.opT = op;
+          b.emat.opacity = dim ? 0.08 : (b.rol === "ontbreekt" ? 0.95 : b.rol === "verwijzing" ? 0.85 : 0.3);
+          b.faceOp = dim ? 0.15 : 1;
+          b.liftT = S.sel && S.sel.id === i.id ? 0.3 : 0;
+        });
+        POORT.forEach((p, id) => {
+          const g = D.portalen[stop].find(x => x.id === id);
+          p.opT = g ? (g.afbouwend ? 0.3 : 1) : 0;
+          if (p.lab) { p.lab.element.textContent = g ? g.naam : ""; p.lab.element.classList.toggle("af", !!(g && g.afbouwend)); p.lab.visible = !!g; }
+        });
+        vlakken.forEach(v => {
+          const lit = S.sel && S.sel.soort === "zone" && S.sel.id === v.id;
+          v.mesh.material.opacity = S.xray ? 0.06 : lit ? 0.34 : 0.16; v.knop.classList.toggle("on", lit);
+        });
+        bouwDraden();
+        let focus = null;
+        if (S.sel && S.sel.soort === "obj") {
+          const keys = inst.filter(i => i.id === S.sel.id).map(i => BLOK.get(i.key));
+          if (keys.length) { focus = new THREE.Vector3(); keys.forEach(b => focus.add(new THREE.Vector3(b.xT, 1, b.zT))); focus.divideScalar(keys.length); }
+        } else if (S.sel && S.sel.soort === "zone") focus = new THREE.Vector3(zx0(S.sel.id) + ZW / 2, 0.5, 0);
+        focusPunt = focus ? focus.lerp(HOME.target, 0.7) : HOME.target.clone();
+      }
+      let focusPunt = null;
+      luisteraars.push(() => zetDoelen());
+
+      // ---- invoer op het canvas
+      const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+      let down = null, hover = null;
+      function pick(e) {
+        const r = renderer.domElement.getBoundingClientRect();
+        ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+        ray.setFromCamera(ndc, camera);
+        const hit = ray.intersectObjects(pickables, false).find(h => {
+          if (h.object.userData.inst) return BLOK.get(h.object.userData.inst.key).sT > 0;
+          return POORT.get(h.object.userData.poort).opT > 0;
+        });
+        if (hit) return hit.object.userData.inst ? { inst: hit.object.userData.inst } : { poort: hit.object.userData.poort };
+        const v = ray.intersectObjects(vlakken.map(v => v.mesh), false)[0];
+        return v ? { zone: v.object.userData.zone } : null;
+      }
+      renderer.domElement.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY }; goHome = false; });
+      renderer.domElement.addEventListener("pointerup", e => {
+        if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; return; }
+        down = null; const p = pick(e);
+        clearTimeout(verhaalTimer); S.verhaal = null;
+        if (p && p.inst) kies(p.inst.soort + ":" + p.inst.id);
+        else if (p && p.poort) kies("poort:" + p.poort);
+        else if (p && p.zone) kies("zone:" + p.zone);
+        else { S.sel = null; update(); }
+      });
+      renderer.domElement.addEventListener("pointermove", e => {
+        if (e.pointerType !== "mouse" || e.buttons) { tip.hidden = true; return; }
+        const p = pick(e); hover = p && p.inst ? p.inst.key : null;
+        renderer.domElement.style.cursor = p ? "pointer" : "grab";
+        const r = stage.getBoundingClientRect();
+        if (p && p.inst) {
+          tip.innerHTML = `<b>${esc(p.inst.ding.naam)}</b><span>${esc(rolNaam(p.inst.rol))} · ${esc(p.inst.systeem)}</span>`;
+        } else if (p && p.poort) {
+          const g = D.portalen[stopId()].find(x => x.id === p.poort);
+          tip.innerHTML = g ? `<b>${esc(g.naam)}</b><span>portaal · klik voor uitleg</span>` : "";
+        } else { tip.hidden = true; return; }
+        tip.style.transform = `translate(${e.clientX - r.left + 14}px, ${e.clientY - r.top + 14}px)`; tip.hidden = false;
+      });
+      renderer.domElement.addEventListener("pointerleave", () => { tip.hidden = true; hover = null; });
+      controls.addEventListener("start", () => { goHome = false; touched = true; });
+      function dolly(f) {
+        const dir = camera.position.clone().sub(controls.target);
+        camera.position.copy(controls.target).add(dir.setLength(THREE.MathUtils.clamp(dir.length() * f, 14, 160))); touched = true;
+      }
+      renderer.domElement.addEventListener("wheel", e => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); dolly(e.deltaY > 0 ? 1.08 : 0.93); }, { passive: false });
+      document.querySelector('[data-act="zin"]').addEventListener("click", () => dolly(0.85));
+      document.querySelector('[data-act="zout"]').addEventListener("click", () => dolly(1.18));
+      document.querySelector('[data-act="reset"]').addEventListener("click", () => { S.sel = null; S.thema = "alle"; S.xray = false; zetVerhaal(null); goHome = true; update(); });
+
+      // ---- formaat en lus
+      function fit() {
+        const box = new THREE.Box3(new THREE.Vector3(-TOT / 2, 0, -DZ / 2), new THREE.Vector3(TOT / 2, 3.5, DZ / 2 + 1.5));
+        const sphere = box.getBoundingSphere(new THREE.Sphere());
+        const vf = THREE.MathUtils.degToRad(camera.fov), hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
+        const dist = sphere.radius * (stage.clientWidth < 640 ? 0.82 : 0.74) / Math.sin(Math.min(vf, hf) / 2);
+        HOME.target.copy(sphere.center).add(new THREE.Vector3(0, -1, 0.5));
+        HOME.pos.copy(HOME.target).addScaledVector(HOMEDIR, dist);
+        if (!touched) { camera.position.copy(HOME.pos); controls.target.copy(HOME.target); }
+      }
+      function resize() {
+        const w = stage.clientWidth, h = stage.clientHeight;
+        renderer.setSize(w, h, false); labels.setSize(w, h);
+        camera.aspect = w / h; camera.fov = w < 640 ? 38 : 28; camera.updateProjectionMatrix(); fit();
+      }
+      new ResizeObserver(resize).observe(stage); resize();
+      let zichtbaar = true, raf = 0, last = performance.now();
+      new IntersectionObserver(es => { zichtbaar = es[0].isIntersecting; if (zichtbaar && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); } },
+        { threshold: 0.05 }).observe(stage);
+      const k = (dt, rate) => REDUCED ? 1 : 1 - Math.exp(-dt * rate);
+      const ease = t => 1 - Math.pow(1 - t, 3);
+      function tick() {
+        const now = performance.now(); raf = zichtbaar ? requestAnimationFrame(tick) : 0;
+        const dt = THREE.MathUtils.clamp((now - last) / 1000, 0, 0.05); last = now;
+        BLOK.forEach((b, key) => {
+          b.x += (b.xT - b.x) * k(dt, 6); b.z += (b.zT - b.z) * k(dt, 6);
+          b.s += (b.sT - b.s) * k(dt, 7); b.op += (b.opT - b.op) * k(dt, 8);
+          b.lift += (b.liftT + (hover === key ? 0.12 : 0) - b.lift) * k(dt, 10);
+          const s = Math.max(0.001, b.s);
+          b.g.visible = s > 0.01; b.g.scale.set(1, s, 1);
+          b.g.position.set(b.x, PH + (b.h * s) / 2 + b.lift, b.z);
+          b.mat.opacity = b.op; b.mat.depthWrite = b.op > 0.9;
+          const gekozen = S.sel && b.mesh.userData.inst.soort === S.sel.soort && b.mesh.userData.inst.id === S.sel.id;
+          b.mat.emissive.setHex(0x2ecc8f); b.mat.emissiveIntensity = gekozen ? 0.25 : hover === key ? 0.1 : 0;
+          b.face.material.opacity = Math.min(b.op * 2.2, 1) * (b.faceOp ?? 1);
+        });
+        POORT.forEach(p => {
+          p.op += (p.opT - p.op) * k(dt, 6); p.mat.opacity = p.op; p.g.visible = p.op > 0.02;
+          p.g.scale.y = 0.2 + 0.8 * Math.min(1, p.op * 1.5);
+        });
+        if (draden) draden.children.forEach(t => {
+          t.userData.groei = Math.min(1, t.userData.groei + dt * (REDUCED ? 99 : 1.6));
+          t.geometry.setDrawRange(0, Math.floor(t.geometry.index.count * ease(t.userData.groei) / 6) * 6);
+        });
+        if (focusPunt) controls.target.lerp(focusPunt, k(dt, 3));
+        if (goHome) { camera.position.lerp(HOME.pos, k(dt, 3)); if (camera.position.distanceTo(HOME.pos) < 0.05) goHome = false; }
+        controls.update(); renderer.render(scene, camera); labels.render(scene, camera);
+      }
+      $("mq-hint").textContent = COARSE
+        ? "Twee vingers om te draaien en te zoomen. Tik op een blokje, portaal of gebied."
+        : "Sleep om te draaien. Ctrl en scroll om te zoomen. Klik op een blokje, portaal of gebied.";
+      zetDoelen();
+      raf = requestAnimationFrame(tick);
+      $("mq-canvas").dataset.ready = "1";
+    }
+
+    start();
+  </script>
+</body>
+</html>

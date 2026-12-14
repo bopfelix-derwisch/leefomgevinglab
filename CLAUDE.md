@@ -211,6 +211,26 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   `VoorschriftActiviteitInstallatie` bestaat in de API maar het beheerscherm activiteiten is leeg;
   emissie/immissie is één tekstveld; "Grondslag" = vijf domeinen, geen wetsartikel. `LEVERT`:
   4 ja / 4 deels / 4 nee. Elke vergelijkingsregel noemt Digi-V-velden; een test eist dat ze bestaan.
+- 🚧 **Stelselmaquette (`usecases/stelselmaquette.py`, `/stelselmaquette`, `/api/stelselmaquette`,
+  2026-12-14)**: 3D-maquette (three.js, patroon van de felixisfelix-labs-maquette) die 15
+  informatieobjecten en 5 informatieproducten over de vier gebieden van de doelarchitectuur zet
+  (aanbod · thematische dataspaces · procesdataspaces · vraag, elk 4 rijen), met een tijdmachine
+  van 4 stappen: nu (8 losse portalen) → tussenbeeld 1 (twee rijksportalen: bronhouders en
+  afnemers) → tussenbeeld 2 (portalen afbouwend, bronnen leveren zelf) → doelbeeld 2037 (geen
+  portalen). Rol per plek: bron / kopie / verwijzing / ontbreekt / product.
+  - **Grondslag**: twee conceptplaten van de gebruiker (doelarchitectuur 2037 "werkhypothese" en
+    "NU – TRANSITIE – FEDERATIEF DOELBEELD", 2026-11/12). Niet in de repo; de pagina linkt er niet
+    naar en noemt geen personen (test). Plateaus en REV-fasetekst komen uit `maquette.py`.
+  - **Sleutelstatus is afgeleid, niet ingetypt**: `bewijs` per object verwijst naar
+    `modellen.OVERLAP`, `digiv.LEVERT`, `rmba.REV_NAAR_RMBA` en `imgeluid.VERGELIJKING`; hernoem je
+    daar een begrip, dan faalt `test_elke_bewijsverwijzing_bestaat_nog`. Stand: 0 gedeeld, 9 deels,
+    3 ontbreken, 3 niet onderzocht — die zin staat ook op de homekaart (test).
+  - De plaatsing per stap (welk object waar, welke rol) is de **lezing van het lab**, geen bron;
+    `HERKOMST` houdt dat gescheiden. Max. 8 blokjes per rij (test), anders schuiven ze in 3D over
+    elkaar. Kleine portalen van nu hebben `voor` (gebied:rij); een kopie-draad gaat alleen door het
+    portaal van zijn eigen register.
+  - Headless-check kan: `/usr/bin/chromium` + Python-Playwright in `~/.local` (niet in `.venv`),
+    met `--use-angle=swiftshader`. Mobiel is de 3D klein; de plattegrond eronder is de leesbare versie.
 - 🚧 **Indeling van het lab (`structuur.py`, `/api/structuur`, hubs `/eenheid-van-taal` `/geluid`
   `/externe-veiligheid` `/kennis`, 2026-12-10):** één bron voor de hoofdindeling Home · Eenheid van taal ·
   Water · Geluid · Externe veiligheid · Afval · Kennisbasis. Een middleware in `api.py` zet de

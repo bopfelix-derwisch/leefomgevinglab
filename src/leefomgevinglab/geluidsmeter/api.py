@@ -82,6 +82,7 @@ from leefomgevinglab.usecases.toezicht import graafbouw as toezicht_graafbouw
 from leefomgevinglab.usecases.wasstraat import dossier as wasstraat_dossier_mod
 from leefomgevinglab.kennisbasis import dossier as kennisbasis_dossier
 from leefomgevinglab.usecases import structuur as structuur_mod
+from leefomgevinglab.usecases import stelselmaquette as stelselmaquette_mod
 from leefomgevinglab.kennisbasis import index as kennisbasis_index
 import re
 from functools import lru_cache, partial
@@ -612,6 +613,18 @@ def api_digiv():
 def thema_hub_page():
     """Hub per hoofdtab; welke tab volgt uit het pad, de inhoud uit /api/structuur/{tab}."""
     return (Path(__file__).parent.parent / "static" / "thema.html").read_text()
+
+
+@app.get("/stelselmaquette", response_class=HTMLResponse)
+def stelselmaquette_page():
+    """De informatieobjecten van de VTH-keten op de vier gebieden, van nu naar federatief (3D)."""
+    return (Path(__file__).parent.parent / "static" / "stelselmaquette.html").read_text()
+
+
+@app.get("/api/stelselmaquette")
+def api_stelselmaquette():
+    """Gebieden, stappen, portalen en informatieobjecten, met de sleutelstatus live uit de vergelijkingen."""
+    return stelselmaquette_mod.analyse()
 
 
 @app.get("/uitleg")

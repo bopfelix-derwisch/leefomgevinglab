@@ -191,6 +191,12 @@ _EIGEN = [
      "soort": "model", "kort": "De norm als getal, norm en naleving in één model, geen bedrijf.",
      "modellen": ["imgeluid", "imev", "rmba", "digiv"], "bronnen": ["cvgg"],
      "kennis": ["cvggstd"], "ook": ["geluid"]},
+    {"pad": "/stelselmaquette", "titel": "Stelselmaquette: waar de informatie woont",
+     "tab": "taal", "soort": "model",
+     "kort": "De informatieobjecten op aanbod, dataspaces en vraag, van nu via rijksportalen "
+             "naar federatief, in 3D.",
+     "modellen": ["cim", "imev", "gir", "rmba", "digiv", "imgeluid"],
+     "bronnen": ["rev", "cvgg"], "kennis": ["rmbasa"], "ook": ["water", "geluid", "ev", "afval"]},
     {"pad": "/vth-bronnen", "titel": "Bronnenkaart CIM-VTH", "tab": "taal", "soort": "lab",
      "kort": "34 registraties gekoppeld aan de objecttypen, met een live endpoint-check.",
      "modellen": ["cim"], "bronnen": ["rev", "dso"]},
