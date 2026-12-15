@@ -128,3 +128,44 @@ def test_paginas_ontsnappen_alle_tekst(pad):
 def test_oude_uitleg_link_verwijst_door(c):
     r = c.get("/uitleg", follow_redirects=False)
     assert r.status_code == 301 and r.headers["location"] == "/eenheid-van-taal"
+
+
+# --- subtabs binnen een hoofdtab ----------------------------------------------------------------
+
+def _subtabs(html: str) -> str:
+    m = re.search(r'<nav class="lsb"[^>]*>(.*?)</nav>', html, re.S)
+    return m.group(1) if m else ""
+
+
+def test_elke_eigen_pagina_heeft_een_kort_label():
+    for tab in s.KOLOMMEN:
+        labels = [p["label"] for p in s._EIGEN if p["tab"] == tab]
+        assert len(labels) == len(set(labels)), tab
+    for p in s._EIGEN:
+        assert 0 < len(p["label"]) <= 22, p["pad"]
+
+
+def test_subtabs_tonen_elke_pagina_van_de_tab():
+    for tab in ("taal", "ev", "geluid", "kennis"):
+        assert {p["pad"] for p in s.subtabs(tab)} == {p["pad"] for p in s._EIGEN if p["tab"] == tab}
+
+
+@pytest.mark.parametrize("pad,actief", [("/rmba", "rMBA"), ("/stelselmaquette", "Stelselmaquette"),
+                                        ("/eenheid-van-taal", "Overzicht"), ("/viewer", "REV-viewer"),
+                                        ("/geluid", "Overzicht")])
+def test_subtabs_met_de_huidige_pagina_gemarkeerd(c, pad, actief):
+    sub = _subtabs(c.get(pad).text)
+    assert sub.count('aria-current="page"') == 1
+    assert re.search(r'aria-current="page">([^<]+)</a>', sub).group(1) == actief
+
+
+def test_eenheid_van_taal_begint_met_de_kapstok(c):
+    sub = _subtabs(c.get("/modellen").text)
+    labels = re.findall(r'<a [^>]*>([^<]+)</a>', sub)
+    assert labels[:3] == ["Overzicht", "Kapstok", "GIR en REV"]
+
+
+@pytest.mark.parametrize("pad", ["/", "/maaskaart", "/water", "/afval"])
+def test_geen_subtabs_op_home_water_en_tabs_met_een_pagina(c, pad):
+    """Water heeft zijn eigen dossierbalk; twee balken onder elkaar zou dubbel zijn."""
+    assert 'class="lsb"' not in c.get(pad).text

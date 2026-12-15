@@ -244,6 +244,11 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   `test_elke_pagina_heeft_een_plek_in_de_indeling`. Afval is als vierde thema toegevoegd (stond
   niet in de vraag, maar /afval had anders geen plek); geluid en externe veiligheid hebben in de
   kennisbasis nog (bijna) niets en de hub laat dat zien.
+  - **Subtabs** (2026-12-15): de hoofdbalk krijgt een tweede rij met de eigen pagina's van de
+    actieve tab, gegroepeerd per soort (`subtabs()`, korte `label` per pagina in `_EIGEN`). Niet
+    bij home, niet bij water (dat heeft de dossierbalk uit `water_hub.subnav_html`; twee balken
+    zou dubbel zijn) en niet bij een tab met één pagina (afval). Subtab-actief = `aria-current="page"`,
+    hoofdtab-actief = `"true"` (waterpagina-tests tellen "page" == 1).
 - 🚧 **IMGeluid en het geluidregister (`/imgeluid`, `/api/imgeluid`, `/api/imgeluid/meting`, 2026-12-09):**
   informatiemodel van de CVGG (RIVM) naast REV/rMBA/Digi-V. Momentopname van de **vastgestelde
   catalogus IMGeluid 4.0** (`docs.geostandaarden.nl/cvgg/def-im-img-20261015/`; de vaste link

@@ -71,10 +71,10 @@ GEPLAND = [{"thema": "Lucht", "tekst": "Burger- en gevalideerde luchtmetingen op
 SOORTEN = {
     "model": "Model en vergelijking",
     "uitleg": "Uitleg",
+    "kennis": "Kennis",
     "informatieproduct": "Informatieproduct",
     "lab": "Lab op live data",
     "instrument": "Instrument (chat, vraag)",
-    "kennis": "Kennis",
     "over": "Over het lab",
 }
 
@@ -172,86 +172,91 @@ _WATER_SOORT = {
     "eindbeeld": "informatieproduct", "keten": "informatieproduct",
 }
 
+# Korte naam van een soort, als groepskop in de subtabs.
+SOORT_KORT = {"model": "Modellen", "uitleg": "Uitleg", "informatieproduct": "Producten",
+              "lab": "Labs", "instrument": "Instrumenten", "kennis": "Kennis", "over": "Over het lab"}
+
+# `label` is de korte naam in de subtabs van de tab; `titel` staat op de overzichtspagina.
 _EIGEN = [
     # -- eenheid van taal ---------------------------------------------------------------------------------
-    {"pad": "/vth", "titel": "VTH-kapstok", "tab": "taal", "soort": "model",
+    {"pad": "/vth", "label": "Kapstok", "titel": "VTH-kapstok", "tab": "taal", "soort": "model",
      "kort": "CIM-VTH-Flo als kapstok over alle use-cases: welke views raken we met echte data?",
      "modellen": ["cim"], "ook": ["water", "ev"]},
-    {"pad": "/modellen", "titel": "Een informatiemodel is geen datamodel", "tab": "taal",
+    {"pad": "/modellen", "label": "GIR en REV", "titel": "Een informatiemodel is geen datamodel", "tab": "taal",
      "soort": "model", "kort": "CIM-VTH-Flo, IMEV en het GIR naast elkaar: waarop kun je joinen?",
      "modellen": ["cim", "imev", "gir"], "bronnen": ["rev"], "ook": ["ev"]},
-    {"pad": "/rmba", "titel": "CIM-VTH-Flo, het rMBA en het REV", "tab": "taal",
+    {"pad": "/rmba", "label": "rMBA", "titel": "CIM-VTH-Flo, het rMBA en het REV", "tab": "taal",
      "soort": "model", "kort": "Wat van het REV in het rMBA landt, en de twee leervragen.",
      "modellen": ["cim", "rmba", "imev"], "bronnen": ["rev"], "kennis": ["rmbasa"],
      "ook": ["ev"]},
-    {"pad": "/digiv", "titel": "Digi-V: de altijd actuele vergunning", "tab": "taal",
+    {"pad": "/digiv", "label": "Digi-V", "titel": "Digi-V: de altijd actuele vergunning", "tab": "taal",
      "soort": "model", "kort": "De vergunning zelf, met historie, maar zonder stelselsleutel.",
      "modellen": ["digiv", "cim", "imev"]},
-    {"pad": "/imgeluid", "titel": "IMGeluid en het geluidregister", "tab": "taal",
+    {"pad": "/imgeluid", "label": "IMGeluid", "titel": "IMGeluid en het geluidregister", "tab": "taal",
      "soort": "model", "kort": "De norm als getal, norm en naleving in één model, geen bedrijf.",
      "modellen": ["imgeluid", "imev", "rmba", "digiv"], "bronnen": ["cvgg"],
      "kennis": ["cvggstd"], "ook": ["geluid"]},
-    {"pad": "/stelselmaquette", "titel": "Stelselmaquette: waar de informatie woont",
+    {"pad": "/stelselmaquette", "label": "Stelselmaquette", "titel": "Stelselmaquette: waar de informatie woont",
      "tab": "taal", "soort": "model",
      "kort": "De informatieobjecten op aanbod, dataspaces en vraag, van nu via rijksportalen "
              "naar federatief, in 3D.",
      "modellen": ["cim", "imev", "gir", "rmba", "digiv", "imgeluid"],
      "bronnen": ["rev", "cvgg"], "kennis": ["rmbasa"], "ook": ["water", "geluid", "ev", "afval"]},
-    {"pad": "/vth-bronnen", "titel": "Bronnenkaart CIM-VTH", "tab": "taal", "soort": "lab",
+    {"pad": "/vth-bronnen", "label": "Bronnenkaart", "titel": "Bronnenkaart CIM-VTH", "tab": "taal", "soort": "lab",
      "kort": "34 registraties gekoppeld aan de objecttypen, met een live endpoint-check.",
      "modellen": ["cim"], "bronnen": ["rev", "dso"]},
-    {"pad": "/begrippen", "titel": "Begrippen", "tab": "taal", "soort": "uitleg",
+    {"pad": "/begrippen", "label": "Begrippen", "titel": "Begrippen", "tab": "taal", "soort": "uitleg",
      "kort": "De termen van het lab live opgezocht in de Stelselcatalogus.",
      "bronnen": ["stelsel"], "ook": ["kennis"]},
-    {"pad": "/semantiek", "titel": "Semantische browser", "tab": "taal", "soort": "uitleg",
+    {"pad": "/semantiek", "label": "Semantiek", "titel": "Semantische browser", "tab": "taal", "soort": "uitleg",
      "kort": "IMX-Geo en IMEV en hun koppelingen als 3D-netwerk.",
      "modellen": ["imx", "imev"]},
-    {"pad": "/maquette", "titel": "Doorsnede van de leefomgeving", "tab": "taal",
+    {"pad": "/maquette", "label": "Doorsnede", "titel": "Doorsnede van de leefomgeving", "tab": "taal",
      "soort": "uitleg", "kort": "De maquette van het eindbeeld, ook de plaat onder de "
                                "kennisbasis.", "kennis": KB_RAPPORTEN, "ook": ["kennis"]},
-    {"pad": "/poc", "titel": "POC: datavragen op linked data", "tab": "taal",
+    {"pad": "/poc", "label": "POC linked data", "titel": "POC: datavragen op linked data", "tab": "taal",
      "soort": "uitleg", "kort": "Hoe RAG, LLM en SPARQL samen een informatievraag beantwoorden.",
      "modellen": ["imev"], "bronnen": ["rev", "kkg"]},
-    {"pad": "/demo", "titel": "Rondleiding", "tab": "taal", "soort": "over",
+    {"pad": "/demo", "label": "Rondleiding", "titel": "Rondleiding", "tab": "taal", "soort": "over",
      "kort": "Twaalf stops door het lab, ongeveer tien minuten."},
-    {"pad": "/roadmap", "titel": "Roadmap en stelselkwaliteit", "tab": "taal", "soort": "over",
+    {"pad": "/roadmap", "label": "Roadmap", "titel": "Roadmap en stelselkwaliteit", "tab": "taal", "soort": "over",
      "kort": "Per bron wat schoon werkt en waar het schuurt."},
-    {"pad": "/kwaliteit", "titel": "Kwaliteit per POC", "tab": "taal", "soort": "over",
+    {"pad": "/kwaliteit", "label": "Kwaliteit", "titel": "Kwaliteit per POC", "tab": "taal", "soort": "over",
      "kort": "Hoe zeker elke POC is, en waarop dat berust."},
     # -- externe veiligheid ---------------------------------------------------------------------
-    {"pad": "/dvth", "titel": "Doelbeeld D-VTH", "tab": "ev", "soort": "informatieproduct",
+    {"pad": "/dvth", "label": "Doelbeeld D-VTH", "titel": "Doelbeeld D-VTH", "tab": "ev", "soort": "informatieproduct",
      "kort": "De doelketen op één Seveso-inrichting, van loket tot handhaving.",
      "modellen": ["cim", "imev", "stop"], "bronnen": ["rev", "bag"], "ook": ["water"]},
-    {"pad": "/evruimte", "titel": "Kan hier nog een Seveso-inrichting bij?", "tab": "ev",
+    {"pad": "/evruimte", "label": "Ruimte voor Seveso", "titel": "Kan hier nog een Seveso-inrichting bij?", "tab": "ev",
      "soort": "lab", "kort": "Aandachtsgebieden over bestaande contouren, gebouwen live geteld.",
      "modellen": ["imev"], "bronnen": ["rev", "bag", "dso"]},
-    {"pad": "/viewer", "titel": "REV-viewer", "tab": "ev", "soort": "lab",
+    {"pad": "/viewer", "label": "REV-viewer", "titel": "REV-viewer", "tab": "ev", "soort": "lab",
      "kort": "Risicovolle productiefaciliteiten op de kaart, met AI-duiding.",
      "modellen": ["imev"], "bronnen": ["rev"]},
-    {"pad": "/wfs-kwaliteit", "titel": "Datakwaliteitsscan REV", "tab": "ev", "soort": "lab",
+    {"pad": "/wfs-kwaliteit", "label": "Datakwaliteit REV", "titel": "Datakwaliteitsscan REV", "tab": "ev", "soort": "lab",
      "kort": "Live scan over alle REV-lagen, met conformiteit aan IMEV.",
      "modellen": ["imev"], "bronnen": ["rev"], "ook": ["taal"]},
-    {"pad": "/datavraag", "titel": "Datavraag-chatbot", "tab": "ev", "soort": "instrument",
+    {"pad": "/datavraag", "label": "Datavraag", "titel": "Datavraag-chatbot", "tab": "ev", "soort": "instrument",
      "kort": "Een datavraag in taal, beantwoord met SPARQL op linked data.",
      "modellen": ["imev"], "bronnen": ["rev", "kkg"]},
     # -- geluid ---------------------------------------------------------------------------------
-    {"pad": "/public", "titel": "Geluidsmeter", "tab": "geluid", "soort": "informatieproduct",
+    {"pad": "/public", "label": "Geluidsmeter", "titel": "Geluidsmeter", "tab": "geluid", "soort": "informatieproduct",
      "kort": "Het geluidsprofiel bij de meetlocatie, naast wat het register zegt.",
      "modellen": ["imgeluid"], "bronnen": ["sensor", "rivmgeluid", "cvgg"]},
-    {"pad": "/dashboard", "titel": "Geluid-dashboard", "tab": "geluid", "soort": "lab",
+    {"pad": "/dashboard", "label": "Dashboard", "titel": "Geluid-dashboard", "tab": "geluid", "soort": "lab",
      "kort": "Dagprofiel en trend van de vaste meetlocatie.", "bronnen": ["sensor"]},
-    {"pad": "/meten", "titel": "Mobiel meten", "tab": "geluid", "soort": "lab",
+    {"pad": "/meten", "label": "Mobiel meten", "titel": "Mobiel meten", "tab": "geluid", "soort": "lab",
      "kort": "Een meting met de telefoon, alleen kenmerken en geen audio.",
      "bronnen": ["sensor"]},
     # -- afval ----------------------------------------------------------------------------------
-    {"pad": "/afval", "titel": "Afval en circulariteit", "tab": "afval", "soort": "lab",
+    {"pad": "/afval", "label": "Afval", "titel": "Afval en circulariteit", "tab": "afval", "soort": "lab",
      "kort": "Afvalindicatoren per provincie, met een chatbot op de database.",
      "bronnen": ["cbs"]},
     # -- kennisbasis ----------------------------------------------------------------------------
-    {"pad": "/kennisbasis", "titel": "Bevindingen VTH", "tab": "kennis", "soort": "kennis",
+    {"pad": "/kennisbasis", "label": "Bevindingen VTH", "titel": "Bevindingen VTH", "tab": "kennis", "soort": "kennis",
      "kort": "Vijf rapporten over VTH als één doorzoekbaar dossier, met citaat en pagina.",
      "kennis": KB_RAPPORTEN, "ook": ["water"]},
-    {"pad": "/chatbot", "titel": "Vergunningen-chatbot", "tab": "kennis", "soort": "instrument",
+    {"pad": "/chatbot", "label": "Vergunningen-chatbot", "titel": "Vergunningen-chatbot", "tab": "kennis", "soort": "instrument",
      "kort": "Welke regels gelden voor activiteit X op locatie Y, met bronverwijzing.",
      "modellen": ["stop"], "bronnen": ["dso"], "kennis": ["iplo"]},
 ]
@@ -393,6 +398,39 @@ def overzicht() -> dict:
 
 # Pagina's die het hele scherm zelf indelen; daar zou een extra balk de layout breken.
 ZONDER_BALK = {"/semantiek", "/waterpresentatie", "/docs", "/redoc"}
+# Water heeft een eigen dossierbalk (water_hub.subnav_html), die blijft daar de subtabs.
+_ZONDER_SUBTABS = {"home", "water"}
+
+
+def subtabs(tab: str) -> list[dict]:
+    """De eigen pagina's van een tab, gegroepeerd in de volgorde van SOORTEN.
+
+    Leeg als er niets te kiezen valt: bij home, bij water (eigen balk) en bij een tab met maar
+    één pagina.
+    """
+    eigen = [p for p in _EIGEN if p["tab"] == tab]
+    if tab in _ZONDER_SUBTABS or len(eigen) < 2:
+        return []
+    volgorde = list(SOORTEN)
+    return sorted(eigen, key=lambda p: volgorde.index(p["soort"]))
+
+
+def _subtabs_html(tab: str, pad: str) -> str:
+    rij = subtabs(tab)
+    if not rij:
+        return ""
+    huidig = ' class="actief" aria-current="page"'
+    delen = [f'<a href="{escape(TAB[tab]["pad"])}"{huidig if pad == TAB[tab]["pad"] else ""}>'
+             f'Overzicht</a>']
+    # Een groep blijft bij elkaar: de rij breekt tussen groepen, niet na een losse groepskop.
+    for soort in dict.fromkeys(p["soort"] for p in rij):
+        links = "".join(f'<a href="{escape(p["pad"])}"{huidig if pad == p["pad"] else ""}>'
+                        f'{escape(p["label"])}</a>' for p in rij if p["soort"] == soort)
+        delen.append(f'<span class="g"><span class="grp">{escape(SOORT_KORT[soort])}</span>'
+                     f'{links}</span>')
+    return (f'<nav class="lsb" aria-label="Binnen {escape(TAB[tab]["label"])}">'
+            + "".join(delen) + "</nav>")
+
 
 _BALK_CSS = (
     "#lab-hoofdbalk{all:initial;display:block;background:#05080e;border-bottom:1px solid #1a3a5c;"
@@ -405,6 +443,14 @@ _BALK_CSS = (
     "#lab-hoofdbalk a.actief{color:#2ecc8f;border-color:#26a69a;background:rgba(46,204,143,.08)}"
     "#lab-hoofdbalk .merk{font-weight:700;color:#2ecc8f;margin-right:6px}"
     "#lab-hoofdbalk .sep{width:1px;height:16px;background:#1a3a5c;margin:0 6px}"
+    "#lab-hoofdbalk .lsb{display:flex;align-items:center;gap:2px 3px;flex-wrap:wrap;max-width:74rem;"
+    "margin:0 auto;padding:3px 14px 6px;border-top:1px solid #0f2236}"
+    "#lab-hoofdbalk .lsb a{font-size:12px;padding:2px 9px}"
+    "#lab-hoofdbalk .lsb .g{display:inline-flex;align-items:center;gap:3px;flex-wrap:nowrap}"
+    "#lab-hoofdbalk .lsb .grp{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;"
+    "color:#5b7385;margin:0 2px 0 12px}"
+    "@media (max-width:640px){#lab-hoofdbalk .lsb{flex-wrap:nowrap;overflow-x:auto;"
+    "scrollbar-width:none}#lab-hoofdbalk .lsb a,#lab-hoofdbalk .lsb .g{flex:none}}"
 )
 
 
@@ -420,8 +466,9 @@ def hoofdbalk_html(pad: str) -> str:
         vorige = t["groep"]
         cls = ' class="actief" aria-current="true"' if t["id"] == actief else ""
         delen.append(f'<a href="{escape(t["pad"])}"{cls}>{escape(t["label"])}</a>')
+    sub = _subtabs_html(actief, pad) if actief else ""
     return (f'<div id="lab-hoofdbalk"><style>{_BALK_CSS}</style>'
-            f'<nav class="lhb" aria-label="Hoofdindeling">{"".join(delen)}</nav></div>')
+            f'<nav class="lhb" aria-label="Hoofdindeling">{"".join(delen)}</nav>{sub}</div>')
 
 
 _BODY = re.compile(rb"<body[^>]*>", re.IGNORECASE)
