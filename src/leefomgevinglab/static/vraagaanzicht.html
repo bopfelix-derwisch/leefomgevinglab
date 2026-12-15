@@ -310,7 +310,7 @@
     function tekenTelling() {
       const tel = D.telling;
       const namen = tel.gat_objecten.map(o => (D.knopen.object.find(kn => kn.id === "obj:" + o) || { naam: o }).naam);
-      let zin = `Op <span class="gat">${esc(tel.gat_plekken)} van ${esc(tel.plekken)} plekken</span> beheert een ander dan wie beslist`;
+      let zin = `Op <span class="gat">${esc(tel.gat_plekken)} van ${esc(tel.plekken)} plekken</span> beheert een andere bestuurslaag dan die erover beslist`;
       zin += namen.length ? `, bij ${esc(namen.join(", "))}.` : ".";
       if (tel.onbelegd_plekken) zin += ` Op <b>${esc(tel.onbelegd_plekken)} plekken</b> is de beheerder nog niet belegd: ` +
         `de dataspaces van de doelarchitectuur hebben nog geen aangewezen beheerder. Dat is geen gesloten gat.`;

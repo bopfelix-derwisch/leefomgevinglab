@@ -183,7 +183,7 @@ def test_vindbaar_vanaf_home_en_de_maquette_en_kaart_klopt():
     home = (STATIC / "index.html").read_text()
     g = m.gat("nu")
     assert 'href="/vraagaanzicht"' in home and 'href="/vraagaanzicht"' in (STATIC / "stelselmaquette.html").read_text()
-    assert f'Op {g["gat_plekken"]} van {g["plekken"]} plekken beheert een ander dan wie beslist' in home
+    assert f'Op {g["gat_plekken"]} van {g["plekken"]} plekken beheert een andere bestuurslaag dan die erover beslist' in home
 
 
 # -- de pagina --------------------------------------------------------------------------------
@@ -211,3 +211,44 @@ def test_telling_volgt_het_vraagfilter():
     mag = set(m.VRAAG["mag"]["objecten"])
     assert set(d["telling"]["gat_objecten"]) <= mag
     assert d["telling"]["plekken"] == m.gat("nu", "ev", "mag")["plekken"]
+
+
+
+# -- eindcontrole -----------------------------------------------------------------------------
+
+def test_herkomst_legt_de_regel_van_het_gat_uit():
+    """De zin over het gat is grof: hij vergelijkt bestuurslagen, niet organisaties. Dat moet
+    erbij staan, anders leest "de rest" als: daar beheert wie beslist."""
+    h = {x["wat"]: x["tekst"] for x in m.analyse("nu")["herkomst"]}
+    assert "Het gat" in h and "bestuurslaag" in h["Het gat"] and "zaaksysteem" in h["Het gat"]
+
+
+def test_lma_uitzondering_geldt_alleen_op_de_lma_plek():
+    ps = [p for p in m.paden("nu", "mag", "afval") if p["object"] == "aanvraag"]
+    per = {p["omgeving"]: p["beslist"] for p in ps}
+    assert per["lma"] == ["niemand"]
+    assert "gemeente" in per["zaak"] and "niemand" not in per["zaak"]
+    alle = {p["omgeving"]: p["beslist"] for p in m.paden("nu", "mag") if p["object"] == "aanvraag"}
+    assert "niemand" not in alle["zaak"] and "niemand" not in alle["loket"]
+
+
+def test_knoopgetal_is_het_aantal_paden_erdoor():
+    d = m.analyse("nu")
+    for kol in d["knopen"].values():
+        for k in kol:
+            door = {pid for l in d["links"] if k["id"] in (l["van"], l["naar"]) for pid in l["paden"]}
+            assert k["n"] == len(door), k["id"]
+
+
+def test_rijksregels_onder_ow_4_3_noemen_geen_bkl():
+    r = [x for x in m.BESLIST["regel"]["standaard"] if x["grondslag"] == "Omgevingswet art. 4.3"]
+    assert r and "Bkl" not in r[0]["toelichting"]
+
+
+def test_geen_lezing_naast_een_wetsartikel():
+    """Een toelichting met een artikel zegt alleen wat dat artikel zegt."""
+    for per in m.BESLIST.values():
+        for regels in per.values():
+            for x in regels:
+                if x["grondslag"]:
+                    assert "lpg" not in x["toelichting"].lower() and "meestal" not in x["toelichting"], x

@@ -190,8 +190,7 @@ def _vergunning(wat: str, grondslag_extra: str | None = None) -> dict:
         return f"{art}; {grondslag_extra}" if (art and grondslag_extra) else art
     return {
         "standaard": [_b("gemeente", f"{wat}: hoofdregel, het college van B&W.", g(_HOOFDREGEL))],
-        "ev": [_b("provincie", f"{wat} bij een Seveso-inrichting: gedeputeerde staten. Andere "
-                  "risicobronnen, zoals een lpg-tankstation, vallen meestal onder de gemeente.",
+        "ev": [_b("provincie", f"{wat} bij een Seveso-inrichting: gedeputeerde staten.",
                   g(_SEVESO))],
         "water": [_b("waterschap", f"{wat} bij een lozing op regionaal water.",
                      g("Omgevingsbesluit art. 4.2, eerste lid, onder a")),
@@ -217,7 +216,7 @@ BESLIST = {
            "Omgevingswet art. 2.5"),
         _b("provincie", "Provinciale staten stellen de omgevingsverordening vast.",
            "Omgevingswet art. 2.6"),
-        _b("rijk", "Het Rijk stelt algemene regels over activiteiten (Bal, Bkl, Bbl).",
+        _b("rijk", "Het Rijk stelt algemene regels over activiteiten (Bal en Bbl).",
            "Omgevingswet art. 4.3")]},
     "activiteit": {"standaard": [
         _b("rijk", "Rijksregels wijzen de activiteiten aan, zoals milieubelastende activiteiten "
@@ -228,9 +227,7 @@ BESLIST = {
         _b("provincie", "Decentrale regels in de omgevingsverordening.", "Omgevingswet art. 4.1")]},
     "besluit": _vergunning("Het besluit op de aanvraag"),
     "voorschrift": _vergunning("De voorschriften horen bij het besluit"),
-    "aanvraag": {**_vergunning("De aanvraag of Bal-melding gaat naar het bevoegd gezag"),
-                 "afval": [_b("niemand", "Een afvalmelding bij het LMA is een meldplicht, geen "
-                              "besluit.")]},
+    "aanvraag": _vergunning("De aanvraag of Bal-melding gaat naar het bevoegd gezag"),
     "inspectie": _vergunning("Toezicht", _HANDHAVING),
     "maatregel": _vergunning("Handhaving", _HANDHAVING),
     "risicobron": {"standaard": [
@@ -250,6 +247,18 @@ BESLIST = {
     "begrip": {"standaard": [_b("niemand", "Een begrip wordt uitgelegd, niet besloten; de "
                                 "betekenis volgt uit de wet.")]},
 }
+
+
+# Uitzonderingen die aan één omgeving hangen, niet aan een heel thema.
+UITZONDERINGEN = {
+    ("aanvraag", "lma"): [_b("niemand", "Een afvalmelding bij het LMA is een meldplicht, geen "
+                             "besluit.")],
+}
+
+
+def beslist_plek(obj: str, thema: str | None, omgeving: str) -> list[dict]:
+    """Wie beslist over een object op één plek: eerst een uitzondering voor die omgeving."""
+    return UITZONDERINGEN.get((obj, omgeving)) or beslist(obj, thema)
 
 
 def beslist(obj: str, thema: str | None) -> list[dict]:
@@ -303,7 +312,7 @@ def paden(stop: str, vraag: str | None = None, thema: str | None = None) -> list
                     "id": f"{v['id']}|{oid}|{p['zone']}:{p['rij']}|{p['systeem']}",
                     "vraag": v["id"], "object": oid, "zone": p["zone"], "rij": p["rij"],
                     "rol": p["rol"], "systeem": p["systeem"], "omgeving": omg["id"],
-                    "thema": pt, "beslist": [r["laag"] for r in beslist(oid, pt)],
+                    "thema": pt, "beslist": [r["laag"] for r in beslist_plek(oid, pt, omg["id"])],
                     "beheert": list(omg["beheert"]),
                 })
     return uit
@@ -344,12 +353,12 @@ def _knoop(id_, naam, kolom, groep, kleur, info):
 def analyse(stop: str = "nu", vraag: str | None = None, thema: str | None = None) -> dict:
     ps = paden(stop, vraag, thema)
     kn: dict[str, dict] = {}
+    door: dict[str, set] = {}
     links: dict[tuple, dict] = {}
 
-    def knoop(k):
-        if k["id"] not in kn:
-            kn[k["id"]] = k
-        kn[k["id"]]["n"] += 1
+    def knoop(k, pid):
+        kn.setdefault(k["id"], k)
+        door.setdefault(k["id"], set()).add(pid)
         return k["id"]
 
     def link(van, naar, pid, rol=None):
@@ -360,26 +369,30 @@ def analyse(stop: str = "nu", vraag: str | None = None, thema: str | None = None
         v, obj, omg = VRAAG[p["vraag"]], sm.OBJECT[p["object"]], OMGEVING[p["omgeving"]]
         zone = sm.ZONE[p["zone"]]
         a = knoop(_knoop(f"vraag:{v['id']}", v["vraag"], "vraag", v["id"], v["kleur"],
-                         {"wat": v["wat"]}))
+                         {"wat": v["wat"]}), p["id"])
         b = knoop(_knoop(f"obj:{obj['id']}", obj["naam"], "object", v["id"], v["kleur"],
                          {"wat": obj["wat"], "vaktaal": obj.get("vaktaal"),
-                          "sleutel": obj.get("sleutel"), "waar": obj.get("waar")}))
+                          "sleutel": obj.get("sleutel"), "waar": obj.get("waar")}), p["id"])
         c = knoop(_knoop(f"omg:{omg['id']}", omg["naam"], "omgeving", p["zone"], zone["kleur"],
                          {"wat": omg["toelichting"], "gebied": zone["naam"],
-                          "beheert": [BEHEERDERS[x]["naam"] for x in omg["beheert"]]}))
+                          "beheert": [BEHEERDERS[x]["naam"] for x in omg["beheert"]]}), p["id"])
         link(a, b, p["id"])
         link(b, c, p["id"], p["rol"])
         for laag in p["beslist"]:
             d = knoop(_knoop(f"laag:{laag}", BESTUURSLAGEN[laag]["naam"], "beslist", laag,
-                             BESTUURSLAGEN[laag]["kleur"], {"wat": "Beslist over het object."}))
+                             BESTUURSLAGEN[laag]["kleur"], {"wat": "Beslist over het object."}),
+                      p["id"])
             link(c, d, p["id"])
             for org in p["beheert"]:
                 bh = BEHEERDERS[org]
                 e = knoop(_knoop(f"org:{org}", bh["naam"], "beheert", bh["laag"],
                                  BESTUURSLAGEN[bh["laag"]]["kleur"],
-                                 {"wat": BESTUURSLAGEN[bh["laag"]]["naam"], "bron": bh["bron"]}))
+                                 {"wat": BESTUURSLAGEN[bh["laag"]]["naam"], "bron": bh["bron"]}),
+                          p["id"])
                 link(d, e, p["id"])
 
+    for id_, k in kn.items():
+        k["n"] = len(door[id_])
     kolommen = {k: [x for x in kn.values() if x["kolom"] == k]
                 for k in ["vraag", "object", "omgeving", "beslist", "beheert"]}
     tabel = []
@@ -388,7 +401,7 @@ def analyse(stop: str = "nu", vraag: str | None = None, thema: str | None = None
                   "gebied": sm.ZONE[p["zone"]]["naam"], "rol": p["rol"], "systeem": p["systeem"],
                   "beslist": [{"naam": BESTUURSLAGEN[r["laag"]]["naam"], "grondslag": r["grondslag"],
                                "lezing": r["lezing"], "toelichting": r["toelichting"]}
-                              for r in beslist(p["object"], p["thema"])],
+                              for r in beslist_plek(p["object"], p["thema"], p["omgeving"])],
                   "beheert": [BEHEERDERS[b]["naam"] for b in p["beheert"]]}
                  for p in ps if p["vraag"] == v["id"]]
         if rijen:
@@ -416,6 +429,13 @@ def analyse(stop: str = "nu", vraag: str | None = None, thema: str | None = None
             {"wat": "Omgevingen en beheerders",
              "tekst": f"{len(OMGEVINGEN)} omgevingen; beheerders waar mogelijk uit de "
                       "bronnencatalogus van het lab (vth_bronnen), verder uit de modelpagina's."},
+            {"wat": "Het gat",
+             "tekst": "Vergeleken op bestuurslaag, niet op organisatie: RIVM telt als Rijk. Een "
+                      "zaaksysteem of toezichtsysteem telt als beheerd door het bevoegd gezag zelf, "
+                      "ook als de omgevingsdienst het namens hem bijhoudt, en is dus nooit een gat. "
+                      "Bij alle thema's tellen de beslissers van alle thema's samen, waardoor het "
+                      "gat kleiner kan uitvallen dan per thema. Plekken zonder aangewezen "
+                      "beheerder tellen apart."},
             {"wat": "Wie beslist",
              "tekst": f"{sum(1 for r in regels if r['grondslag'])} regels met een nagekeken "
                       f"wetsartikel, {sum(1 for r in regels if r['lezing'])} als lezing van het lab."},

@@ -259,7 +259,10 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   bestuurslaag die beslist; "bevoegd gezag zelf" sluit het gat altijd. Plekken met beheerder
   "nog niet belegd" (dataspaces in tussenbeeld 2 en doelbeeld) tellen apart als `onbelegd_plekken`,
   anders lijkt het gat in het doelbeeld gesloten. Vergelijking is op bestuurslaag: RIVM telt als Rijk.
-  Kaart op home: "Op 9 van 25 plekken beheert een ander dan wie beslist" (test bewaakt het getal).
+  Kaart op home: "Op 9 van 25 plekken beheert een andere bestuurslaag dan die erover beslist" (test
+  bewaakt het getal; bewust "bestuurslaag": de regel is grof, de herkomst legt hem uit). Een
+  uitzondering die aan één omgeving hangt (aanvraag bij het LMA = meldplicht, niemand beslist) staat
+  in `UITZONDERINGEN` via `beslist_plek`, niet als thema-override — anders geldt hij voor het hele thema.
 - 🚧 **Indeling van het lab (`structuur.py`, `/api/structuur`, hubs `/eenheid-van-taal` `/geluid`
   `/externe-veiligheid` `/kennis`, 2026-12-10):** één bron voor de hoofdindeling Home · Eenheid van taal ·
   Water · Geluid · Externe veiligheid · Afval · Kennisbasis. Een middleware in `api.py` zet de
