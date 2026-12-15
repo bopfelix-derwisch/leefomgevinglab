@@ -95,3 +95,61 @@ def test_regels_komen_van_alle_vier_de_bestuurslagen():
 
 def test_seveso_bij_de_provincie():
     assert [r["laag"] for r in m.beslist("besluit", "ev")] == ["provincie"]
+
+
+# -- paden, links en het gat ------------------------------------------------------------------
+
+@pytest.mark.parametrize("stop", sm.STOP_IDS)
+def test_links_verwijzen_naar_bestaande_knopen(stop):
+    d = m.analyse(stop)
+    ids = {k["id"] for kol in d["knopen"].values() for k in kol}
+    assert all(kol for kol in d["knopen"].values())
+    for l in d["links"]:
+        assert l["van"] in ids and l["naar"] in ids and l["paden"]
+
+
+def _telt(x):
+    lagen = {m.BEHEERDERS[b]["laag"] for b in x["beheert"]}
+    return x["beslist"] != ["niemand"] and not lagen <= {"onbekend", "niemand"}
+
+
+def test_ontbrekende_plek_gaat_naar_niemand_en_telt_niet_in_het_gat():
+    p = [p for p in m.paden("nu", "gebeurt") if p["object"] == "maatregel" and p["rol"] == "ontbreekt"]
+    assert p and p[0]["omgeving"] == "niemand" and p[0]["beheert"] == ["niemand"] and not _telt(p[0])
+    assert m.gat("nu")["plekken"] == len({(x["object"], x["zone"], x["rij"], x["systeem"])
+                                          for x in m.paden("nu") if _telt(x)})
+
+
+def test_object_buiten_het_thema_verdwijnt():
+    ids = {k["id"] for k in m.analyse("nu", thema="water")["knopen"]["object"]}
+    assert "obj:risicobron" not in ids
+
+
+def test_gat_telt_een_plek_een_keer_ook_in_twee_vragen():
+    aanvraag = [p for p in m.paden("nu") if p["object"] == "aanvraag" and _telt(p)]
+    assert {p["vraag"] for p in aanvraag} == {"mag", "gemeld"}
+    uniek = {(p["zone"], p["rij"], p["systeem"]) for p in aanvraag}
+    assert len(aanvraag) == 2 * len(uniek)  # elke plek twee keer als pad ...
+    assert m.gat("nu")["plekken"] < len([p for p in m.paden("nu") if _telt(p)])  # ... maar één keer geteld
+
+
+def test_rev_kopie_van_seveso_besluit_is_een_gat():
+    p = [p for p in m.paden("nu", "mag", "ev") if p["object"] == "besluit" and p["omgeving"] == "rev"]
+    assert p[0]["beslist"] == ["provincie"] and p[0]["beheert"] == ["rivm"]
+    assert "besluit" in m.gat("nu", "ev")["gat_objecten"]
+
+
+def test_doelbeeld_heeft_minder_kopieen_dan_nu():
+    kopie = lambda s: sum(1 for p in m.paden(s) if p["rol"] == "kopie")
+    assert kopie("doel") < kopie("nu")
+
+
+def test_niet_belegd_beheer_wordt_apart_geteld_en_niet_als_gesloten_gat():
+    """In het doelbeeld staan veel plekken in dataspaces zonder aangewezen beheerder. Dat is
+    geen gesloten gat, en de telling moet dat zeggen in plaats van het weg te laten."""
+    nu, doel = m.gat("nu"), m.gat("doel")
+    assert nu["onbelegd_plekken"] == 0
+    assert doel["onbelegd_plekken"] > 0
+    assert doel["onbelegd_plekken"] == len({(p["object"], p["zone"], p["rij"], p["systeem"])
+                                            for p in m.paden("doel")
+                                            if p["beheert"] == ["onbelegd"] and p["beslist"] != ["niemand"]})

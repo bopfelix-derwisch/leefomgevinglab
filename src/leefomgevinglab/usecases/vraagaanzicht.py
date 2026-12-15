@@ -264,3 +264,160 @@ def beslist(obj: str, thema: str | None) -> list[dict]:
                 gezien.add(r["laag"])
                 uit.append(r)
     return uit
+
+
+# -- paden ------------------------------------------------------------------------------------
+# Een pad is één plek van één object, gezien vanuit één vraag. Hoort een object bij twee
+# vragen, dan heeft elke plek twee paden; het gat telt de plek één keer.
+
+THEMAS = [(r["id"], r["naam"]) for r in sm.ZONE["thema"]["rijen"]]
+THEMA_IDS = [t for t, _ in THEMAS]
+
+
+def controleer(stop: str, vraag: str | None, thema: str | None) -> None:
+    """ValueError met de geldige waarden als een filter niet bestaat."""
+    if stop not in sm.STOP_IDS:
+        raise ValueError(f"onbekende stap '{stop}'; kies uit {', '.join(sm.STOP_IDS)}")
+    if vraag is not None and vraag not in VRAAG_IDS:
+        raise ValueError(f"onbekende vraag '{vraag}'; kies uit {', '.join(VRAAG_IDS)} of alle")
+    if thema is not None and thema not in THEMA_IDS:
+        raise ValueError(f"onbekend thema '{thema}'; kies uit {', '.join(THEMA_IDS)} of alle")
+
+
+def paden(stop: str, vraag: str | None = None, thema: str | None = None) -> list[dict]:
+    controleer(stop, vraag, thema)
+    uit = []
+    for v in VRAGEN:
+        if vraag and v["id"] != vraag:
+            continue
+        for oid in v["objecten"]:
+            obj = sm.OBJECT[oid]
+            if thema and thema not in obj["themas"]:
+                continue
+            for p in obj["plekken"][stop]:
+                if p["zone"] == "thema" and thema and p["rij"] != thema:
+                    continue
+                pt = p["rij"] if p["zone"] == "thema" else thema
+                omg = omgeving_van(p["systeem"])
+                uit.append({
+                    "id": f"{v['id']}|{oid}|{p['zone']}:{p['rij']}|{p['systeem']}",
+                    "vraag": v["id"], "object": oid, "zone": p["zone"], "rij": p["rij"],
+                    "rol": p["rol"], "systeem": p["systeem"], "omgeving": omg["id"],
+                    "thema": pt, "beslist": [r["laag"] for r in beslist(oid, pt)],
+                    "beheert": list(omg["beheert"]),
+                })
+    return uit
+
+
+def _telt_mee(p: dict) -> bool:
+    lagen = {BEHEERDERS[b]["laag"] for b in p["beheert"]}
+    return p["beslist"] != ["niemand"] and not lagen <= {"onbekend", "niemand"}
+
+
+def _is_gat(p: dict) -> bool:
+    lagen = {BEHEERDERS[b]["laag"] for b in p["beheert"]}
+    return "bevoegd_gezag" not in lagen and not (lagen & set(p["beslist"]))
+
+
+def gat(stop: str, thema: str | None = None) -> dict:
+    """Op hoeveel plekken beheert een ander dan wie beslist, elke plek één keer geteld."""
+    plekken = {}
+    for p in paden(stop, None, thema):
+        if _telt_mee(p):
+            plekken.setdefault((p["object"], p["zone"], p["rij"], p["systeem"]), p)
+    gaten = [p for p in plekken.values() if _is_gat(p)]
+    onbelegd = {(p["object"], p["zone"], p["rij"], p["systeem"]) for p in paden(stop, None, thema)
+                if p["beheert"] == ["onbelegd"] and p["beslist"] != ["niemand"]}
+    return {"plekken": len(plekken), "gat_plekken": len(gaten),
+            "objecten": len({k[0] for k in plekken}),
+            "gat_objecten": sorted({p["object"] for p in gaten}),
+            "onbelegd_plekken": len(onbelegd)}
+
+
+# -- analyse: knopen, links, tabel ------------------------------------------------------------
+
+def _knoop(id_, naam, kolom, groep, kleur, info):
+    return {"id": id_, "naam": naam, "kolom": kolom, "groep": groep, "kleur": kleur, "n": 0,
+            "info": info}
+
+
+def analyse(stop: str = "nu", vraag: str | None = None, thema: str | None = None) -> dict:
+    ps = paden(stop, vraag, thema)
+    kn: dict[str, dict] = {}
+    links: dict[tuple, dict] = {}
+
+    def knoop(k):
+        if k["id"] not in kn:
+            kn[k["id"]] = k
+        kn[k["id"]]["n"] += 1
+        return k["id"]
+
+    def link(van, naar, pid, rol=None):
+        l = links.setdefault((van, naar, rol), {"van": van, "naar": naar, "paden": [], "rol": rol})
+        l["paden"].append(pid)
+
+    for p in ps:
+        v, obj, omg = VRAAG[p["vraag"]], sm.OBJECT[p["object"]], OMGEVING[p["omgeving"]]
+        zone = sm.ZONE[p["zone"]]
+        a = knoop(_knoop(f"vraag:{v['id']}", v["vraag"], "vraag", v["id"], v["kleur"],
+                         {"wat": v["wat"]}))
+        b = knoop(_knoop(f"obj:{obj['id']}", obj["naam"], "object", v["id"], v["kleur"],
+                         {"wat": obj["wat"], "vaktaal": obj.get("vaktaal"),
+                          "sleutel": obj.get("sleutel"), "waar": obj.get("waar")}))
+        c = knoop(_knoop(f"omg:{omg['id']}", omg["naam"], "omgeving", p["zone"], zone["kleur"],
+                         {"wat": omg["toelichting"], "gebied": zone["naam"],
+                          "beheert": [BEHEERDERS[x]["naam"] for x in omg["beheert"]]}))
+        link(a, b, p["id"])
+        link(b, c, p["id"], p["rol"])
+        for laag in p["beslist"]:
+            d = knoop(_knoop(f"laag:{laag}", BESTUURSLAGEN[laag]["naam"], "beslist", laag,
+                             BESTUURSLAGEN[laag]["kleur"], {"wat": "Beslist over het object."}))
+            link(c, d, p["id"])
+            for org in p["beheert"]:
+                bh = BEHEERDERS[org]
+                e = knoop(_knoop(f"org:{org}", bh["naam"], "beheert", bh["laag"],
+                                 BESTUURSLAGEN[bh["laag"]]["kleur"],
+                                 {"wat": BESTUURSLAGEN[bh["laag"]]["naam"], "bron": bh["bron"]}))
+                link(d, e, p["id"])
+
+    kolommen = {k: [x for x in kn.values() if x["kolom"] == k]
+                for k in ["vraag", "object", "omgeving", "beslist", "beheert"]}
+    tabel = []
+    for v in VRAGEN:
+        rijen = [{"object": sm.OBJECT[p["object"]]["naam"], "omgeving": OMGEVING[p["omgeving"]]["naam"],
+                  "gebied": sm.ZONE[p["zone"]]["naam"], "rol": p["rol"], "systeem": p["systeem"],
+                  "beslist": [{"naam": BESTUURSLAGEN[r["laag"]]["naam"], "grondslag": r["grondslag"],
+                               "lezing": r["lezing"], "toelichting": r["toelichting"]}
+                              for r in beslist(p["object"], p["thema"])],
+                  "beheert": [BEHEERDERS[b]["naam"] for b in p["beheert"]]}
+                 for p in ps if p["vraag"] == v["id"]]
+        if rijen:
+            tabel.append({"vraag": v["id"], "naam": v["vraag"], "kleur": v["kleur"], "rijen": rijen})
+
+    regels = [r for per in BESLIST.values() for rs in per.values() for r in rs]
+    return {
+        "filter": {"stop": stop, "vraag": vraag, "thema": thema},
+        "vragen": VRAGEN,
+        "stappen": [{"id": s["id"], "label": s["label"], "jaren": s["jaren"]} for s in sm.STOPS],
+        "themas": [{"id": t, "naam": n} for t, n in THEMAS],
+        "bestuurslagen": BESTUURSLAGEN,
+        "rollen": sm.ROLLEN,
+        "gebieden": [{"id": z["id"], "naam": z["naam"], "kleur": z["kleur"]}
+                     for z in [*sm.ZONES, sm.STELSEL, sm.BASIS]],
+        "knopen": kolommen,
+        "links": list(links.values()),
+        "paden": ps,
+        "tabel": tabel,
+        "telling": {**gat(stop, thema), "paden": len(ps),
+                    **{f"n_{k}": len(x) for k, x in kolommen.items()}},
+        "herkomst": [
+            {"wat": "Objecten en plekken",
+             "tekst": "Uit de stelselmaquette: per stap waar elk object staat en in welke rol."},
+            {"wat": "Omgevingen en beheerders",
+             "tekst": f"{len(OMGEVINGEN)} omgevingen; beheerders waar mogelijk uit de "
+                      "bronnencatalogus van het lab (vth_bronnen), verder uit de modelpagina's."},
+            {"wat": "Wie beslist",
+             "tekst": f"{sum(1 for r in regels if r['grondslag'])} regels met een nagekeken "
+                      f"wetsartikel, {sum(1 for r in regels if r['lezing'])} als lezing van het lab."},
+        ],
+    }
