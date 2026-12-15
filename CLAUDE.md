@@ -241,6 +241,25 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
     portaal van zijn eigen register.
   - Headless-check kan: `/usr/bin/chromium` + Python-Playwright in `~/.local` (niet in `.venv`),
     met `--use-angle=swiftshader`. Mobiel is de 3D klein; de plattegrond eronder is de leesbare versie.
+- 🚧 **Vraagaanzicht (`usecases/vraagaanzicht.py`, `/vraagaanzicht`, `/api/vraagaanzicht?stop=&vraag=&thema=`,
+  2026-12-15):** begint bij de vier vragen **kan · mag · gebeurt · gemeld** en volgt ze in een
+  SVG-stroombeeld naar informatieobject → omgeving → **wie beslist** → **wie beheert**, met een
+  tabel per vraag eronder (op mobiel eerst). Waarom geen zijaanzicht van de 3D: vanaf de vraagkant
+  valt juist de as weg die laat zien wáár iets staat, en de maquette kende geen bevoegd gezag.
+  **Objecten en plekken komen uit de stelselmaquette** — er staat hier niets eigens over waar iets
+  woont; een nieuw systeemlabel in de maquette moet in `OMGEVINGEN` (prefixmatch, langste wint) een
+  plek krijgen, anders faalt een test. Eigen tabellen: `VRAGEN` (lezing van het lab), `OMGEVINGEN` +
+  `BEHEERDERS` (hergebruikt `vth_bronnen.houder` waar die er is), `BESLIST` per object en thema.
+  **Regel voor `grondslag`:** alleen een artikelnummer dat in de geldende tekst is nagekeken (Ow
+  2026-07-01, Ob 2026-10-01, Bal; repository.officiele-overheidspublicaties.nl — wetten.overheid.nl
+  zelf blokkeert scripts); anders `lezing: True`. Nagekeken: Ow 2.4/2.5/2.6/4.1/4.3/5.8/18.2, Ob
+  4.2 lid 1 a (waterschap), 4.4 lid 1 a (Minister IenW, rijkswater), 4.6 lid 1 c met Bal 3.51 lid 1
+  (GS, Seveso), 10.27 (gegevens EV). Let op: Ob 4.12 is de Minister voor Natuur en Stikstof, níet
+  Seveso. **Het gat** telt per plek (niet per pad of object): beheerder hoort niet bij een
+  bestuurslaag die beslist; "bevoegd gezag zelf" sluit het gat altijd. Plekken met beheerder
+  "nog niet belegd" (dataspaces in tussenbeeld 2 en doelbeeld) tellen apart als `onbelegd_plekken`,
+  anders lijkt het gat in het doelbeeld gesloten. Vergelijking is op bestuurslaag: RIVM telt als Rijk.
+  Kaart op home: "Op 9 van 25 plekken beheert een ander dan wie beslist" (test bewaakt het getal).
 - 🚧 **Indeling van het lab (`structuur.py`, `/api/structuur`, hubs `/eenheid-van-taal` `/geluid`
   `/externe-veiligheid` `/kennis`, 2026-12-10):** één bron voor de hoofdindeling Home · Eenheid van taal ·
   Water · Geluid · Externe veiligheid · Afval · Kennisbasis. Een middleware in `api.py` zet de

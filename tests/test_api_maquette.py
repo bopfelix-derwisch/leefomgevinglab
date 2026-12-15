@@ -55,12 +55,16 @@ def test_de_pagina_haalt_de_doorsnede_uit_de_api_en_typt_niets_zelf():
     r = _client().get("/maquette")
     assert r.status_code == 200
     assert "/api/maquette" in r.text
+    # De hoofdbalk met de tabs wordt door de middleware ingevoegd en hoort niet bij de pagina:
+    # een tab als "Vraagaanzicht" bevat toevallig het woord "Vraag".
+    eigen = re.sub(r'<div id="lab-hoofdbalk">.*?</div>', "", r.text, count=1, flags=re.S)
+    assert 'id="lab-hoofdbalk"' not in eigen
     for e in eb._alle_elementen():
         naam = e.get("naam") or e.get("object")
-        assert naam not in r.text, f"{naam} hoort uit de API te komen"
-        assert e["architectuur"] not in r.text, "ook de uitleg komt uit de API"
+        assert naam not in eigen, f"{naam} hoort uit de API te komen"
+        assert e["architectuur"] not in eigen, "ook de uitleg komt uit de API"
     for l in eb.LAGEN:
-        assert l["wat"] not in r.text
+        assert l["wat"] not in eigen
 
 
 def test_de_pagina_opent_in_gewone_woorden():
