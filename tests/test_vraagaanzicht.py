@@ -153,3 +153,34 @@ def test_niet_belegd_beheer_wordt_apart_geteld_en_niet_als_gesloten_gat():
     assert doel["onbelegd_plekken"] == len({(p["object"], p["zone"], p["rij"], p["systeem"])
                                             for p in m.paden("doel")
                                             if p["beheert"] == ["onbelegd"] and p["beslist"] != ["niemand"]})
+
+
+# -- route, API, indeling ---------------------------------------------------------------------
+
+def test_route_en_api(monkeypatch):
+    monkeypatch.setattr("leefomgevinglab.geluidsmeter.api._config", {}, raising=False)
+    c = TestClient(app)
+    r = c.get("/vraagaanzicht")
+    assert r.status_code == 200 and "/api/vraagaanzicht" in r.text and 'id="lab-hoofdbalk"' in r.text
+    d = c.get("/api/vraagaanzicht?stop=doel&vraag=mag&thema=alle").json()
+    assert {k["id"] for k in d["knopen"]["vraag"]} == {"vraag:mag"}
+
+
+@pytest.mark.parametrize("q,geldig", [("stop=xyz", "federeren"), ("vraag=foo", "gebeurt"),
+                                     ("thema=lucht", "geluid")])
+def test_ongeldige_parameter_geeft_400(q, geldig, monkeypatch):
+    monkeypatch.setattr("leefomgevinglab.geluidsmeter.api._config", {}, raising=False)
+    r = TestClient(app).get(f"/api/vraagaanzicht?{q}")
+    assert r.status_code == 400 and geldig in r.json()["detail"]
+
+
+def test_staat_in_de_indeling_onder_eenheid_van_taal():
+    p = {x["pad"]: x for x in structuur._EIGEN}["/vraagaanzicht"]
+    assert p["tab"] == "taal" and p["soort"] == "model" and p["label"] == "Vraagaanzicht"
+
+
+def test_vindbaar_vanaf_home_en_de_maquette_en_kaart_klopt():
+    home = (STATIC / "index.html").read_text()
+    g = m.gat("nu")
+    assert 'href="/vraagaanzicht"' in home and 'href="/vraagaanzicht"' in (STATIC / "stelselmaquette.html").read_text()
+    assert f'Op {g["gat_plekken"]} van {g["plekken"]} plekken beheert een ander dan wie beslist' in home

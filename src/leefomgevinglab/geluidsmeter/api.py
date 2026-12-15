@@ -83,6 +83,7 @@ from leefomgevinglab.usecases.wasstraat import dossier as wasstraat_dossier_mod
 from leefomgevinglab.kennisbasis import dossier as kennisbasis_dossier
 from leefomgevinglab.usecases import structuur as structuur_mod
 from leefomgevinglab.usecases import stelselmaquette as stelselmaquette_mod
+from leefomgevinglab.usecases import vraagaanzicht as vraagaanzicht_mod
 from leefomgevinglab.kennisbasis import index as kennisbasis_index
 import re
 from functools import lru_cache, partial
@@ -625,6 +626,23 @@ def stelselmaquette_page():
 def api_stelselmaquette():
     """Gebieden, stappen, portalen en informatieobjecten, met de sleutelstatus live uit de vergelijkingen."""
     return stelselmaquette_mod.analyse()
+
+
+@app.get("/vraagaanzicht", response_class=HTMLResponse)
+def vraagaanzicht_page():
+    """Kan, mag, gebeurt, gemeld: van de vraag naar object, omgeving, beslisser en beheerder."""
+    return (Path(__file__).parent.parent / "static" / "vraagaanzicht.html").read_text()
+
+
+@app.get("/api/vraagaanzicht")
+def api_vraagaanzicht(stop: str = "nu", vraag: str = "", thema: str = ""):
+    """Paden, knopen en links van het vraagaanzicht; leeg of 'alle' betekent geen filter."""
+    leeg = ("", "alle")
+    try:
+        return vraagaanzicht_mod.analyse(stop, None if vraag in leeg else vraag,
+                                         None if thema in leeg else thema)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.get("/uitleg")

@@ -202,6 +202,12 @@ _EIGEN = [
              "naar federatief, in 3D.",
      "modellen": ["cim", "imev", "gir", "rmba", "digiv", "imgeluid"],
      "bronnen": ["rev", "cvgg"], "kennis": ["rmbasa"], "ook": ["water", "geluid", "ev", "afval"]},
+    {"pad": "/vraagaanzicht", "label": "Vraagaanzicht", "titel": "Vraagaanzicht: kan, mag, gebeurt, gemeld",
+     "tab": "taal", "soort": "model",
+     "kort": "Van de vraag van een gebruiker naar het informatieobject, de omgeving waarin het "
+             "staat, wie erover beslist en wie het beheert.",
+     "modellen": ["cim", "imev", "gir", "rmba", "digiv", "imgeluid"],
+     "bronnen": ["rev", "cvgg"], "kennis": [], "ook": ["water", "geluid", "ev", "afval"]},
     {"pad": "/vth-bronnen", "label": "Bronnenkaart", "titel": "Bronnenkaart CIM-VTH", "tab": "taal", "soort": "lab",
      "kort": "34 registraties gekoppeld aan de objecttypen, met een live endpoint-check.",
      "modellen": ["cim"], "bronnen": ["rev", "dso"]},
