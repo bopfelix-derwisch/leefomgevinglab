@@ -168,3 +168,99 @@ def omgeving_van(label: str) -> dict:
     if not treffers:
         raise KeyError(label)
     return max(treffers, key=lambda t: t[0])[1]
+
+
+# -- wie beslist ------------------------------------------------------------------------------
+# Een artikelnummer staat alleen in `grondslag` als het is nagekeken in de geldende tekst
+# (Omgevingswet 2026-07-01, Omgevingsbesluit 2026-10-01, Bal; repository.officiele-
+# overheidspublicaties.nl). Al het andere is `lezing`: hoe dit lab de regel toepast.
+
+def _b(laag, toelichting, grondslag=None):
+    return {"laag": laag, "grondslag": grondslag, "lezing": grondslag is None,
+            "toelichting": toelichting}
+
+
+_HOOFDREGEL = "Omgevingswet art. 5.8"
+_SEVESO = "Omgevingsbesluit art. 4.6, eerste lid, onder c, met Bal art. 3.51, eerste lid"
+
+
+def _vergunning(wat: str, grondslag_extra: str | None = None) -> dict:
+    """Wie beslist over een besluit en alles wat erbij hoort, per thema."""
+    def g(art):
+        return f"{art}; {grondslag_extra}" if (art and grondslag_extra) else art
+    return {
+        "standaard": [_b("gemeente", f"{wat}: hoofdregel, het college van B&W.", g(_HOOFDREGEL))],
+        "ev": [_b("provincie", f"{wat} bij een Seveso-inrichting: gedeputeerde staten. Andere "
+                  "risicobronnen, zoals een lpg-tankstation, vallen meestal onder de gemeente.",
+                  g(_SEVESO))],
+        "water": [_b("waterschap", f"{wat} bij een lozing op regionaal water.",
+                     g("Omgevingsbesluit art. 4.2, eerste lid, onder a")),
+                  _b("rijk", f"{wat} bij een lozing op rijkswater: de Minister van IenW, "
+                     "uitgevoerd door Rijkswaterstaat.",
+                     g("Omgevingsbesluit art. 4.4, eerste lid, onder a")),
+                  _b("gemeente", f"{wat} bij een indirecte lozing via het riool (hoofdregel, "
+                     "met advies van de waterbeheerder).")],
+        "geluid": [_b("gemeente", f"{wat} bij een industrieterrein of gemeentelijke weg."),
+                   _b("provincie", f"{wat} bij een provinciale weg."),
+                   _b("rijk", f"{wat} bij een rijksweg of spoorweg.")],
+        "afval": [_b("gemeente", f"{wat}: hoofdregel, het college van B&W.", g(_HOOFDREGEL)),
+                  _b("provincie", f"{wat} bij een grotere afvalverwerker.")],
+    }
+
+
+_HANDHAVING = "Omgevingswet art. 18.2 (handhaving ligt bij het bevoegd gezag)"
+
+BESLIST = {
+    "regel": {"standaard": [
+        _b("gemeente", "De gemeenteraad stelt het omgevingsplan vast.", "Omgevingswet art. 2.4"),
+        _b("waterschap", "Het algemeen bestuur stelt de waterschapsverordening vast.",
+           "Omgevingswet art. 2.5"),
+        _b("provincie", "Provinciale staten stellen de omgevingsverordening vast.",
+           "Omgevingswet art. 2.6"),
+        _b("rijk", "Het Rijk stelt algemene regels over activiteiten (Bal, Bkl, Bbl).",
+           "Omgevingswet art. 4.3")]},
+    "activiteit": {"standaard": [
+        _b("rijk", "Rijksregels wijzen de activiteiten aan, zoals milieubelastende activiteiten "
+           "en lozingsactiviteiten.", "Omgevingswet art. 4.3"),
+        _b("gemeente", "Decentrale regels over activiteiten in het omgevingsplan.",
+           "Omgevingswet art. 4.1"),
+        _b("waterschap", "Decentrale regels in de waterschapsverordening.", "Omgevingswet art. 4.1"),
+        _b("provincie", "Decentrale regels in de omgevingsverordening.", "Omgevingswet art. 4.1")]},
+    "besluit": _vergunning("Het besluit op de aanvraag"),
+    "voorschrift": _vergunning("De voorschriften horen bij het besluit"),
+    "aanvraag": {**_vergunning("De aanvraag of Bal-melding gaat naar het bevoegd gezag"),
+                 "afval": [_b("niemand", "Een afvalmelding bij het LMA is een meldplicht, geen "
+                              "besluit.")]},
+    "inspectie": _vergunning("Toezicht", _HANDHAVING),
+    "maatregel": _vergunning("Handhaving", _HANDHAVING),
+    "risicobron": {"standaard": [
+        _b("provincie", "Een Seveso-inrichting: gedeputeerde staten. Het bevoegd gezag levert de "
+           "gegevens voor het REV (Omgevingsbesluit art. 10.27).", _SEVESO),
+        _b("gemeente", "Andere risicobronnen, zoals een lpg-tankstation: meestal de gemeente.")]},
+    "locatie": {"standaard": [
+        _b("gemeente", "Adressen en gebouwen: de gemeente is bronhouder van de BAG."),
+        _b("rijk", "KRW-waterlichamen in rijkswater: het Rijk."),
+        _b("waterschap", "KRW-waterlichamen in regionaal water: het waterschap.")]},
+    "meting": {"standaard": [_b("niemand", "Een meting is een waarneming, geen besluit.")]},
+    "emissie": {"standaard": [_b("niemand", "Eigen opgave van het bedrijf; het bevoegd gezag "
+                                 "beoordeelt het jaarverslag, maar besluit er niet over.")]},
+    "stof": {"standaard": [_b("niemand", "Een stofcode is een referentie, geen besluit.")]},
+    "bedrijf": {"standaard": [_b("niemand", "Inschrijving in het Handelsregister: een "
+                                 "registratie, geen besluit.")]},
+    "begrip": {"standaard": [_b("niemand", "Een begrip wordt uitgelegd, niet besloten; de "
+                                "betekenis volgt uit de wet.")]},
+}
+
+
+def beslist(obj: str, thema: str | None) -> list[dict]:
+    """Wie over een object beslist. Zonder thema: alle thema's van het object samen."""
+    per = BESLIST[obj]
+    if thema:
+        return per.get(thema, per["standaard"])
+    gezien, uit = set(), []
+    for sleutel in ["standaard", *sm.OBJECT[obj]["themas"]]:
+        for r in per.get(sleutel, []):
+            if r["laag"] not in gezien:
+                gezien.add(r["laag"])
+                uit.append(r)
+    return uit

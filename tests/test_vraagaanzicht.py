@@ -65,3 +65,33 @@ def test_beheerders_uit_de_bronnencatalogus_zijn_hergebruikt():
     assert "RIVM" in houder["rev"] and m.omgeving_van("REV: vergunningnummer")["beheert"] == ["rivm"]
     assert m.omgeving_van("LMA: landelijke melding")["beheert"] == ["rws"]
     assert m.omgeving_van("geluidregister: plafond als getal")["beheert"] == ["rivm"]
+
+
+# -- wie beslist ------------------------------------------------------------------------------
+
+def test_elk_object_in_een_vraag_heeft_een_beslisser():
+    for o in {o for v in m.VRAGEN for o in v["objecten"]}:
+        assert m.BESLIST[o]["standaard"], o
+
+
+def test_elke_beslisregel_heeft_een_grondslag_of_is_lezing():
+    for o, per in m.BESLIST.items():
+        assert set(per) <= {"standaard", "water", "ev", "geluid", "afval"}, o
+        for regels in per.values():
+            for r in regels:
+                assert m.BESTUURSLAGEN[r["laag"]]["beslist"], (o, r)
+                assert r["grondslag"] or r["lezing"], (o, r)
+                assert r["toelichting"]
+
+
+def test_waarneming_eigen_opgave_en_referentie_beslist_niemand():
+    for o in ["meting", "emissie", "stof", "bedrijf", "begrip"]:
+        assert [r["laag"] for r in m.beslist(o, None)] == ["niemand"], o
+
+
+def test_regels_komen_van_alle_vier_de_bestuurslagen():
+    assert {r["laag"] for r in m.beslist("regel", None)} == {"rijk", "provincie", "waterschap", "gemeente"}
+
+
+def test_seveso_bij_de_provincie():
+    assert [r["laag"] for r in m.beslist("besluit", "ev")] == ["provincie"]
