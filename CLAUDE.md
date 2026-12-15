@@ -284,6 +284,12 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
     bij home, niet bij water (dat heeft de dossierbalk uit `water_hub.subnav_html`; twee balken
     zou dubbel zijn) en niet bij een tab met één pagina (afval). Subtab-actief = `aria-current="page"`,
     hoofdtab-actief = `"true"` (waterpagina-tests tellen "page" == 1).
+  - **Geen eigen paginamenu's meer** (gebruiker, 2026-12-15): de handgeschreven `<nav>` bovenin 34
+    pagina's is weg; de hoofdbalk en de subtabs (water: de dossierbalk) zijn de navigatie. Test:
+    geen `<nav` in een pagina met hoofdbalk. Uitzondering: `/waterpresentatie` (in `ZONDER_BALK`)
+    houdt zijn menu als weg terug. De spiegellink `/dvth` ↔ `/lozing` (+ Maquette 2037, Kwaliteit)
+    gaat over twee tabs heen en staat nu als `<p class="zie-ook">` in de hero van `keten-tab.html`.
+    Bereikbaarheidstests kijken naar de geserveerde pagina (met subtabs), niet naar het ruwe bestand.
 - 🚧 **IMGeluid en het geluidregister (`/imgeluid`, `/api/imgeluid`, `/api/imgeluid/meting`, 2026-12-09):**
   informatiemodel van de CVGG (RIVM) naast REV/rMBA/Digi-V. Momentopname van de **vastgestelde
   catalogus IMGeluid 4.0** (`docs.geostandaarden.nl/cvgg/def-im-img-20261015/`; de vaste link

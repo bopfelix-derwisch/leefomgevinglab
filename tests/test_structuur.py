@@ -169,3 +169,18 @@ def test_eenheid_van_taal_begint_met_de_kapstok(c):
 def test_geen_subtabs_op_home_water_en_tabs_met_een_pagina(c, pad):
     """Water heeft zijn eigen dossierbalk; twee balken onder elkaar zou dubbel zijn."""
     assert 'class="lsb"' not in c.get(pad).text
+
+
+def test_paginas_met_hoofdbalk_hebben_geen_eigen_menu():
+    """De hoofdbalk en de subtabs zijn de navigatie; een eigen menu bovenin dubbelt die."""
+    met_menu = [f.name for f in sorted(STATIC.glob("*.html"))
+                if "/" + f.stem not in s.ZONDER_BALK and "<nav" in f.read_text()]
+    assert met_menu == []
+
+
+def test_pagina_zonder_hoofdbalk_houdt_een_weg_terug():
+    """Zonder hoofdbalk is het eigen menu de enige weg terug; dat menu blijft."""
+    for pad in s.ZONDER_BALK:
+        f = STATIC / (pad.strip("/") + ".html")
+        if f.exists() and pad != "/semantiek":
+            assert 'href="/"' in f.read_text(), pad

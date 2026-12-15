@@ -165,12 +165,14 @@
     .waternav a:hover { color:var(--text); background:#12283f; }
     .waternav a[aria-current] { color:var(--bg); background:var(--accent);
                                 font-weight:600; }
+    .zie-ook { font-size:13px; color:var(--muted); margin-top:8px; }
+    .zie-ook a { color:var(--accent); margin-right:14px; text-decoration:none; }
+    .zie-ook a:hover { text-decoration:underline; }
   </style>
 </head>
 <body>
   <header>
     <div class="mark"></div><h1>LeefomgevingLab</h1><span class="badge" id="badge"></span>
-    <nav><a href="/">Home</a><a href="/vth">VTH-kapstok</a><a href="/vth-bronnen">Bronnenkaart</a>__KRUISNAV__</nav>
   </header>
   __WATERNAV__
 
@@ -178,6 +180,7 @@
     <div class="hero">
       <h2 id="kop"></h2>
       <p id="intro"></p>
+      <p class="zie-ook">Zie ook: __KRUISNAV__</p>
       <div class="casus" id="casus"></div>
     </div>
 

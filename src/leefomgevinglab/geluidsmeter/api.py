@@ -321,8 +321,9 @@ def _keten_tab(dossier: str) -> str:
     placeholder leeg vervangen.
 
     De twee doelbeelden zijn elkaars spiegeldossier: /dvth wijst naar /lozing en
-    andersom, nooit naar zichzelf. Die kruislink staat naast de gedeelde VTH-kapstok/
-    Bronnenkaart-links in de header (__KRUISNAV__), los van de waterspecifieke subnav.
+    andersom, nooit naar zichzelf. Die kruislink staat in een zie-ook-regel in de pagina
+    (__KRUISNAV__), los van de waterspecifieke subnav. Een paginamenu is er niet meer: de
+    hoofdbalk en de subtabs doen dat werk; deze verwijzing gaat over twee tabs heen.
     """
     sjabloon = (Path(__file__).parent.parent / "static" / "keten-tab.html").read_text()
     nav = water_hub_mod.subnav_html("keten") if dossier == "lozing" else ""

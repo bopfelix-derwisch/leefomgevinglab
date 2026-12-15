@@ -190,8 +190,13 @@ def test_paginas_en_api_zijn_bereikbaar(monkeypatch):
 
 
 def test_pagina_is_vanuit_de_navigatie_bereikbaar():
-    for pagina in ("index.html", "modellen.html", "vth.html", "rmba.html", "digiv.html"):
-        assert 'href="/imgeluid"' in (STATIC / pagina).read_text(), pagina
+    """Home linkt er zelf naar; elders doen de hoofdbalk en de subtabs het (geserveerde pagina)."""
+    from fastapi.testclient import TestClient
+    from leefomgevinglab.geluidsmeter.api import app
+    assert 'href="/imgeluid"' in (STATIC / "index.html").read_text()
+    c = TestClient(app)
+    for pad in ('/modellen', '/vth', '/rmba', '/digiv'):
+        assert 'href="/imgeluid"' in c.get(pad).text, pad
     assert 'href="/imgeluid"' in PUBLIC.read_text()
 
 

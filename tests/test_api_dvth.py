@@ -46,10 +46,10 @@ def test_lozing_keten_api(monkeypatch):
 
 
 def _header_nav(html: str) -> str:
-    """De kale header-<nav> (geen class) — de waterspecifieke subnav heeft class="waternav"
-    en staat er los van; die moet deze check niet raken."""
-    m = re.search(r"<nav>(.*?)</nav>", html, re.S)
-    assert m, "geen kale <nav> gevonden in de header"
+    """De zie-ook-regel met de spiegellink. Het oude paginamenu is weg (de hoofdbalk en de
+    subtabs doen dat werk); deze verwijzing tussen twee tabs blijft als regel in de pagina."""
+    m = re.search(r'<p class="zie-ook">(.*?)</p>', html, re.S)
+    assert m, "geen zie-ook-regel gevonden"
     return m.group(1)
 
 
