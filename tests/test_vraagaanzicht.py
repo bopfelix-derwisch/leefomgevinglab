@@ -84,6 +84,13 @@ def test_elke_beslisregel_heeft_een_grondslag_of_is_lezing():
                 assert r["toelichting"]
 
 
+def test_brk_en_bro_hebben_een_omgeving_met_beheerder():
+    assert m.omgeving_van("BRK (kadastrale percelen)")["beheert"] == ["kadaster"]
+    assert m.omgeving_van("BRO (grondwater en bodem)")["beheert"] == ["tno"]
+    assert m.BEHEERDERS["tno"]["laag"] == "rijk"
+    assert m.BEHEERDERS["tno"]["bron"] in {b["id"] for b in vth_bronnen.BRONNEN}
+
+
 def test_waarneming_eigen_opgave_en_referentie_beslist_niemand():
     for o in ["meting", "emissie", "stof", "bedrijf", "begrip"]:
         assert [r["laag"] for r in m.beslist(o, None)] == ["niemand"], o

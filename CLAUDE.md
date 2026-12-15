@@ -223,11 +223,14 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
     dataspace-gebieden ("Landelijke voorzieningen"), conform het knooppunt op de plaat. Geen
     aanleverportaal ervoor (draden gaan er niet door een rijksportaal) en geen afbouw in 2037.
     Bewaakt door `test_landelijke_voorzieningen_zijn_geen_procesdataspace`.
-  - **Basisregistraties zijn een eigen laag** (gebruiker, 2026-12-15): `BASIS` (Handelsregister;
-    BAG en BGT) staat als strook vooraan over de volle breedte en is in alle vier de stappen
-    gelijk (test). OIN-organisatieregister en Aquo/CAS zijn géén basisregistratie en staan in de
-    aanbodrij "Sectorale en referentieregistraties". Draden van bedrijf en locatie vertrekken uit
-    de basislaag.
+  - **Basisregistraties zijn een eigen laag** (gebruiker, 2026-12-15): `BASIS` met Handelsregister,
+    BAG/BGT, BRK (locatie, kadastraal perceel) en BRO (meting: grondwater en bodem), plus — ook op
+    verzoek van de gebruiker — OIN (Logius) en Aquo/CAS. Die twee zijn wettelijk géén
+    basisregistratie: ze heten "…, referentie" in de rij en de laagtekst zegt het (test). Strook
+    vooraan over de volle breedte. Geen aanbodrij "Sectorale en referentieregistraties" meer. De laag is in alle vier stappen gelijk
+    (test). Draden van bedrijf, locatie, gezag, stof en meting vertrekken uit de basislaag. BRO:
+    TNO beheert de landelijke voorziening; welk ministerie nu verantwoordelijk is, is niet
+    nagekeken (`vth_bronnen` zegt "TNO / IenW").
   - **Grondslag**: twee conceptplaten van de gebruiker (doelarchitectuur 2037 "werkhypothese" en
     "NU – TRANSITIE – FEDERATIEF DOELBEELD", 2026-11/12). Niet in de repo; de pagina linkt er niet
     naar en noemt geen personen (test). Plateaus en REV-fasetekst komen uit `maquette.py`.
@@ -259,7 +262,7 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   bestuurslaag die beslist; "bevoegd gezag zelf" sluit het gat altijd. Plekken met beheerder
   "nog niet belegd" (dataspaces in tussenbeeld 2 en doelbeeld) tellen apart als `onbelegd_plekken`,
   anders lijkt het gat in het doelbeeld gesloten. Vergelijking is op bestuurslaag: RIVM telt als Rijk.
-  Kaart op home: "Op 9 van 25 plekken beheert een andere bestuurslaag dan die erover beslist" (test
+  Kaart op home: "Op 9 van 26 plekken beheert een andere bestuurslaag dan die erover beslist" (test
   bewaakt het getal; bewust "bestuurslaag": de regel is grof, de herkomst legt hem uit). Een
   uitzondering die aan één omgeving hangt (aanvraag bij het LMA = meldplicht, niemand beslist) staat
   in `UITZONDERINGEN` via `beslist_plek`, niet als thema-override — anders geldt hij voor het hele thema.

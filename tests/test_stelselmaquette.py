@@ -86,18 +86,38 @@ def test_basisregistraties_zijn_een_eigen_laag_die_niet_verandert():
     plekken = {s: sorted((o["id"], p["rij"], p["rol"], p["systeem"]) for o in m.OBJECTEN
                          for p in o["plekken"][s] if p["zone"] == "basis") for s in m.STOP_IDS}
     assert plekken["nu"] and all(v == plekken["nu"] for v in plekken.values())
-    assert {x[0] for x in plekken["nu"]} == {"bedrijf", "locatie"}
+    assert {x[0] for x in plekken["nu"]} == {"bedrijf", "locatie", "gezag", "stof", "meting"}
     assert all(x[2] == "bron" for x in plekken["nu"])
     assert "basis" not in [z["id"] for z in m.ZONES]
 
 
 def test_een_basisregistratie_staat_nergens_anders_als_bron():
-    basisreg = re.compile(r"Handelsregister|\bBAG\b|\bBGT\b|\bBRK\b")
+    basisreg = re.compile(r"Handelsregister|\bBAG\b|\bBGT\b|\bBRK\b|\bBRO\b|"
+                          r"organisatieregister|Aquo-domeintabel")
     for o in m.OBJECTEN:
         for s, pl in o["plekken"].items():
             for p in pl:
                 if p["rol"] == "bron" and basisreg.search(p["systeem"]):
                     assert p["zone"] == "basis", (o["id"], s, p)
+
+
+def test_basislaag_heeft_ook_brk_bro_en_de_referentiegegevens():
+    assert [r["id"] for r in m.BASIS["rijen"]] == ["hr", "bag", "brk", "bro", "oin", "aquo"]
+    assert "referentie" not in [r["id"] for r in m.ZONE["aanbod"]["rijen"]]
+    for obj, rij in [("gezag", "oin"), ("stof", "aquo"), ("locatie", "brk"), ("meting", "bro")]:
+        for s in m.STOP_IDS:
+            assert any(p["zone"] == "basis" and p["rij"] == rij and p["rol"] == "bron"
+                       for p in m.OBJECT[obj]["plekken"][s]), (obj, s)
+    assert not [p for o in m.OBJECTEN for pl in o["plekken"].values() for p in pl
+                if p["zone"] == "aanbod" and p["rij"] == "referentie"]
+
+
+def test_referentiegegevens_heten_geen_basisregistratie():
+    """OIN en Aquo/CAS staan in de laag, maar zijn wettelijk geen basisregistratie."""
+    rij = {r["id"]: r["naam"] for r in m.BASIS["rijen"]}
+    assert "referentie" in rij["oin"] and "referentie" in rij["aquo"]
+    assert "referentie" not in rij["brk"] and "referentie" not in rij["bro"]
+    assert "geen basisregistratie" in m.BASIS["wat"]
 
 
 def test_de_landelijke_voorzieningen_blijven_in_2037():
@@ -181,8 +201,11 @@ def test_route_en_api(monkeypatch):
 
 
 def test_pagina_is_te_vinden():
+    """Home linkt er zelf naar; vanaf /maquette doen de subtabs het (geserveerde pagina)."""
+    from fastapi.testclient import TestClient
+    from leefomgevinglab.geluidsmeter.api import app
     assert 'href="/stelselmaquette"' in (STATIC / "index.html").read_text()
-    assert 'href="/stelselmaquette"' in (STATIC / "maquette.html").read_text()
+    assert 'href="/stelselmaquette"' in TestClient(app).get("/maquette").text
 
 
 def test_pagina_ontsnapt_alle_tekst():
