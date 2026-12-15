@@ -214,10 +214,15 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
 - 🚧 **Stelselmaquette (`usecases/stelselmaquette.py`, `/stelselmaquette`, `/api/stelselmaquette`,
   2026-12-14)**: 3D-maquette (three.js, patroon van de felixisfelix-labs-maquette) die 15
   informatieobjecten en 5 informatieproducten over de vier gebieden van de doelarchitectuur zet
-  (aanbod · thematische dataspaces · procesdataspaces · vraag, elk 4 rijen), met een tijdmachine
+  (aanbod · thematische dataspaces · procesdataspaces (3 rijen) · vraag), met een tijdmachine
   van 4 stappen: nu (8 losse portalen) → tussenbeeld 1 (twee rijksportalen: bronhouders en
   afnemers) → tussenbeeld 2 (portalen afbouwend, bronnen leveren zelf) → doelbeeld 2037 (geen
   portalen). Rol per plek: bron / kopie / verwijzing / ontbreekt / product.
+  - **DSO-LV (LVBB, Ozon, Omgevingsloket, Stelselcatalogus) en IPLO zijn géén procesdataspace**
+    (correctie van de gebruiker, 2026-12-15): ze staan in `STELSEL`, een strook achter de twee
+    dataspace-gebieden ("Landelijke voorzieningen"), conform het knooppunt op de plaat. Geen
+    aanleverportaal ervoor (draden gaan er niet door een rijksportaal) en geen afbouw in 2037.
+    Bewaakt door `test_landelijke_voorzieningen_zijn_geen_procesdataspace`.
   - **Grondslag**: twee conceptplaten van de gebruiker (doelarchitectuur 2037 "werkhypothese" en
     "NU – TRANSITIE – FEDERATIEF DOELBEELD", 2026-11/12). Niet in de repo; de pagina linkt er niet
     naar en noemt geen personen (test). Plateaus en REV-fasetekst komen uit `maquette.py`.

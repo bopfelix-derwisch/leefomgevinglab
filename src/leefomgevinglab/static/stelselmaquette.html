@@ -130,7 +130,11 @@
 
     /* plattegrond */
     .plat { display: grid; grid-template-columns: 1fr 96px 1fr 1fr 96px 1fr; gap: 8px; overflow-x: auto; }
-    @media (max-width: 900px) { .plat { grid-template-columns: 1fr; } .plat .naad { min-height: 0; } }
+    .plat > * { grid-row: 2; }
+    .plat > .band { grid-row: 1; grid-column: 3 / 5; display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; border-style: dashed; }
+    .plat > .band h4, .plat > .band .wie { grid-column: 1 / -1; }
+    @media (max-width: 900px) { .plat { grid-template-columns: 1fr; } .plat .naad { min-height: 0; }
+      .plat > *, .plat > .band { grid-row: auto; grid-column: auto; } .plat > .band { grid-template-columns: 1fr; } }
     .pz { background: var(--panel); border: 1px solid var(--border); border-top: 3px solid var(--zk); border-radius: 10px; padding: 10px 10px 4px; min-width: 0; }
     .pz h4 { font-size: 13.5px; color: #eafff6; } .pz .wie { font-size: 11.5px; color: var(--dim); margin-bottom: 6px; }
     .pr { border-top: 1px solid rgba(26,58,92,.6); padding: 6px 0; }
@@ -174,7 +178,8 @@
         kopieën achter losse portalen, via twee rijksportalen, naar één bron met verwijzingen.</p>
       <div class="lees">
         <div><b>Van links naar rechts</b>aanbod (wie het maakt), thematische dataspaces,
-          procesdataspaces (de VTH-keten), en vraag (wie het gebruikt).</div>
+          procesdataspaces (de VTH-keten), en vraag (wie het gebruikt). De grijze strook
+          erachter zijn de landelijke voorzieningen (DSO-LV, LVBB, IPLO): geen dataspace.</div>
         <div><b>Elk blokje is een informatieobject</b>Hoogte en kleur zeggen de rol: een wit blok
           is de bron, oranje is een kopie, glas is een verwijzing, rood gestippeld ontbreekt.</div>
         <div><b>Klik een blokje</b>Dan zie je waar het nog meer staat, en of de sleutel er is om
@@ -403,7 +408,7 @@
     // ---------------------------------------------------------------- plattegrond en secties
     function renderPlattegrond() {
       const stop = stopId(), inst = instanties(stop), fs = focusSet();
-      const zoneHtml = z => `<div class="pz" style="--zk:${esc(z.kleur)}"><h4>${esc(z.kop)}</h4><div class="wie">${esc(z.wie)}</div>` +
+      const zoneHtml = (z, cls = "") => `<div class="pz ${esc(cls)}" style="--zk:${esc(z.kleur)}"><h4>${esc(z.kop)}</h4><div class="wie">${esc(z.wie)}</div>` +
         z.rijen.map(r => `<div class="pr"><div class="rn">${esc(r.naam)}</div>` +
           inst.filter(i => i.zone === z.id && i.rij === r.id).map(i => {
             const dim = !inThema(i) || (fs && !fs.has(i.id));
@@ -416,8 +421,9 @@
         return `<div class="naad">${g.length ? g.map(x => `<div class="poort${x.afbouwend ? " af" : ""}" data-kies="poort:${esc(x.id)}">${esc(x.naam)}</div>`).join("")
           : `<div class="leeg">geen portaal</div>`}</div>`;
       };
+      // De strook met landelijke voorzieningen staat boven de twee dataspace-gebieden.
       $("plattegrond").innerHTML = zoneHtml(ZONE.aanbod) + naad("aanbod") + zoneHtml(ZONE.thema) +
-        zoneHtml(ZONE.proces) + naad("vraag") + zoneHtml(ZONE.vraag);
+        zoneHtml(ZONE.stelsel, "band") + zoneHtml(ZONE.proces) + naad("vraag") + zoneHtml(ZONE.vraag);
     }
 
     function renderVerandert() {
@@ -554,6 +560,7 @@
       D.objecten.forEach(o => { OBJ[o.id] = o; });
       D.producten.forEach(p => { PROD[p.id] = p; });
       D.zones.forEach(z => { ZONE[z.id] = z; });
+      ZONE.stelsel = D.stelsel;
       STOPIDS = D.stops.map(s => s.id);
       const t = STOPIDS.indexOf(params.get("tijd")); if (t >= 0) S.tijd = t;
       if (THEMAS.some(([id]) => id === params.get("thema"))) S.thema = params.get("thema");
@@ -578,13 +585,21 @@
 
       const stage = $("mq-canvas"), tip = $("mq-tip");
       // maten: vier gebieden naast elkaar, vier rijen in de diepte
-      const ZW = 8.4, GAP = 2.4, RD = 3.9, KOP = 0.7, PH = 0.45;
-      const DZ = RD * 4, TOT = 4 * ZW + 3 * GAP;
+      const ZW = 8.4, GAP = 2.4, KOP = 0.7, PH = 0.45;
+      const DZ = 15.6, TOT = 4 * ZW + 3 * GAP;
       const ZONES = D.zones.map(z => z.id);
       const zx0 = z => ZONES.indexOf(z) * (ZW + GAP) - TOT / 2;
-      const rz0 = (z, r) => -DZ / 2 + ZONE[z].rijen.findIndex(x => x.id === r) * RD;
       const naadX = n => n === "aanbod" ? zx0("aanbod") + ZW + GAP / 2 : zx0("proces") + ZW + GAP / 2;
-      const BW = 1.72, BD = 1.25, SLOTW = (ZW - 0.5) / 4;
+      const BW = 1.72, BD = 1.25;
+      // De landelijke voorzieningen: een strook achter de twee dataspace-gebieden, rijen naast elkaar.
+      const SX0 = zx0("thema"), SW = 2 * ZW + GAP, SD = 2.6, SZ0 = -DZ / 2 - 1.4 - SD;
+      function rect(z, r) {
+        const n = ZONE[z].rijen.length, i = ZONE[z].rijen.findIndex(x => x.id === r);
+        if (z === "stelsel") return { x: SX0 + i * SW / n, z: SZ0, w: SW / n, d: SD };
+        return { x: zx0(z), z: -DZ / 2 + i * DZ / n, w: ZW, d: DZ / n };
+      }
+      const zoneMidden = z => z === "stelsel" ? new THREE.Vector3(SX0 + SW / 2, 0.5, SZ0 + SD / 2)
+        : new THREE.Vector3(zx0(z) + ZW / 2, 0.5, 0);
       const HOOG = { bron: 1.25, kopie: 0.85, verwijzing: 0.5, ontbreekt: 0.85, product: 1.05 };
       const KLEUR = { bron: 0xeeebf6, kopie: 0xffb38a, verwijzing: 0xb3aaff, ontbreekt: 0xff6b6b, product: 0x2ecc8f };
       const DRAAD = { kopie: 0xffb38a, gedeeld: 0x2ecc8f, deels: 0xffd166, ontbreekt: 0xff6b6b, onbekend: 0x8aa0b2, product: 0x7fe7c0 };
@@ -619,36 +634,46 @@
 
       // ---- de vier gebieden: glazen vlakken met de rijnamen erop
       const vlakken = [];
-      function vlakTextuur(z) {
-        const cw = 1024, ch = Math.round(1024 * DZ / ZW);
+      function vlakTextuur(z, w, d, naastElkaar) {
+        // Rijen onder elkaar (de vier gebieden) of naast elkaar (de strook), met de rijnaam erin.
+        const cw = 1024 * Math.max(1, Math.round(w / ZW)), ch = Math.round(cw * d / w);
         const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
-        const g = cv.getContext("2d");
+        const g = cv.getContext("2d"), n = z.rijen.length, px = cw / w;
         z.rijen.forEach((r, i) => {
-          const y0 = i * ch / 4;
-          g.fillStyle = i % 2 ? "rgba(255,255,255,0.035)" : "rgba(255,255,255,0.0)"; g.fillRect(0, y0, cw, ch / 4);
-          g.fillStyle = "rgba(224,230,237,0.62)"; g.font = "600 40px system-ui, sans-serif"; g.textBaseline = "middle";
-          g.fillText(r.naam, 26, y0 + (KOP / RD) * ch / 4 * 0.55 + 6);
-          g.strokeStyle = "rgba(255,255,255,0.10)"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y0); g.lineTo(cw, y0); g.stroke();
+          const x0 = naastElkaar ? i * cw / n : 0, y0 = naastElkaar ? 0 : i * ch / n;
+          const rw = naastElkaar ? cw / n : cw, rh = naastElkaar ? ch : ch / n;
+          g.fillStyle = i % 2 ? "rgba(255,255,255,0.035)" : "rgba(255,255,255,0.0)"; g.fillRect(x0, y0, rw, rh);
+          g.fillStyle = "rgba(224,230,237,0.62)"; g.font = `600 ${naastElkaar ? 30 : 40}px system-ui, sans-serif`; g.textBaseline = "middle";
+          g.fillText(r.naam, x0 + 26, y0 + KOP * px * 0.55 + 6, rw - 40);
+          g.strokeStyle = "rgba(255,255,255,0.10)"; g.lineWidth = 2; g.beginPath();
+          if (naastElkaar) { g.moveTo(x0, 0); g.lineTo(x0, ch); } else { g.moveTo(0, y0); g.lineTo(cw, y0); }
+          g.stroke();
         });
         const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
         return t;
       }
-      D.zones.forEach(z => {
+      function maakVlak(z, x0, z0, w, d, naastElkaar, labelX, labelZ) {
         const kleur = new THREE.Color(z.kleur);
-        const geo = new THREE.BoxGeometry(ZW, PH, DZ);
+        const geo = new THREE.BoxGeometry(w, PH, d);
         const mesh = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: kleur, transparent: true, opacity: 0.16,
           roughness: 0.25, depthWrite: false, clearcoat: 1 }));
-        mesh.position.set(zx0(z.id) + ZW / 2, PH / 2, 0); mesh.userData.zone = z.id; mesh.receiveShadow = true;
-        const rand = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: kleur, transparent: true, opacity: 0.7 }));
-        rand.position.copy(mesh.position);
-        const top = new THREE.Mesh(new THREE.PlaneGeometry(ZW, DZ), new THREE.MeshBasicMaterial({ map: vlakTextuur(z), transparent: true, depthWrite: false }));
-        top.rotation.x = -Math.PI / 2; top.position.set(mesh.position.x, PH + 0.005, 0);
+        mesh.position.set(x0 + w / 2, PH / 2, z0 + d / 2); mesh.userData.zone = z.id; mesh.receiveShadow = true;
+        const rand = new THREE.LineSegments(new THREE.EdgesGeometry(geo), naastElkaar
+          ? new THREE.LineDashedMaterial({ color: kleur, transparent: true, opacity: 0.8, dashSize: 0.35, gapSize: 0.2 })
+          : new THREE.LineBasicMaterial({ color: kleur, transparent: true, opacity: 0.7 }));
+        rand.computeLineDistances(); rand.position.copy(mesh.position);
+        const top = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({
+          map: vlakTextuur(z, w, d, naastElkaar), transparent: true, depthWrite: false }));
+        top.rotation.x = -Math.PI / 2; top.position.set(mesh.position.x, PH + 0.005, mesh.position.z);
         scene.add(mesh, rand, top);
         const knop = document.createElement("button"); knop.type = "button"; knop.className = "mq3-zone"; knop.textContent = z.naam;
         knop.dataset.kies = "zone:" + z.id;
-        const lab = new CSS2DObject(knop); lab.position.set(mesh.position.x, 0, DZ / 2 + 1.3); scene.add(lab);
+        const lab = new CSS2DObject(knop); lab.position.set(labelX ?? mesh.position.x, 0, labelZ); scene.add(lab);
         vlakken.push({ id: z.id, mesh, rand, knop });
-      });
+      }
+      D.zones.forEach(z => maakVlak(z, zx0(z.id), -DZ / 2, ZW, DZ, false, null, DZ / 2 + 1.3));
+      // Het label rechts naast de strook, zodat het geen blokjes afdekt.
+      maakVlak(ZONE.stelsel, SX0, SZ0, SW, SD, true, SX0 + SW + 3.2, SZ0 + SD / 2);
 
       // ---- blokjes: één per (ding, plek), over alle stappen heen
       function tekstTextuur(txt, w, d, donker) {
@@ -731,6 +756,8 @@
         return pad;
       }
       function poortOpPad(stop, van, naar, voor) {
+        // De landelijke voorzieningen hebben hun eigen wettelijke route en geen aanleverportaal.
+        if (voor && voor.startsWith("stelsel:")) return null;
         // Een draad die een naad oversteekt gaat door het portaal op die naad: in de tussenbeelden
         // het ene rijksportaal, nu alleen het portaal van het eigen register (`voor`), of het
         // algemene als dat er is. Heeft het register geen portaal, dan loopt de draad er buitenom.
@@ -797,9 +824,9 @@
           const [z, r] = plek.split(":");
           lijst.forEach((i, k) => {
             const b = BLOK.get(i.key);
-            const kol = k % 4, sub = Math.floor(k / 4);
-            b.xT = zx0(z) + 0.25 + kol * SLOTW + SLOTW / 2;
-            b.zT = rz0(z, r) + KOP + 0.12 + sub * (BD + 0.3) + BD / 2;
+            const kol = k % 4, sub = Math.floor(k / 4), R = rect(z, r), kolW = (R.w - 0.5) / 4;
+            b.xT = R.x + 0.25 + kol * kolW + kolW / 2;
+            b.zT = R.z + KOP + 0.12 + sub * (BD + 0.3) + BD / 2;
             if (b.sT === 0) { b.x = b.xT; b.z = b.zT; }
           });
         });
@@ -831,7 +858,7 @@
         if (S.sel && S.sel.soort === "obj") {
           const keys = inst.filter(i => i.id === S.sel.id).map(i => BLOK.get(i.key));
           if (keys.length) { focus = new THREE.Vector3(); keys.forEach(b => focus.add(new THREE.Vector3(b.xT, 1, b.zT))); focus.divideScalar(keys.length); }
-        } else if (S.sel && S.sel.soort === "zone") focus = new THREE.Vector3(zx0(S.sel.id) + ZW / 2, 0.5, 0);
+        } else if (S.sel && S.sel.soort === "zone") focus = zoneMidden(S.sel.id);
         focusPunt = focus ? focus.lerp(HOME.target, 0.7) : HOME.target.clone();
       }
       let focusPunt = null;
@@ -888,7 +915,7 @@
 
       // ---- formaat en lus
       function fit() {
-        const box = new THREE.Box3(new THREE.Vector3(-TOT / 2, 0, -DZ / 2), new THREE.Vector3(TOT / 2, 3.5, DZ / 2 + 1.5));
+        const box = new THREE.Box3(new THREE.Vector3(-TOT / 2, 0, SZ0 - 1.2), new THREE.Vector3(TOT / 2, 3.5, DZ / 2 + 1.5));
         const sphere = box.getBoundingSphere(new THREE.Sphere());
         const vf = THREE.MathUtils.degToRad(camera.fov), hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
         const dist = sphere.radius * (stage.clientWidth < 640 ? 0.82 : 0.74) / Math.sin(Math.min(vf, hf) / 2);

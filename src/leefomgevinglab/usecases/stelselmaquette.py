@@ -65,12 +65,11 @@ ZONES = [
                {"id": "afval", "naam": "Afval en grondstoffen"}]},
     {"id": "proces", "naam": "Procesdataspaces", "kop": "Dataspaces voor procesinformatie",
      "wie": "de VTH-keten",
-     "wat": "Wat over de thema's heen loopt: de regels en de kennis, het vergunnen, het toezicht "
-            "en de handhaving. Hier landt de VTH-kerninformatie.",
+     "wat": "Wat over de thema's heen loopt: het vergunnen, het toezicht en de handhaving. Hier "
+            "landt de VTH-kerninformatie.",
      "doel_2037": "Eén plek per stap in de keten, met verwijzingen naar de bron.",
      "kleur": "#e0a96d",
-     "rijen": [{"id": "regels", "naam": "Regels, loket en kennis"},
-               {"id": "vergunnen", "naam": "Van aanvraag naar besluit"},
+     "rijen": [{"id": "vergunnen", "naam": "Van aanvraag naar besluit"},
                {"id": "toezicht", "naam": "Van risicobeeld naar inspectie"},
                {"id": "handhaven", "naam": "Van signaal naar handhaving"}]},
     {"id": "vraag", "naam": "Vraag", "kop": "Vraag-ecosysteem", "wie": "gebruikers",
@@ -83,7 +82,26 @@ ZONES = [
                {"id": "bedrijf", "naam": "Bedrijven en initiatiefnemers"},
                {"id": "burger", "naam": "Burgers en eigen (AI-)tools"}]},
 ]
-ZONE = {z["id"]: z for z in ZONES}
+
+# De landelijke voorzieningen van het stelsel: DSO-LV (met LVBB, Ozon, Omgevingsloket en
+# Stelselcatalogus) en IPLO. Op de plaat staan ze in het knooppunt, naast de thematische
+# dataspaces, maar ze zijn zelf geen dataspace en ook geen tijdelijke voorziening: het is de
+# wettelijke route voor bekendmaken, beschikbaarstellen en aanvragen. Daarom geen vijfde gebied,
+# maar een strook achter de twee dataspace-gebieden.
+STELSEL = {"id": "stelsel", "naam": "Landelijke voorzieningen", "kop": "Landelijke voorzieningen",
+           "wie": "DSO-LV en IPLO, in beheer bij het Rijk",
+           "wat": "De infrastructuur van het stelsel onder de Omgevingswet: de LVBB maakt regels "
+                  "en besluiten bekend, Ozon stelt ze beschikbaar, het Omgevingsloket ontvangt "
+                  "aanvragen en meldingen, de Stelselcatalogus en IPLO leggen de begrippen uit. "
+                  "Op de plaat staan ze in het knooppunt naast de thematische dataspaces, maar "
+                  "het zijn geen dataspaces.",
+           "doel_2037": "Blijft: de wettelijke route voor bekendmaken, beschikbaarstellen en "
+                        "aanvragen. Geen tijdelijke voorziening, dus geen afbouw.",
+           "kleur": "#7f8fa6",
+           "rijen": [{"id": "regels", "naam": "Bekendmaken en beschikbaarstellen (LVBB, Ozon)"},
+                     {"id": "loket", "naam": "Loket en begrippen (Omgevingsloket, "
+                                             "Stelselcatalogus, IPLO)"}]}
+ZONE = {z["id"]: z for z in [*ZONES, STELSEL]}
 
 ROLLEN = {
     "bron": {"naam": "Bron", "wat": "Hier ontstaat het gegeven en hier wordt het bijgehouden."},
@@ -308,12 +326,12 @@ OBJECTEN = [
      "vaktaal": "Begrip in de Stelselcatalogus (SKOS); kennisdocument bij IPLO",
      "sleutel": "URI van het begrip",
      "plekken": {
-         "nu": [_p("proces", "regels", "bron", "Stelselcatalogus en IPLO")],
-         "portalen": [_p("proces", "regels", "bron", "Stelselcatalogus en IPLO")],
-         "federeren": [_p("proces", "regels", "bron", "Stelselcatalogus en IPLO"),
+         "nu": [_p("stelsel", "loket", "bron", "Stelselcatalogus en IPLO")],
+         "portalen": [_p("stelsel", "loket", "bron", "Stelselcatalogus en IPLO")],
+         "federeren": [_p("stelsel", "loket", "bron", "Stelselcatalogus en IPLO"),
                        _p("thema", "water", "verwijzing", "dataspace water"),
                        _p("thema", "ev", "verwijzing", "dataspace externe veiligheid")],
-         "doel": [_p("proces", "regels", "bron", "Stelselcatalogus en IPLO"),
+         "doel": [_p("stelsel", "loket", "bron", "Stelselcatalogus en IPLO"),
                   _p("thema", "water", "verwijzing", "dataspace water"),
                   _p("thema", "ev", "verwijzing", "dataspace externe veiligheid"),
                   _p("thema", "geluid", "verwijzing", "dataspace geluid"),
@@ -328,7 +346,7 @@ OBJECTEN = [
      "vaktaal": "Regeltekst en toepasbare regel (STOP/TPOD, STTR)",
      "sleutel": "IMOW-identificatie van de regel en de activiteit",
      "plekken": {s: [_p("aanbod", "regels", "bron", "plan- en regelsystemen"),
-                     _p("proces", "regels", "kopie", "LVBB en DSO-LV (Ozon, toepasbare regels)")]
+                     _p("stelsel", "regels", "kopie", "LVBB en Ozon (bekendmaking, toepasbare regels)")]
                  for s in STOP_IDS},
      "noot": "De uitzondering op 'data bij de bron': een regel geldt pas als zij bekendgemaakt "
              "is, en dat gebeurt landelijk via de LVBB. Die publicatie is dus geen tijdelijke "
@@ -371,19 +389,23 @@ OBJECTEN = [
      "sleutel": "verzoeknummer uit het Omgevingsloket, zaaknummer",
      "plekken": {
          "nu": [_p("aanbod", "zaak", "bron", "zaaksysteem bevoegd gezag"),
-                _p("proces", "regels", "kopie", "Omgevingsloket (doorgezet)"),
+                _p("stelsel", "loket", "kopie", "Omgevingsloket: ontvangt en zet door"),
                 _p("thema", "afval", "bron", "LMA: landelijke melding")],
          "portalen": [_p("aanbod", "zaak", "bron", "zaaksysteem bevoegd gezag"),
-                      _p("proces", "regels", "kopie", "Omgevingsloket"),
+                      _p("stelsel", "loket", "kopie", "Omgevingsloket: ontvangt en zet door"),
                       _p("thema", "afval", "bron", "LMA: landelijke melding")],
          "federeren": [_p("aanbod", "zaak", "bron", "zaaksysteem bevoegd gezag"),
+                       _p("stelsel", "loket", "kopie", "Omgevingsloket: ontvangt en zet door"),
                        _p("proces", "vergunnen", "verwijzing", "VTH-kerninformatie"),
                        _p("thema", "afval", "bron", "LMA: landelijke melding")],
          "doel": [_p("aanbod", "zaak", "bron", "zaaksysteem bevoegd gezag"),
+                  _p("stelsel", "loket", "kopie", "Omgevingsloket: ontvangt en zet door"),
                   _p("proces", "vergunnen", "verwijzing", "VTH-kerninformatie"),
                   _p("thema", "afval", "bron", "LMA: landelijke melding")]},
-     "noot": "Een tweede uitzondering: volgens de roadmap blijft de wettelijke melding bij het "
-             "LMA ook in 2037 landelijk ontvangen; alleen de overige data gaat federatief.",
+     "noot": "Twee uitzonderingen op 'data bij de bron'. Het Omgevingsloket blijft: het is een "
+             "landelijke voorziening van het stelsel, geen tijdelijk register, en zet de aanvraag "
+             "door naar het bevoegd gezag. En volgens de roadmap blijft de wettelijke melding bij "
+             "het LMA ook in 2037 landelijk ontvangen; alleen de overige data gaat federatief.",
      "bewijs": [("digiv", "plicht: vergunning, melding, informatie"),
                 ("rmba", "vergunningsPlicht")],
      "waar": "/dvth"},
@@ -758,6 +780,11 @@ HERKOMST = [
              "plaat 'VTH-informatiestelsel: nu – transitie – federatief doelbeeld'. De splitsing "
              "van het knooppunt in thematische en procesdataspaces is de vraag van de "
              "opdrachtgever."},
+    {"wat": "DSO-LV en IPLO als landelijke voorziening, niet als dataspace", "van": "bron",
+     "bron": "De doelarchitectuur zet DSO-LV en IPLO in het knooppunt, naast de thematische "
+             "dataspaces. Dat de LVBB, Ozon, het Omgevingsloket en de Stelselcatalogus daar "
+             "onder vallen, volgt uit de opbouw van de landelijke voorziening onder de "
+             "Omgevingswet."},
     {"wat": "De vier stappen en hun jaren", "van": "bron",
      "bron": "De plateaus uit de roadmap bij de doelarchitectuur (zie /maquette). Het "
              "tussenbeeld met twee rijksportalen is de opdracht zelf."},
@@ -780,7 +807,7 @@ def analyse() -> dict:
         objecten.append({**{k: v for k, v in o.items() if k != "bewijs"},
                          "bewijs": bewijs(o), "sleutelstatus": sleutelstatus(o),
                          "verloop": verloop(o)})
-    return {"zones": ZONES, "rollen": ROLLEN, "stops": STOPS, "portalen": PORTALEN,
+    return {"zones": ZONES, "stelsel": STELSEL, "rollen": ROLLEN, "stops": STOPS, "portalen": PORTALEN,
             "families": FAMILIES, "objecten": objecten, "producten": PRODUCTEN,
             "product_per_stop": PRODUCT_PER_STOP, "verhalen": VERHALEN,
             "afbouwcriteria": AFBOUWCRITERIA,

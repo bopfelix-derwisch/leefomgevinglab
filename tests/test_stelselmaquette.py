@@ -18,9 +18,9 @@ STATIC = Path(__file__).resolve().parents[1] / "src" / "leefomgevinglab" / "stat
 PAGINA = STATIC / "stelselmaquette.html"
 
 
-def test_vier_gebieden_vier_rijen_en_vier_stappen():
+def test_vier_gebieden_en_vier_stappen():
     assert [z["id"] for z in m.ZONES] == ["aanbod", "thema", "proces", "vraag"]
-    assert all(len(z["rijen"]) == 4 for z in m.ZONES)
+    assert all(3 <= len(z["rijen"]) <= 4 for z in m.ZONES)
     assert m.STOP_IDS == ["nu", "portalen", "federeren", "doel"]
     assert set(m.PORTALEN) == set(m.STOP_IDS)
 
@@ -32,7 +32,7 @@ def test_stappen_lenen_hun_plateau_uit_de_roadmap():
 
 
 def test_elk_object_staat_in_elke_stap_op_bestaande_plekken():
-    rijen = {(z["id"], r["id"]) for z in m.ZONES for r in z["rijen"]}
+    rijen = {(z["id"], r["id"]) for z in [*m.ZONES, m.STELSEL] for r in z["rijen"]}
     for o in m.OBJECTEN:
         assert set(o["plekken"]) == set(m.STOP_IDS), o["id"]
         for s, pl in o["plekken"].items():
@@ -64,6 +64,27 @@ def test_het_doelbeeld_heeft_geen_portalen_en_bijna_geen_kopieen():
     # De enige kopie die blijft is de wettelijke bekendmaking van regels, en dat staat erbij.
     over = [o for o in m.OBJECTEN for p in o["plekken"]["doel"] if p["rol"] == "kopie"]
     assert all(o.get("noot") for o in over)
+
+
+def test_landelijke_voorzieningen_zijn_geen_procesdataspace():
+    """DSO-LV (LVBB, Ozon, Omgevingsloket, Stelselcatalogus) en IPLO staan op de plaat in het
+    knooppunt als landelijke voorziening. Ze horen in de strook, nooit in een dataspace."""
+    stelsel = re.compile(r"LVBB|DSO|Ozon|Omgevingsloket|Stelselcatalogus|IPLO")
+    gezien = set()
+    for o in m.OBJECTEN:
+        for s, pl in o["plekken"].items():
+            for p in pl:
+                if stelsel.search(p["systeem"]):
+                    assert p["zone"] == "stelsel", (o["id"], s, p)
+                    gezien.add(o["id"])
+    assert gezien == {"regel", "aanvraag", "begrip"}
+    assert "stelsel" not in [z["id"] for z in m.ZONES]
+    assert all(not str(g.get("voor") or "").startswith("stelsel") for st in m.PORTALEN.values() for g in st)
+
+
+def test_de_landelijke_voorzieningen_blijven_in_2037():
+    for o in ("regel", "aanvraag", "begrip"):
+        assert all(any(p["zone"] == "stelsel" for p in m.OBJECT[o]["plekken"][s]) for s in m.STOP_IDS)
 
 
 def test_portalen_wijzen_naar_bestaande_rijen():
