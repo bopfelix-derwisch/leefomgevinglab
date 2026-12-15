@@ -223,6 +223,11 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
     dataspace-gebieden ("Landelijke voorzieningen"), conform het knooppunt op de plaat. Geen
     aanleverportaal ervoor (draden gaan er niet door een rijksportaal) en geen afbouw in 2037.
     Bewaakt door `test_landelijke_voorzieningen_zijn_geen_procesdataspace`.
+  - **Basisregistraties zijn een eigen laag** (gebruiker, 2026-12-15): `BASIS` (Handelsregister;
+    BAG en BGT) staat als strook vooraan over de volle breedte en is in alle vier de stappen
+    gelijk (test). OIN-organisatieregister en Aquo/CAS zijn géén basisregistratie en staan in de
+    aanbodrij "Sectorale en referentieregistraties". Draden van bedrijf en locatie vertrekken uit
+    de basislaag.
   - **Grondslag**: twee conceptplaten van de gebruiker (doelarchitectuur 2037 "werkhypothese" en
     "NU – TRANSITIE – FEDERATIEF DOELBEELD", 2026-11/12). Niet in de repo; de pagina linkt er niet
     naar en noemt geen personen (test). Plateaus en REV-fasetekst komen uit `maquette.py`.

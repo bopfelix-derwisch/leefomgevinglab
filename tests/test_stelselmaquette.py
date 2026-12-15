@@ -32,7 +32,7 @@ def test_stappen_lenen_hun_plateau_uit_de_roadmap():
 
 
 def test_elk_object_staat_in_elke_stap_op_bestaande_plekken():
-    rijen = {(z["id"], r["id"]) for z in [*m.ZONES, m.STELSEL] for r in z["rijen"]}
+    rijen = {(z["id"], r["id"]) for z in [*m.ZONES, m.STELSEL, m.BASIS] for r in z["rijen"]}
     for o in m.OBJECTEN:
         assert set(o["plekken"]) == set(m.STOP_IDS), o["id"]
         for s, pl in o["plekken"].items():
@@ -80,6 +80,24 @@ def test_landelijke_voorzieningen_zijn_geen_procesdataspace():
     assert gezien == {"regel", "aanvraag", "begrip"}
     assert "stelsel" not in [z["id"] for z in m.ZONES]
     assert all(not str(g.get("voor") or "").startswith("stelsel") for st in m.PORTALEN.values() for g in st)
+
+
+def test_basisregistraties_zijn_een_eigen_laag_die_niet_verandert():
+    plekken = {s: sorted((o["id"], p["rij"], p["rol"], p["systeem"]) for o in m.OBJECTEN
+                         for p in o["plekken"][s] if p["zone"] == "basis") for s in m.STOP_IDS}
+    assert plekken["nu"] and all(v == plekken["nu"] for v in plekken.values())
+    assert {x[0] for x in plekken["nu"]} == {"bedrijf", "locatie"}
+    assert all(x[2] == "bron" for x in plekken["nu"])
+    assert "basis" not in [z["id"] for z in m.ZONES]
+
+
+def test_een_basisregistratie_staat_nergens_anders_als_bron():
+    basisreg = re.compile(r"Handelsregister|\bBAG\b|\bBGT\b|\bBRK\b")
+    for o in m.OBJECTEN:
+        for s, pl in o["plekken"].items():
+            for p in pl:
+                if p["rol"] == "bron" and basisreg.search(p["systeem"]):
+                    assert p["zone"] == "basis", (o["id"], s, p)
 
 
 def test_de_landelijke_voorzieningen_blijven_in_2037():

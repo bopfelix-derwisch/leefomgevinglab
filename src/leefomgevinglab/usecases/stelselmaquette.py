@@ -51,7 +51,7 @@ ZONES = [
      "rijen": [{"id": "zaak", "naam": "VTH- en zaaksystemen"},
                {"id": "regels", "naam": "Plan- en regelsystemen"},
                {"id": "meet", "naam": "Meetnetten en geo-bronnen"},
-               {"id": "basis", "naam": "Basis- en sectorale registraties"}]},
+               {"id": "referentie", "naam": "Sectorale en referentieregistraties"}]},
     {"id": "thema", "naam": "Thematische dataspaces", "kop": "Dataspaces per milieuthema",
      "wie": "per thema",
      "wat": "Per milieuthema één plek die de kwaliteit borgt en informatieproducten maakt, "
@@ -101,7 +101,21 @@ STELSEL = {"id": "stelsel", "naam": "Landelijke voorzieningen", "kop": "Landelij
            "rijen": [{"id": "regels", "naam": "Bekendmaken en beschikbaarstellen (LVBB, Ozon)"},
                      {"id": "loket", "naam": "Loket en begrippen (Omgevingsloket, "
                                              "Stelselcatalogus, IPLO)"}]}
-ZONE = {z["id"]: z for z in [*ZONES, STELSEL]}
+
+# Het stelsel van basisregistraties: een eigen laag onder alles, die er nu al is en in geen van de
+# stappen verandert. Wettelijk aangewezen, met een eigen beheerder en verplicht gebruik door de
+# overheid. Alleen de basisregistraties die een informatieobject hier als bron heeft.
+BASIS = {"id": "basis", "naam": "Basisregistraties", "kop": "Stelsel van basisregistraties",
+         "wie": "wettelijke beheerders: KvK en Kadaster",
+         "wat": "De basisregistraties bestaan al en hebben een wettelijke beheerder. De overheid "
+                "moet ze gebruiken, dus elke dataspace verwijst ernaar in plaats van zelf een "
+                "bedrijf of adres bij te houden. In deze maquette verandert deze laag niet: wat "
+                "verschuift, staat erboven.",
+         "doel_2037": "Hetzelfde als nu. De doelarchitectuur vraagt hier niets nieuws.",
+         "kleur": "#9fb3c8",
+         "rijen": [{"id": "hr", "naam": "Handelsregister (KvK)"},
+                   {"id": "bag", "naam": "BAG en BGT (Kadaster)"}]}
+ZONE = {z["id"]: z for z in [*ZONES, STELSEL, BASIS]}
 
 ROLLEN = {
     "bron": {"naam": "Bron", "wat": "Hier ontstaat het gegeven en hier wordt het bijgehouden."},
@@ -246,21 +260,21 @@ OBJECTEN = [
      "vaktaal": "Betrokkene / organisatie en vestiging uit het Handelsregister",
      "sleutel": "KvK-nummer en vestigingsnummer",
      "plekken": {
-         "nu": [_p("aanbod", "basis", "bron", "Handelsregister (KvK)"),
+         "nu": [_p("basis", "hr", "bron", "Handelsregister (KvK)"),
                 _p("aanbod", "zaak", "kopie", "zaaksysteem bevoegd gezag"),
                 _p("thema", "ev", "kopie", "REV"),
                 _p("proces", "vergunnen", "kopie", "rMBA"),
                 _p("proces", "toezicht", "kopie", "GIR")],
-         "portalen": [_p("aanbod", "basis", "bron", "Handelsregister (KvK)"),
+         "portalen": [_p("basis", "hr", "bron", "Handelsregister (KvK)"),
                       _p("aanbod", "zaak", "kopie", "zaaksysteem bevoegd gezag"),
                       _p("thema", "ev", "kopie", "REV, gecontroleerd tegen KvK"),
                       _p("proces", "vergunnen", "kopie", "rMBA"),
                       _p("proces", "toezicht", "kopie", "GIR")],
-         "federeren": [_p("aanbod", "basis", "bron", "Handelsregister (KvK)"),
+         "federeren": [_p("basis", "hr", "bron", "Handelsregister (KvK)"),
                        _p("thema", "ev", "verwijzing", "dataspace externe veiligheid"),
                        _p("proces", "vergunnen", "verwijzing", "VTH-kerninformatie"),
                        _p("proces", "toezicht", "verwijzing", "dataspace toezicht")],
-         "doel": [_p("aanbod", "basis", "bron", "Handelsregister (KvK)"),
+         "doel": [_p("basis", "hr", "bron", "Handelsregister (KvK)"),
                   _p("thema", "ev", "verwijzing", "dataspace externe veiligheid"),
                   _p("thema", "geluid", "verwijzing", "dataspace geluid"),
                   _p("proces", "vergunnen", "verwijzing", "VTH-kerninformatie"),
@@ -275,18 +289,18 @@ OBJECTEN = [
      "vaktaal": "Bevoegd gezag / bronhouder, als organisatie met OIN",
      "sleutel": "OIN van de organisatie",
      "plekken": {
-         "nu": [_p("aanbod", "basis", "bron", "organisatieregister (OIN)"),
+         "nu": [_p("aanbod", "referentie", "bron", "organisatieregister (OIN)"),
                 _p("thema", "ev", "kopie", "REV: alleen de bestuurslaag"),
                 _p("proces", "vergunnen", "kopie", "rMBA"),
                 _p("proces", "toezicht", "kopie", "GIR: afgeleid uit de plek")],
-         "portalen": [_p("aanbod", "basis", "bron", "organisatieregister (OIN)"),
+         "portalen": [_p("aanbod", "referentie", "bron", "organisatieregister (OIN)"),
                       _p("thema", "ev", "kopie", "REV"),
                       _p("proces", "vergunnen", "kopie", "rMBA"),
                       _p("proces", "toezicht", "kopie", "GIR")],
-         "federeren": [_p("aanbod", "basis", "bron", "organisatieregister (OIN)"),
+         "federeren": [_p("aanbod", "referentie", "bron", "organisatieregister (OIN)"),
                        _p("thema", "ev", "verwijzing", "dataspace externe veiligheid"),
                        _p("proces", "vergunnen", "verwijzing", "VTH-kerninformatie")],
-         "doel": [_p("aanbod", "basis", "bron", "organisatieregister (OIN)"),
+         "doel": [_p("aanbod", "referentie", "bron", "organisatieregister (OIN)"),
                   _p("proces", "vergunnen", "verwijzing", "VTH-kerninformatie")]},
      "bewijs": [("modellen", "Het bevoegd gezag"), ("digiv", "bevoegd gezag als OIN"),
                 ("rmba", "bevoegdGezag"), ("imgeluid", "Wie levert: bronhouder en bevoegd gezag")],
@@ -297,22 +311,22 @@ OBJECTEN = [
      "vaktaal": "Locatie (NEN3610), BAG-object, KRW-waterlichaam",
      "sleutel": "BAG-identificatie, geometrie, waterlichaamcode",
      "plekken": {
-         "nu": [_p("aanbod", "basis", "bron", "BAG en BGT"),
+         "nu": [_p("basis", "bag", "bron", "BAG en BGT"),
                 _p("aanbod", "meet", "bron", "KRW-waterlichamen (RWS)"),
                 _p("thema", "ev", "kopie", "REV-geometrie"),
                 _p("thema", "water", "kopie", "Atlas voor een Schone Maas"),
                 _p("thema", "geluid", "kopie", "geluidregister")],
-         "portalen": [_p("aanbod", "basis", "bron", "BAG en BGT"),
+         "portalen": [_p("basis", "bag", "bron", "BAG en BGT"),
                       _p("aanbod", "meet", "bron", "KRW-waterlichamen (RWS)"),
                       _p("thema", "ev", "kopie", "REV-geometrie"),
                       _p("thema", "water", "kopie", "Atlas voor een Schone Maas"),
                       _p("thema", "geluid", "kopie", "geluidregister")],
-         "federeren": [_p("aanbod", "basis", "bron", "BAG en BGT"),
+         "federeren": [_p("basis", "bag", "bron", "BAG en BGT"),
                        _p("aanbod", "meet", "bron", "KRW-waterlichamen (RWS)"),
                        _p("thema", "ev", "verwijzing", "dataspace externe veiligheid"),
                        _p("thema", "water", "verwijzing", "dataspace water"),
                        _p("thema", "geluid", "kopie", "geluidregister")],
-         "doel": [_p("aanbod", "basis", "bron", "BAG en BGT"),
+         "doel": [_p("basis", "bag", "bron", "BAG en BGT"),
                   _p("aanbod", "meet", "bron", "KRW-waterlichamen (RWS)"),
                   _p("thema", "ev", "verwijzing", "dataspace externe veiligheid"),
                   _p("thema", "water", "verwijzing", "dataspace water"),
@@ -471,16 +485,16 @@ OBJECTEN = [
      "vaktaal": "Stof of stofcategorie; Aquo-parameter met hoedanigheid",
      "sleutel": "CAS-nummer of Aquo-code",
      "plekken": {
-         "nu": [_p("aanbod", "basis", "bron", "Aquo-domeintabel en CAS"),
+         "nu": [_p("aanbod", "referentie", "bron", "Aquo-domeintabel en CAS"),
                 _p("thema", "ev", "kopie", "REV: maatgevende stof"),
                 _p("thema", "water", "kopie", "Atlas voor een Schone Maas: stofnaam")],
-         "portalen": [_p("aanbod", "basis", "bron", "Aquo-domeintabel en CAS"),
+         "portalen": [_p("aanbod", "referentie", "bron", "Aquo-domeintabel en CAS"),
                       _p("thema", "ev", "kopie", "REV"),
                       _p("thema", "water", "kopie", "Atlas voor een Schone Maas")],
-         "federeren": [_p("aanbod", "basis", "bron", "Aquo-domeintabel en CAS"),
+         "federeren": [_p("aanbod", "referentie", "bron", "Aquo-domeintabel en CAS"),
                        _p("thema", "ev", "verwijzing", "dataspace externe veiligheid"),
                        _p("thema", "water", "verwijzing", "dataspace water")],
-         "doel": [_p("aanbod", "basis", "bron", "Aquo-domeintabel en CAS"),
+         "doel": [_p("aanbod", "referentie", "bron", "Aquo-domeintabel en CAS"),
                   _p("thema", "ev", "verwijzing", "dataspace externe veiligheid"),
                   _p("thema", "water", "verwijzing", "dataspace water"),
                   _p("thema", "afval", "verwijzing", "dataspace afval")]},
@@ -780,6 +794,10 @@ HERKOMST = [
              "plaat 'VTH-informatiestelsel: nu – transitie – federatief doelbeeld'. De splitsing "
              "van het knooppunt in thematische en procesdataspaces is de vraag van de "
              "opdrachtgever."},
+    {"wat": "De basisregistraties als eigen laag, gelijk in alle stappen", "van": "bron",
+     "bron": "Het stelsel van basisregistraties bestaat al, met wettelijke beheerders en "
+             "verplicht gebruik. De keuze om het als aparte laag te tonen, die niet verandert, "
+             "is de vraag van de opdrachtgever."},
     {"wat": "DSO-LV en IPLO als landelijke voorziening, niet als dataspace", "van": "bron",
      "bron": "De doelarchitectuur zet DSO-LV en IPLO in het knooppunt, naast de thematische "
              "dataspaces. Dat de LVBB, Ozon, het Omgevingsloket en de Stelselcatalogus daar "
@@ -807,7 +825,7 @@ def analyse() -> dict:
         objecten.append({**{k: v for k, v in o.items() if k != "bewijs"},
                          "bewijs": bewijs(o), "sleutelstatus": sleutelstatus(o),
                          "verloop": verloop(o)})
-    return {"zones": ZONES, "stelsel": STELSEL, "rollen": ROLLEN, "stops": STOPS, "portalen": PORTALEN,
+    return {"zones": ZONES, "stelsel": STELSEL, "basis": BASIS, "rollen": ROLLEN, "stops": STOPS, "portalen": PORTALEN,
             "families": FAMILIES, "objecten": objecten, "producten": PRODUCTEN,
             "product_per_stop": PRODUCT_PER_STOP, "verhalen": VERHALEN,
             "afbouwcriteria": AFBOUWCRITERIA,

@@ -133,8 +133,11 @@
     .plat > * { grid-row: 2; }
     .plat > .band { grid-row: 1; grid-column: 3 / 5; display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; border-style: dashed; }
     .plat > .band h4, .plat > .band .wie { grid-column: 1 / -1; }
+    .plat > .basislaag { grid-row: 3; grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; border-top-width: 4px; }
+    .plat > .basislaag h4, .plat > .basislaag .wie { grid-column: 1 / -1; }
     @media (max-width: 900px) { .plat { grid-template-columns: 1fr; } .plat .naad { min-height: 0; }
-      .plat > *, .plat > .band { grid-row: auto; grid-column: auto; } .plat > .band { grid-template-columns: 1fr; } }
+      .plat > *, .plat > .band, .plat > .basislaag { grid-row: auto; grid-column: auto; }
+      .plat > .band, .plat > .basislaag { grid-template-columns: 1fr; } }
     .pz { background: var(--panel); border: 1px solid var(--border); border-top: 3px solid var(--zk); border-radius: 10px; padding: 10px 10px 4px; min-width: 0; }
     .pz h4 { font-size: 13.5px; color: #eafff6; } .pz .wie { font-size: 11.5px; color: var(--dim); margin-bottom: 6px; }
     .pr { border-top: 1px solid rgba(26,58,92,.6); padding: 6px 0; }
@@ -179,7 +182,8 @@
       <div class="lees">
         <div><b>Van links naar rechts</b>aanbod (wie het maakt), thematische dataspaces,
           procesdataspaces (de VTH-keten), en vraag (wie het gebruikt). De grijze strook
-          erachter zijn de landelijke voorzieningen (DSO-LV, LVBB, IPLO): geen dataspace.</div>
+          erachter zijn de landelijke voorzieningen (DSO-LV, LVBB, IPLO): geen dataspace. De
+          laag vooraan zijn de basisregistraties: die zijn er al en veranderen niet.</div>
         <div><b>Elk blokje is een informatieobject</b>Hoogte en kleur zeggen de rol: een wit blok
           is de bron, oranje is een kopie, glas is een verwijzing, rood gestippeld ontbreekt.</div>
         <div><b>Klik een blokje</b>Dan zie je waar het nog meer staat, en of de sleutel er is om
@@ -423,7 +427,8 @@
       };
       // De strook met landelijke voorzieningen staat boven de twee dataspace-gebieden.
       $("plattegrond").innerHTML = zoneHtml(ZONE.aanbod) + naad("aanbod") + zoneHtml(ZONE.thema) +
-        zoneHtml(ZONE.stelsel, "band") + zoneHtml(ZONE.proces) + naad("vraag") + zoneHtml(ZONE.vraag);
+        zoneHtml(ZONE.stelsel, "band") + zoneHtml(ZONE.proces) + naad("vraag") + zoneHtml(ZONE.vraag) +
+        zoneHtml(ZONE.basis, "basislaag");
     }
 
     function renderVerandert() {
@@ -560,7 +565,7 @@
       D.objecten.forEach(o => { OBJ[o.id] = o; });
       D.producten.forEach(p => { PROD[p.id] = p; });
       D.zones.forEach(z => { ZONE[z.id] = z; });
-      ZONE.stelsel = D.stelsel;
+      ZONE.stelsel = D.stelsel; ZONE.basis = D.basis;
       STOPIDS = D.stops.map(s => s.id);
       const t = STOPIDS.indexOf(params.get("tijd")); if (t >= 0) S.tijd = t;
       if (THEMAS.some(([id]) => id === params.get("thema"))) S.thema = params.get("thema");
@@ -593,13 +598,16 @@
       const BW = 1.72, BD = 1.25;
       // De landelijke voorzieningen: een strook achter de twee dataspace-gebieden, rijen naast elkaar.
       const SX0 = zx0("thema"), SW = 2 * ZW + GAP, SD = 2.6, SZ0 = -DZ / 2 - 1.4 - SD;
+      // De basisregistraties: een laag vooraan over de volle breedte, onder alles.
+      const BZ0 = DZ / 2 + 3.4, BSD = 2.6;
       function rect(z, r) {
         const n = ZONE[z].rijen.length, i = ZONE[z].rijen.findIndex(x => x.id === r);
         if (z === "stelsel") return { x: SX0 + i * SW / n, z: SZ0, w: SW / n, d: SD };
+        if (z === "basis") return { x: -TOT / 2 + i * TOT / n, z: BZ0, w: TOT / n, d: BSD };
         return { x: zx0(z), z: -DZ / 2 + i * DZ / n, w: ZW, d: DZ / n };
       }
       const zoneMidden = z => z === "stelsel" ? new THREE.Vector3(SX0 + SW / 2, 0.5, SZ0 + SD / 2)
-        : new THREE.Vector3(zx0(z) + ZW / 2, 0.5, 0);
+        : z === "basis" ? new THREE.Vector3(0, 0.5, BZ0 + BSD / 2) : new THREE.Vector3(zx0(z) + ZW / 2, 0.5, 0);
       const HOOG = { bron: 1.25, kopie: 0.85, verwijzing: 0.5, ontbreekt: 0.85, product: 1.05 };
       const KLEUR = { bron: 0xeeebf6, kopie: 0xffb38a, verwijzing: 0xb3aaff, ontbreekt: 0xff6b6b, product: 0x2ecc8f };
       const DRAAD = { kopie: 0xffb38a, gedeeld: 0x2ecc8f, deels: 0xffd166, ontbreekt: 0xff6b6b, onbekend: 0x8aa0b2, product: 0x7fe7c0 };
@@ -658,7 +666,7 @@
         const mesh = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: kleur, transparent: true, opacity: 0.16,
           roughness: 0.25, depthWrite: false, clearcoat: 1 }));
         mesh.position.set(x0 + w / 2, PH / 2, z0 + d / 2); mesh.userData.zone = z.id; mesh.receiveShadow = true;
-        const rand = new THREE.LineSegments(new THREE.EdgesGeometry(geo), naastElkaar
+        const rand = new THREE.LineSegments(new THREE.EdgesGeometry(geo), z.id === "stelsel"
           ? new THREE.LineDashedMaterial({ color: kleur, transparent: true, opacity: 0.8, dashSize: 0.35, gapSize: 0.2 })
           : new THREE.LineBasicMaterial({ color: kleur, transparent: true, opacity: 0.7 }));
         rand.computeLineDistances(); rand.position.copy(mesh.position);
@@ -674,6 +682,7 @@
       D.zones.forEach(z => maakVlak(z, zx0(z.id), -DZ / 2, ZW, DZ, false, null, DZ / 2 + 1.3));
       // Het label rechts naast de strook, zodat het geen blokjes afdekt.
       maakVlak(ZONE.stelsel, SX0, SZ0, SW, SD, true, SX0 + SW + 3.2, SZ0 + SD / 2);
+      maakVlak(ZONE.basis, -TOT / 2, BZ0, TOT, BSD, true, null, BZ0 + BSD + 1.0);
 
       // ---- blokjes: één per (ding, plek), over alle stappen heen
       function tekstTextuur(txt, w, d, donker) {
@@ -784,7 +793,9 @@
         };
         const lijnenVoor = (o, kleurOverride) => {
           const hier = inst.filter(i => i.soort === "obj" && i.id === o.id);
-          const bron = hier.find(i => i.rol === "bron" && i.zone === "aanbod") || hier.find(i => i.rol === "bron");
+          // De draden vertrekken uit de basisregistratie als die er is, anders uit het aanbod.
+          const bron = hier.find(i => i.rol === "bron" && i.zone === "basis")
+            || hier.find(i => i.rol === "bron" && i.zone === "aanbod") || hier.find(i => i.rol === "bron");
           if (!bron) return;
           const a = topVan(bron.key);
           for (const i of hier) {
@@ -803,7 +814,8 @@
           for (const oid of p.gebruikt) {
             const hier = inst.filter(i => i.soort === "obj" && i.id === oid && i.rol !== "ontbreekt");
             // een product haalt uit de dataspace als die er is, anders uit de bron
-            const doel = hier.find(i => i.zone !== "aanbod" && i.rol === "verwijzing") || hier.find(i => i.zone !== "aanbod" && i.rol === "kopie")
+            const ds = i => i.zone !== "aanbod" && i.zone !== "basis";
+            const doel = hier.find(i => ds(i) && i.rol === "verwijzing") || hier.find(i => ds(i) && i.rol === "kopie")
               || hier.find(i => i.rol === "bron");
             if (!doel) continue;
             const b = topVan(doel.key);
@@ -915,7 +927,7 @@
 
       // ---- formaat en lus
       function fit() {
-        const box = new THREE.Box3(new THREE.Vector3(-TOT / 2, 0, SZ0 - 1.2), new THREE.Vector3(TOT / 2, 3.5, DZ / 2 + 1.5));
+        const box = new THREE.Box3(new THREE.Vector3(-TOT / 2, 0, SZ0 - 1.2), new THREE.Vector3(TOT / 2, 3.5, BZ0 + BSD + 1.6));
         const sphere = box.getBoundingSphere(new THREE.Sphere());
         const vf = THREE.MathUtils.degToRad(camera.fov), hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
         const dist = sphere.radius * (stage.clientWidth < 640 ? 0.82 : 0.74) / Math.sin(Math.min(vf, hf) / 2);
