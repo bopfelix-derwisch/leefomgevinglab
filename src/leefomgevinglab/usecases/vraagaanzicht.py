@@ -319,14 +319,14 @@ def _is_gat(p: dict) -> bool:
     return "bevoegd_gezag" not in lagen and not (lagen & set(p["beslist"]))
 
 
-def gat(stop: str, thema: str | None = None) -> dict:
+def gat(stop: str, thema: str | None = None, vraag: str | None = None) -> dict:
     """Op hoeveel plekken beheert een ander dan wie beslist, elke plek één keer geteld."""
     plekken = {}
-    for p in paden(stop, None, thema):
+    for p in paden(stop, vraag, thema):
         if _telt_mee(p):
             plekken.setdefault((p["object"], p["zone"], p["rij"], p["systeem"]), p)
     gaten = [p for p in plekken.values() if _is_gat(p)]
-    onbelegd = {(p["object"], p["zone"], p["rij"], p["systeem"]) for p in paden(stop, None, thema)
+    onbelegd = {(p["object"], p["zone"], p["rij"], p["systeem"]) for p in paden(stop, vraag, thema)
                 if p["beheert"] == ["onbelegd"] and p["beslist"] != ["niemand"]}
     return {"plekken": len(plekken), "gat_plekken": len(gaten),
             "objecten": len({k[0] for k in plekken}),
@@ -408,7 +408,7 @@ def analyse(stop: str = "nu", vraag: str | None = None, thema: str | None = None
         "links": list(links.values()),
         "paden": ps,
         "tabel": tabel,
-        "telling": {**gat(stop, thema), "paden": len(ps),
+        "telling": {**gat(stop, thema, vraag), "paden": len(ps),
                     **{f"n_{k}": len(x) for k, x in kolommen.items()}},
         "herkomst": [
             {"wat": "Objecten en plekken",

@@ -4,15 +4,411 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>LeefomgevingLab — Vraagaanzicht: kan, mag, gebeurt, gemeld</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #080c14; --panel: #0d1b2a; --panel2: #0a1220; --border: #1a3a5c;
+      --accent: #2ecc8f; --accent2: #26a69a; --text: #e0e6ed; --muted: #8aa0b2; --dim: #5b7385;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; line-height: 1.55; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 0 20px 60px; }
+    .hero { padding: 34px 0 16px; }
+    .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); }
+    .hero h2 { font-size: 30px; font-weight: 800; color: #eafff6; margin: 4px 0 10px; letter-spacing: -.4px; }
+    .hero h2 span { color: var(--accent); }
+    .hero p { color: var(--muted); max-width: 880px; }
+    .lees { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; max-width: 1060px; }
+    .lees div { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 13.5px; color: var(--muted); }
+    .lees b { color: #eafff6; display: block; font-size: 13px; }
+    h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); margin: 34px 0 12px; }
+
+    .bar { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; margin: 18px 0 6px; }
+    .groep { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .groep .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); margin-right: 4px; }
+    .bar button { min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: rgba(255,255,255,.04); color: var(--text); font: inherit; font-size: 13.5px; cursor: pointer; }
+    .bar button:hover { border-color: var(--accent2); }
+    .bar button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #042; font-weight: 600; }
+    .bar button.vr { border-left: 4px solid var(--k); }
+    .bar button.vr[aria-pressed="true"] { background: var(--k); border-color: var(--k); }
+    .bar button.groot { min-height: 40px; font-size: 15px; padding: 0 18px; }
+
+    .telling { margin: 10px 0 0; font-size: 15px; color: var(--muted); max-width: 980px; }
+    .telling b { color: #eafff6; }
+    .telling .gat { color: #ffb38a; font-weight: 700; }
+
+    .va-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; margin-top: 16px; align-items: start; }
+    .stroom-wrap { background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; padding: 8px; overflow-x: auto; }
+    #va-svg { display: block; width: 100%; height: auto; min-width: 900px; }
+    #va-svg text { font-family: 'Segoe UI', system-ui, sans-serif; }
+    #va-svg .kop { font-size: 11px; fill: var(--dim); text-transform: uppercase; letter-spacing: 1px; }
+    #va-svg .band { font-size: 10.5px; fill: var(--dim); }
+    #va-svg .knoop { cursor: pointer; }
+    #va-svg .knoop rect.vlak { fill: #0f2236; stroke: #1f4466; }
+    #va-svg .knoop text { font-size: 12px; fill: #dfe9f2; pointer-events: none; }
+    #va-svg .knoop text.n { font-size: 10.5px; fill: var(--dim); }
+    #va-svg .knoop.op rect.vlak { stroke: #eafff6; stroke-width: 1.6; }
+    #va-svg .knoop.uit { opacity: .28; }
+    #va-svg path.link { fill: none; stroke-linecap: round; opacity: .5; transition: opacity .15s; }
+    #va-svg path.link.uit { opacity: .06; }
+    #va-svg path.link.op { opacity: .95; }
+    .leeg { padding: 60px 20px; text-align: center; color: var(--muted); }
+
+    .paneel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; font-size: 13.5px; color: var(--muted); position: sticky; top: 12px; }
+    .paneel h4 { color: #eafff6; font-size: 16px; margin-bottom: 2px; }
+    .paneel .soort { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); }
+    .paneel p { margin: 8px 0; }
+    .paneel ul { margin: 6px 0 6px 16px; }
+    .paneel li { margin: 3px 0; }
+    .paneel .lezing { color: #ffd166; }
+    .paneel .acties { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .paneel .acties button { min-height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,.04); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
+    .legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .legenda i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 18px; }
+    th { text-align: left; color: var(--dim); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .6px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+    td { padding: 6px 8px; border-bottom: 1px solid #12263a; vertical-align: top; color: var(--muted); }
+    td:first-child { color: #eafff6; }
+    .tabelkop { font-weight: 700; color: #eafff6; margin: 18px 0 4px; padding-left: 10px; border-left: 4px solid var(--k); }
+    .rol { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 11.5px; color: #0a1220; font-weight: 600; }
+    .gs { color: var(--dim); font-size: 12px; }
+    .tabel-wrap { overflow-x: auto; }
+    .herkomst li { margin: 4px 0 4px 18px; color: var(--muted); font-size: 13.5px; }
+    footer { margin-top: 34px; color: var(--dim); font-size: 13px; }
+
+    @media (max-width: 760px) {
+      .lees { grid-template-columns: 1fr; }
+      .va-grid { display: flex; flex-direction: column; }
+      .va-grid > * { min-width: 0; max-width: 100%; }
+      .paneel { position: static; }
+      .stroom-wrap { overflow-x: auto; }
+      #tabel-sectie { order: -1; }
+      .hero h2 { font-size: 24px; }
+    }
+  </style>
 </head>
 <body>
   <div class="wrap">
-    <div id="va-knoppen"></div><div id="va-telling"></div>
-    <div id="va-stroom"></div><div id="va-paneel"></div>
-    <div id="va-tabel"></div><div id="va-herkomst"></div>
+    <div class="hero">
+      <div class="kicker">Eenheid van taal · vraagaanzicht</div>
+      <h2>Begin bij de vraag, <span>volg hem door de architectuur</span></h2>
+      <p>Wie een bedrijf of een plek bekijkt, stelt vier vragen. Kan het hier, volgens de regels?
+        Mag het, volgens de vergunning? Gebeurt het, volgens metingen en inspecties? En is het
+        gemeld, door het bedrijf zelf? Dit aanzicht volgt elke vraag naar de informatieobjecten die
+        nodig zijn, de omgeving waarin ze staan, wie erover beslist en wie de gegevens beheert.</p>
+      <div class="lees">
+        <div><b>Van links naar rechts</b>vraag, informatieobject, omgeving, wie beslist en wie
+          beheert. Objecten en plekken komen uit de <a href="/stelselmaquette">stelselmaquette</a>.</div>
+        <div><b>Kleur</b>De lijn van object naar omgeving toont de rol: wit is de bron, oranje een
+          kopie, paars een verwijzing, rood gestippeld ontbreekt. Beslissers en beheerders hebben
+          de kleur van hun bestuurslaag.</div>
+        <div><b>Klik een knoop</b>Dan lichten alle paden erdoor op en zie je rechts waar het
+          vandaan komt: het wetsartikel, of dat het een lezing van het lab is.</div>
+      </div>
+    </div>
+
+    <div class="bar">
+      <div class="groep" id="va-vragen" role="group" aria-label="Kies een vraag"></div>
+      <div class="groep" id="va-stappen" role="group" aria-label="Kies een stap"></div>
+      <div class="groep" id="va-themas" role="group" aria-label="Kies een thema"></div>
+    </div>
+    <p class="telling" id="va-telling"></p>
+
+    <div class="va-grid">
+      <div>
+        <div class="stroom-wrap" id="va-stroom"></div>
+        <div class="legenda" id="va-legenda"></div>
+      </div>
+      <aside class="paneel" id="va-paneel" aria-live="polite"></aside>
+      <section id="tabel-sectie" style="grid-column: 1 / -1">
+        <h3>Leesbare versie: per vraag</h3>
+        <div class="tabel-wrap" id="va-tabel"></div>
+      </section>
+    </div>
+
+    <h3>Waar dit vandaan komt</h3>
+    <ul class="herkomst" id="va-herkomst"></ul>
+
+    <footer>Zie ook <a href="/stelselmaquette">de stelselmaquette</a> (waar de informatie woont,
+      in 3D), <a href="/kmg">kan · mag · gebeurt op het water</a> (de vier vragen op echte
+      gegevens) en <a href="/modellen">de modelvergelijking</a>. Indicatief: wie beslist staat er
+      met wetsartikel waar dat is nagekeken, anders als lezing van het lab.</footer>
   </div>
+
   <script type="module">
     const API = "/api/vraagaanzicht";
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const ROLKLEUR = { bron: "#eeebf6", kopie: "#ffb38a", verwijzing: "#b3aaff", ontbreekt: "#ff6b6b" };
+    const KOLOMMEN = [["vraag", "Vraag"], ["object", "Informatieobject"], ["omgeving", "Omgeving"],
+                      ["beslist", "Wie beslist"], ["beheert", "Wie beheert"]];
+    const LAAGVOLGORDE = ["rijk", "provincie", "waterschap", "gemeente", "niemand", "bevoegd_gezag",
+                          "uitvoerder", "extern", "bedrijf", "onbekend"];
+    const GEBIEDVOLGORDE = ["basis", "aanbod", "stelsel", "thema", "proces", "vraag"];
+    const VRAGEN = [["alle", "Alle vragen", ""], ["kan", "Kan het?", "#2ecc8f"], ["mag", "Mag het?", "#e8b84b"],
+                    ["gebeurt", "Gebeurt het?", "#4fc3f7"], ["gemeld", "Is het gemeld?", "#b388ff"]];
+    const STAPPEN = [["nu", "Nu"], ["portalen", "Tussenbeeld 1"], ["federeren", "Tussenbeeld 2"], ["doel", "Doelbeeld"]];
+    const THEMAS = [["alle", "Alle thema's"], ["water", "Water"], ["geluid", "Geluid"], ["ev", "Externe veiligheid"], ["afval", "Afval"]];
+
+    const S = { stop: "nu", vraag: "alle", thema: "alle", knoop: null, hover: null };
+    let D = null;
+    let POS = {};
+
+    function leesHash() {
+      const h = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+      const geldig = (lijst, w) => lijst.some(x => x[0] === w);
+      if (geldig(VRAGEN, h.get("vraag"))) S.vraag = h.get("vraag");
+      if (geldig(STAPPEN, h.get("stap"))) S.stop = h.get("stap");
+      if (geldig(THEMAS, h.get("thema"))) S.thema = h.get("thema");
+      S.knoop = h.get("knoop") || null;
+    }
+    function schrijfHash() {
+      const h = new URLSearchParams({ vraag: S.vraag, stap: S.stop, thema: S.thema });
+      if (S.knoop) h.set("knoop", S.knoop);
+      history.replaceState(null, "", "#" + h.toString());
+    }
+
+    function knoppen() {
+      $("va-vragen").innerHTML = `<span class="lbl">Vraag</span>` + VRAGEN.map(([id, naam, kleur]) =>
+        `<button type="button" class="groot${kleur ? " vr" : ""}" style="--k:${esc(kleur)}" data-vraag="${esc(id)}" ` +
+        `aria-pressed="${S.vraag === id}">${esc(naam)}</button>`).join("");
+      $("va-stappen").innerHTML = `<span class="lbl">Stap</span>` + STAPPEN.map(([id, naam]) =>
+        `<button type="button" data-stap="${esc(id)}" aria-pressed="${S.stop === id}">${esc(naam)}</button>`).join("");
+      $("va-themas").innerHTML = `<span class="lbl">Thema</span>` + THEMAS.map(([id, naam]) =>
+        `<button type="button" data-thema="${esc(id)}" aria-pressed="${S.thema === id}">${esc(naam)}</button>`).join("");
+    }
+
+    async function laad() {
+      const r = await fetch(`${API}?stop=${encodeURIComponent(S.stop)}&vraag=${encodeURIComponent(S.vraag)}&thema=${encodeURIComponent(S.thema)}`);
+      if (!r.ok) { $("va-stroom").innerHTML = `<div class="leeg">Het aanzicht kon niet laden (${esc(r.status)}).</div>`; return; }
+      D = await r.json();
+      const ids = new Set(Object.values(D.knopen).flat().map(k => k.id));
+      if (S.knoop && !ids.has(S.knoop)) S.knoop = null;
+      teken();
+    }
+
+    // -- indeling: vaste rijen, gegroepeerd, binnen een groep op het gemiddelde van de buren ---
+    function indeling() {
+      const W = 1180, KW = 168, TOP = 54, RH = 30, GG = 16;
+      const xs = KOLOMMEN.map((_, i) => 8 + i * (W - KW - 16) / (KOLOMMEN.length - 1));
+      const pos = {};
+      const buren = {};
+      D.links.forEach(l => { (buren[l.naar] = buren[l.naar] || []).push(l.van); });
+      const gem = id => {
+        const ys = (buren[id] || []).map(b => pos[b] ? pos[b].y : null).filter(y => y !== null);
+        return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0;
+      };
+      const groepIndex = (kolom, g) => {
+        if (kolom === "vraag" || kolom === "object") return D.vragen.findIndex(v => v.id === g);
+        if (kolom === "omgeving") return GEBIEDVOLGORDE.indexOf(g);
+        return LAAGVOLGORDE.indexOf(g);
+      };
+      let hoogte = 0;
+      const banden = [];
+      KOLOMMEN.forEach(([kolom], ci) => {
+        const lijst = D.knopen[kolom].slice().sort((a, b) =>
+          (groepIndex(kolom, a.groep) - groepIndex(kolom, b.groep)) || (gem(a.id) - gem(b.id)));
+        let y = TOP, vorige = null;
+        lijst.forEach(k => {
+          if (vorige !== null && k.groep !== vorige) y += GG;
+          if (kolom === "omgeving" && k.groep !== vorige) {
+            const g = D.gebieden.find(x => x.id === k.groep);
+            banden.push({ x: xs[ci], y: y - 4, naam: g ? g.naam : k.groep, kleur: g ? g.kleur : "#5b7385" });
+            y += 14;
+          }
+          pos[k.id] = { x: xs[ci], y, w: KW, h: RH - 6, k };
+          y += RH; vorige = k.groep;
+        });
+        hoogte = Math.max(hoogte, y);
+      });
+      return { W, H: hoogte + 16, xs, pos, banden, KW };
+    }
+
+    function linkKleur(l) {
+      if (l.rol) return ROLKLEUR[l.rol] || "#8aa0b2";
+      const van = POS[l.van] && POS[l.van].k;
+      return van ? van.kleur : "#8aa0b2";
+    }
+
+    function actievePaden() {
+      const id = S.hover || S.knoop;
+      if (!id) return null;
+      const set = new Set();
+      D.links.forEach(l => { if (l.van === id || l.naar === id) l.paden.forEach(p => set.add(p)); });
+      return set;
+    }
+
+    function tekenStroom() {
+      if (!D.paden.length) {
+        const wat = [S.vraag !== "alle" ? `de vraag "${VRAGEN.find(v => v[0] === S.vraag)[1]}"` : null,
+                     S.thema !== "alle" ? `het thema ${THEMAS.find(t => t[0] === S.thema)[1]}` : null].filter(Boolean);
+        $("va-stroom").innerHTML = `<div class="leeg">Geen paden voor deze combinatie: geen object bij ` +
+          `${esc(wat.join(" en ") || "deze keuze")} heeft in deze stap een plek. Kies een andere vraag of alle thema's.</div>`;
+        return;
+      }
+      const L = indeling();
+      POS = L.pos;
+      const actief = actievePaden();
+      const uit = [];
+      uit.push(`<svg id="va-svg" viewBox="0 0 ${L.W} ${L.H}" role="img" aria-label="Stroombeeld van vraag naar beheerder">`);
+      KOLOMMEN.forEach(([, naam], i) => uit.push(`<text class="kop" x="${L.xs[i]}" y="22">${esc(naam)}</text>`));
+      L.banden.forEach(band => uit.push(`<rect x="${band.x}" y="${band.y - 9}" width="4" height="12" fill="${esc(band.kleur)}"/>` +
+        `<text class="band" x="${band.x + 9}" y="${band.y + 1}">${esc(band.naam)}</text>`));
+      // per knoop de aanhechtpunten verdelen over de hoogte, gesorteerd op de overkant
+      const uitgaand = {}, inkomend = {}, plek = {};
+      const sleutel = l => l.van + ">" + l.naar + ">" + (l.rol || "");
+      D.links.forEach(l => { (uitgaand[l.van] = uitgaand[l.van] || []).push(l); (inkomend[l.naar] = inkomend[l.naar] || []).push(l); });
+      const verdeel = (lijst, kant) => Object.entries(lijst).forEach(([id, ls]) => {
+        const p = POS[id]; if (!p) return;
+        const over = l => (POS[kant === "uit" ? l.naar : l.van] || p).y;
+        ls.sort((a, b) => over(a) - over(b));
+        ls.forEach((l, i) => {
+          const s = plek[sleutel(l)] || (plek[sleutel(l)] = {});
+          s[kant] = p.y + 4 + (p.h - 8) * (ls.length === 1 ? .5 : i / (ls.length - 1));
+        });
+      });
+      verdeel(uitgaand, "uit"); verdeel(inkomend, "in");
+      D.links.forEach(l => {
+        const a = POS[l.van], z = POS[l.naar]; if (!a || !z) return;
+        const s = plek[sleutel(l)];
+        const x1 = a.x + a.w, x2 = z.x, y1 = s.uit, y2 = s.in, mx = (x1 + x2) / 2;
+        const breed = Math.min(9, 1.2 + l.paden.length * 0.9);
+        const op = actief && l.paden.some(id => actief.has(id));
+        const cls = actief ? (op ? " op" : " uit") : "";
+        const streep = l.rol === "ontbreekt" ? ` stroke-dasharray="4 4"` : "";
+        uit.push(`<path class="link${cls}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" ` +
+          `stroke="${esc(linkKleur(l))}" stroke-width="${breed}"${streep}><title>${esc(l.paden.length)} pad(en)</title></path>`);
+      });
+      Object.values(POS).forEach(vak => {
+        const kn = vak.k;
+        const raakt = actief && D.links.some(l => (l.van === kn.id || l.naar === kn.id) && l.paden.some(id => actief.has(id)));
+        const cls = actief ? (raakt ? " op" : " uit") : "";
+        const naam = kn.naam.length > 21 ? kn.naam.slice(0, 20) + "…" : kn.naam;
+        uit.push(`<g class="knoop${cls}" data-knoop="${esc(kn.id)}" tabindex="0" role="button" aria-label="${esc(kn.naam)}">` +
+          `<rect class="vlak" x="${vak.x}" y="${vak.y}" width="${vak.w}" height="${vak.h}" rx="5"/>` +
+          `<rect x="${vak.x}" y="${vak.y}" width="4" height="${vak.h}" rx="2" fill="${esc(kn.kleur)}"/>` +
+          `<text x="${vak.x + 10}" y="${vak.y + vak.h / 2 + 4}">${esc(naam)}</text>` +
+          `<text class="n" x="${vak.x + vak.w - 6}" y="${vak.y + vak.h / 2 + 4}" text-anchor="end">${esc(kn.n)}</text>` +
+          `<title>${esc(kn.naam)}</title></g>`);
+      });
+      uit.push(`</svg>`);
+      $("va-stroom").innerHTML = uit.join("");
+    }
+
+    function tekenLegenda() {
+      const rollen = Object.entries(ROLKLEUR).map(([rol, kleur]) =>
+        `<span><i style="background:${esc(kleur)}"></i>${esc(D.rollen[rol] ? D.rollen[rol].naam : rol)}</span>`);
+      const lagen = LAAGVOLGORDE.filter(id => D.bestuurslagen[id]).map(id =>
+        `<span><i style="background:${esc(D.bestuurslagen[id].kleur)}"></i>${esc(D.bestuurslagen[id].naam)}</span>`);
+      $("va-legenda").innerHTML = rollen.concat(lagen).join("");
+    }
+
+    function tekenTelling() {
+      const tel = D.telling;
+      const namen = tel.gat_objecten.map(o => (D.knopen.object.find(kn => kn.id === "obj:" + o) || { naam: o }).naam);
+      let zin = `Op <span class="gat">${esc(tel.gat_plekken)} van ${esc(tel.plekken)} plekken</span> beheert een ander dan wie beslist`;
+      zin += namen.length ? `, bij ${esc(namen.join(", "))}.` : ".";
+      if (tel.onbelegd_plekken) zin += ` Op <b>${esc(tel.onbelegd_plekken)} plekken</b> is de beheerder nog niet belegd: ` +
+        `de dataspaces van de doelarchitectuur hebben nog geen aangewezen beheerder. Dat is geen gesloten gat.`;
+      $("va-telling").innerHTML = zin;
+    }
+
+    function padenVan(id) {
+      const set = new Set();
+      D.links.forEach(l => { if (l.van === id || l.naar === id) l.paden.forEach(x => set.add(x)); });
+      return D.paden.filter(pad => set.has(pad.id));
+    }
+
+    function tekenPaneel() {
+      const id = S.knoop;
+      const acties = `<div class="acties"><button type="button" data-act="wis">Toon alles</button>` +
+        `<button type="button" data-act="kopieer">Kopieer link</button></div>`;
+      if (!id || !POS[id]) {
+        $("va-paneel").innerHTML = `<div class="soort">Hoe te lezen</div><h4>Klik een knoop</h4>` +
+          `<p>Kies boven een vraag, of klik een object, omgeving, beslisser of beheerder. De paden erdoor ` +
+          `lichten op, en hier zie je wat het is en waar het vandaan komt.</p>` +
+          `<p>Het gat zit tussen de laatste twee kolommen: wie beslist, en wie de gegevens beheert.</p>` + acties;
+        return;
+      }
+      const kn = POS[id].k, ps = padenVan(id), info = kn.info;
+      const kolom = KOLOMMEN.find(c => c[0] === kn.kolom)[1];
+      let body = "";
+      if (kn.kolom === "vraag" || kn.kolom === "object") {
+        body += `<p>${esc(info.wat)}</p>`;
+        if (info.vaktaal) body += `<p><b>Vaktaal:</b> ${esc(info.vaktaal)}</p>`;
+        if (info.sleutel) body += `<p><b>Sleutel:</b> ${esc(info.sleutel)}</p>`;
+        if (info.waar) body += `<p><a href="${esc(info.waar)}">Meer hierover →</a> · <a href="/stelselmaquette">in de maquette →</a></p>`;
+      } else if (kn.kolom === "omgeving") {
+        body += `<p>${esc(info.wat)}</p><p><b>Gebied:</b> ${esc(info.gebied)}<br><b>Beheert:</b> ${esc(info.beheert.join(", "))}</p>`;
+      } else if (kn.kolom === "beslist") {
+        const gezien = new Set(), regels = [];
+        D.tabel.forEach(tab => tab.rijen.forEach(rij => rij.beslist.forEach(bs => {
+          const sl = rij.object + "|" + bs.toelichting;
+          if (bs.naam === kn.naam && !gezien.has(sl)) { gezien.add(sl); regels.push([rij.object, bs]); }
+        })));
+        body += `<ul>` + regels.slice(0, 14).map(([obj, bs]) => `<li><b>${esc(obj)}</b>: ${esc(bs.toelichting)} ` +
+          (bs.grondslag ? `<span class="gs">(${esc(bs.grondslag)})</span>` : `<span class="lezing">(lezing van het lab)</span>`) + `</li>`).join("") + `</ul>`;
+      } else {
+        const omg = [...new Set(ps.map(pad => (D.knopen.omgeving.find(x => x.id === "omg:" + pad.omgeving) || { naam: pad.omgeving }).naam))];
+        body += `<p><b>Soort:</b> ${esc(info.wat)}<br><b>Bron:</b> ${esc(info.bron)}</p><p><b>Beheert hier:</b> ${esc(omg.join(", "))}</p>`;
+      }
+      const lijst = ps.slice(0, 10).map(pad => {
+        const ob = D.knopen.object.find(x => x.id === "obj:" + pad.object), om = D.knopen.omgeving.find(x => x.id === "omg:" + pad.omgeving);
+        const rol = D.rollen[pad.rol] ? D.rollen[pad.rol].naam.toLowerCase() : pad.rol;
+        return `<li>${esc(ob ? ob.naam : pad.object)} → ${esc(om ? om.naam : pad.omgeving)} <span class="gs">(${esc(rol)})</span></li>`;
+      }).join("");
+      $("va-paneel").innerHTML = `<div class="soort">${esc(kolom)}</div><h4>${esc(kn.naam)}</h4>${body}` +
+        `<p><b>${esc(ps.length)} paden</b> lopen hierdoor${ps.length > 10 ? ", de eerste tien:" : ":"}</p><ul>${lijst}</ul>` + acties;
+    }
+
+    function tekenTabel() {
+      if (!D.tabel.length) { $("va-tabel").innerHTML = `<p class="leeg">Geen paden voor deze combinatie.</p>`; return; }
+      $("va-tabel").innerHTML = D.tabel.map(tab => `<div class="tabelkop" style="--k:${esc(tab.kleur)}">${esc(tab.naam)}</div>` +
+        `<table><thead><tr><th>Object</th><th>Omgeving</th><th>Rol</th><th>Wie beslist</th><th>Wie beheert</th></tr></thead><tbody>` +
+        tab.rijen.map(rij => `<tr><td>${esc(rij.object)}</td><td>${esc(rij.omgeving)}<div class="gs">${esc(rij.gebied)} · ${esc(rij.systeem)}</div></td>` +
+          `<td><span class="rol" style="background:${esc(ROLKLEUR[rij.rol] || "#8aa0b2")}">${esc(D.rollen[rij.rol] ? D.rollen[rij.rol].naam : rij.rol)}</span></td>` +
+          `<td>${rij.beslist.map(bs => `${esc(bs.naam)} <span class="gs">${esc(bs.grondslag || "lezing van het lab")}</span>`).join("<br>")}</td>` +
+          `<td>${esc(rij.beheert.join(", "))}</td></tr>`).join("") + `</tbody></table>`).join("");
+    }
+
+    function tekenHerkomst() {
+      $("va-herkomst").innerHTML = D.herkomst.map(h => `<li><b>${esc(h.wat)}:</b> ${esc(h.tekst)}</li>`).join("");
+    }
+
+    function teken() {
+      knoppen(); tekenStroom(); tekenLegenda(); tekenTelling(); tekenPaneel(); tekenTabel(); tekenHerkomst(); schrijfHash();
+    }
+
+    function bind() {
+      document.addEventListener("click", ev => {
+        const el = ev.target && ev.target.closest ? ev.target : null; if (!el) return;
+        const knop = el.closest("button");
+        if (knop && knop.dataset.vraag) { S.vraag = knop.dataset.vraag; S.knoop = null; laad(); return; }
+        if (knop && knop.dataset.stap) { S.stop = knop.dataset.stap; laad(); return; }
+        if (knop && knop.dataset.thema) { S.thema = knop.dataset.thema; laad(); return; }
+        if (knop && knop.dataset.act === "wis") { S.knoop = null; teken(); return; }
+        if (knop && knop.dataset.act === "kopieer") { if (navigator.clipboard) navigator.clipboard.writeText(location.href); knop.textContent = "Gekopieerd"; return; }
+        const g = el.closest("[data-knoop]");
+        if (g) { S.knoop = S.knoop === g.dataset.knoop ? null : g.dataset.knoop; teken(); return; }
+        if (el.closest("#va-svg")) { S.knoop = null; teken(); }
+      });
+      document.addEventListener("keydown", ev => {
+        const g = ev.target && ev.target.closest ? ev.target.closest("[data-knoop]") : null;
+        if (g && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); S.knoop = g.dataset.knoop; teken(); }
+      });
+      document.addEventListener("mouseover", ev => {
+        const g = ev.target && ev.target.closest ? ev.target.closest("[data-knoop]") : null;
+        const id = g ? g.dataset.knoop : null;
+        if (id !== S.hover) { S.hover = id; if (D && D.paden.length) tekenStroom(); }
+      });
+    }
+
+    async function start() { leesHash(); bind(); await laad(); }
+    start();
   </script>
 </body>
 </html>

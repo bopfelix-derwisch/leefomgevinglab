@@ -184,3 +184,30 @@ def test_vindbaar_vanaf_home_en_de_maquette_en_kaart_klopt():
     g = m.gat("nu")
     assert 'href="/vraagaanzicht"' in home and 'href="/vraagaanzicht"' in (STATIC / "stelselmaquette.html").read_text()
     assert f'Op {g["gat_plekken"]} van {g["plekken"]} plekken beheert een ander dan wie beslist' in home
+
+
+# -- de pagina --------------------------------------------------------------------------------
+
+def test_pagina_ontsnapt_alle_tekst():
+    html = PAGINA.read_text()
+    script = html[html.rindex("const esc"):]
+    assert not re.findall(r"\$\{(?:k|l|p|r|v|o|b|d|t|g|x)\.\w+(?:\.\w+)?\}", script)
+
+
+def test_geen_persoonsnamen_of_documentlinks():
+    tekst = PAGINA.read_text() + Path(m.__file__).read_text()
+    assert ".pdf" not in tekst.lower() and "sharepoint" not in tekst.lower()
+
+
+def test_pagina_kent_lege_combinaties_en_mobiel():
+    html = PAGINA.read_text()
+    assert "Geen paden voor deze combinatie" in html
+    assert "@media (max-width: 760px)" in html and "overflow-x: auto" in html
+
+
+def test_telling_volgt_het_vraagfilter():
+    """Met een vraag gekozen telt het gat alleen de objecten van die vraag."""
+    d = m.analyse("nu", "mag", "ev")
+    mag = set(m.VRAAG["mag"]["objecten"])
+    assert set(d["telling"]["gat_objecten"]) <= mag
+    assert d["telling"]["plekken"] == m.gat("nu", "ev", "mag")["plekken"]
