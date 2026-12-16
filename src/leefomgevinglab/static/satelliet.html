@@ -346,9 +346,13 @@
         + '<p style="margin-top:8px">Rangcorrelatie (Spearman): <b>' + esc(komma(r)) + '</b>. '
         + esc(lezing) + '</p>'
         + '<p style="margin-top:8px">De satelliet schat in de mediaan <b>' + esc(komma(t.mediaan_verhouding))
-        + '</b> keer de meting. NTU en FNU zijn vergelijkbare eenheden; het verschil komt vooral uit de '
-        + 'atmosfeercorrectie en het licht van de oevers. Voor de vergelijking bij een lozingspunt telt '
-        + 'dat minder: daar gaat het om het verschil binnen één opname.</p>'
+        + '</b> keer de meting. NTU en FNU zijn vergelijkbare eenheden. Mogelijke oorzaken van het verschil '
+        + 'zijn de atmosfeercorrectie, licht van de oevers en het verschil tussen een meting op één plek en '
+        + 'het gemiddelde over ' + esc(PROEVEN.t.methode.toets_m || 300) + ' m rivier; welke het is, laat '
+        + 'deze proef niet zien.</p>'
+        + '<p style="margin-top:8px">Bij een lozingspunt valt een vaste afwijking weg, omdat het daar gaat '
+        + 'om het verschil binnen één opname. De spreiding per opname valt niet weg: daarom telt een punt '
+        + 'pas als troebeler als het verschil op minstens de helft van de opnamen terugkomt.</p>'
         + '<details style="margin-top:8px"><summary>Alle paren</summary><ul>'
         + (t.paren || []).map(p => '<li><span class="getal">' + esc(p.datum) + ' · satelliet '
           + esc(komma(p.satelliet_fnu)) + ' FNU · meting ' + esc(komma(p.meting_ntu)) + ' NTU</span><br><code>'
@@ -358,16 +362,16 @@
 
     function tekenSpreiding(paren) {
       const cv = document.getElementById("t-spreiding"); if (!cv) return;
-      const cx = cv.getContext("2d"), W = cv.width, H = cv.height, m = 36;
+      const cx = cv.getContext("2d"), W = cv.width, H = cv.height, m = 36, boven = 26;
       cx.fillStyle = "#0a1220"; cx.fillRect(0, 0, W, H);
       const max = Math.max(1, ...paren.map(p => Math.max(p.satelliet_fnu, p.meting_ntu))) * 1.1;
-      const X = v => m + v / max * (W - m - 10), Y = v => H - m - v / max * (H - m - 10);
+      const X = v => m + v / max * (W - m - 10), Y = v => H - m - v / max * (H - m - boven);
       cx.strokeStyle = "#2a4560"; cx.lineWidth = 1;
-      cx.beginPath(); cx.moveTo(m, 10); cx.lineTo(m, H - m); cx.lineTo(W - 10, H - m); cx.stroke();
+      cx.beginPath(); cx.moveTo(m, boven); cx.lineTo(m, H - m); cx.lineTo(W - 10, H - m); cx.stroke();
       cx.setLineDash([4, 4]); cx.strokeStyle = "rgba(234,255,246,.5)";
       cx.beginPath(); cx.moveTo(X(0), Y(0)); cx.lineTo(X(max), Y(max)); cx.stroke(); cx.setLineDash([]);
       cx.fillStyle = "#9fb3c8"; cx.font = "11px sans-serif";
-      cx.fillText("meting (NTU)", W - 90, H - 10); cx.fillText("satelliet (FNU)", m + 8, 14);
+      cx.fillText("meting (NTU)", W - 90, H - 10); cx.fillText("satelliet (FNU)", m + 8, 16);
       [0, max / 2, max].forEach(v => { cx.fillText(komma(Math.round(v)), X(v) - 4, H - m + 14);
         cx.fillText(komma(Math.round(v)), 6, Y(v) + 4); });
       cx.fillStyle = "#4fc3f7";

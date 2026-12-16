@@ -126,3 +126,12 @@ def test_lijst_spreekt_van_geprobeerd_en_niet_van_getoetst():
     bron = Path(waarnemingen.__file__).read_text()
     assert "getoetst" not in bron
     assert "geprobeerd" in waarnemingen.waarneming("troebel")["waarom"]
+
+
+def test_toets_noemt_oorzaken_als_mogelijk_en_niet_als_vastgesteld():
+    """Bij een zwakke rangcorrelatie weet de proef niet waar het verschil vandaan komt.
+    De pagina mag geen oorzaak als feit noemen, en moet zeggen dat ruis per opname niet wegvalt."""
+    html = PAGINA.read_text()
+    assert "het verschil komt vooral uit" not in html
+    assert "Mogelijke oorzaken" in html
+    assert "minstens de helft van de opnamen" in html
