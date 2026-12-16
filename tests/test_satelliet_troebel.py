@@ -11,6 +11,7 @@ def test_constanten_uit_het_ontwerp():
     assert (t.A, t.C) == (228.1, 0.1641)
     assert (t.DICHTBIJ_M, t.RING_M, t.MARGE_PX, t.MIN_DICHT) == (150, (250, 750), 3, 5)
     assert (t.DREMPEL_FNU, t.DREMPEL_REL) == (1.0, 0.25)
+    assert t.TOETS_M == 300                  # het meetpunt Eijsden ligt dicht bij de oever
     assert t.OORDELEN == ("troebeler", "niet te onderscheiden", "te smal")
 
 

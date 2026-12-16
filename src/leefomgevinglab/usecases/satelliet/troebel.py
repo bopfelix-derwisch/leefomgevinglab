@@ -21,6 +21,11 @@ cirrus en schaduw (SCL 3, 8, 9, 10) zijn nooit water.
 troebeler is dan het water eromheen. Beide, omdat 1 FNU bij hoog water niets is en 25 % bij
 helder water binnen de meetfout valt. Een punt is "troebeler" als de mediaan over de opnamen
 beide haalt en minstens de helft van de opnamen ook.
+
+**De toets bij Eijsden** neemt het zuivere water binnen 300 m van het meetpunt, niet binnen
+150 m. Het meetpunt ligt dicht bij de oever: binnen 150 m lag op vijf van zes proefopnamen geen
+enkele pixel op 30 m van land, binnen 300 m 50 tot 90. Het is hetzelfde stuk rivier, en een
+meetpunt meet de rivier, niet een pluim.
 """
 from collections import Counter
 from datetime import datetime
@@ -33,6 +38,7 @@ OFFSET_DN = 1000
 SCHAAL = 1e-4
 SCL_WATER = 6
 DICHTBIJ_M = 150
+TOETS_M = 300          # toets bij Eijsden: het meetpunt ligt dicht bij de oever
 RING_M = (250, 750)
 MARGE_PX = 3
 MARGE_M = 30
