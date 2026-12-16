@@ -1,0 +1,72 @@
+# Van bovenaf — satellietdata voor toezichtsignalen (ontwerp)
+
+## Waarom
+Het lab kent voor een lozing wat **mag** (de vergunning in de Atlas voor een Schone Maas) en wat
+is **gemeld** (E-PRTR), maar niet wat er **gebeurt** op het water zelf, behalve via meetpunten
+van het waterkwaliteitsportaal. Rijkswaterstaat zet in een plaat van 15 december 2026 ("Wat zien
+we van bovenaf?") 68 signalen in acht thema's op een rij die met satellietbeelden en luchtfoto's
+te zien zouden zijn. De vraag: wat daarvan lukt met **open** Copernicus- en Landsat-data, en
+levert dat een bruikbaar toezichtsignaal op?
+
+## Doelen
+1. **De 68 signalen tegen open bronnen.** Per signaal: thema, welke open bron het zou kunnen zien
+   (Sentinel-1/-2/-3/-5P, Landsat, EGMS, AHN/luchtfoto PDOK), en een oordeel ja / deels / nee met
+   de reden (resolutie, herhaling, wolken). Gemarkeerd als lezing van het lab.
+2. **Proef warmtelozing.** Voor elk lozingspunt in het Maas-register met een voorschrift voor
+   Warmte of Temperatuur (live: 21 punten, op het punt `rd` van het voorschrift): is het water
+   daar op heldere Landsat-opnamen warmer dan het water eromheen?
+
+## Niet-doelen
+- Geen toetsing aan de vergunning: het voorschrift geeft MJ/s of °C op het meetpunt, de
+  satelliet meet oppervlaktetemperatuur. Het signaal zegt "warmer dan de omgeving", nooit
+  "overtreding" (zelfde taalregel als `toezicht.signalen` en `/kmg`).
+- Nog geen elfde signaalregel in `/toezicht`; dat is de volgende stap als de proef iets laat zien.
+- Geen commerciële of NSO-beelden, geen accounts (EGMS, Copernicus Data Space) in deze stap.
+
+## Bron en werkwijze (proef warmte)
+- **Opnamen:** Landsat 8/9 Collection 2 Level-2 (`landsat-c2-l2`) via de STAC-API van Microsoft
+  Planetary Computer, anoniem; tegelbewolking < 15 %, periode 2025-05-01 t/m 2026-09-30.
+  Proef bij de Clauscentrale: 32 opnamen.
+- **Pixels:** de data-API van Planetary Computer levert een venster als `.npy` (band `lwir11` en
+  `qa_pixel`), dus **geen nieuwe afhankelijkheid** (geen rasterio/GDAL); `numpy` en `pyproj` staan
+  al in de omgeving. Temperatuur = `lwir11 × 0,00341802 + 149,0` K.
+- **Zuiver water:** QA-bit water én helder, en geen land binnen 2 pixels (≈ 60 m). Zonder die
+  erosie lezen oeverpixels warm in de zomer: bij de proef lag de warmste "waterpixel" aan de
+  oever (32 °C tegen 27–28 °C midden op het water).
+- **Vergelijking per opname:** mediaan zuiver water binnen 150 m van het lozingspunt min mediaan
+  zuiver water op 300–1500 m. Bruikbaar als er ≥ 3 en ≥ 30 pixels zijn.
+- **Oordeel per lozingspunt** (keuze van het lab, vastgelegd in tests):
+  - *te smal of geen zuiver water* — minder dan 3 bruikbare opnamen;
+  - *warmer dan de omgeving* — mediaan verschil ≥ 1,0 °C én op minstens de helft van de
+    bruikbare opnamen ≥ 1,0 °C;
+  - *niet te onderscheiden* — anders.
+- **Herkomst:** elk getal draagt de STAC-item-id's van de opnamen waarop het berust.
+- **Ophalen:** `scripts/24_fetch_landsat_warmte.py`, met de hand gedraaid zoals scripts 13 en 21;
+  vensters in de cache (~100 kB per venster, < 100 MB totaal), resultaat in een JSON die de
+  pagina leest. Geen externe aanroep bij een pageview.
+
+## Pagina
+`/satelliet`, "Van bovenaf", in de Water-tab (`water_hub`) met een link vanaf `/toezicht`.
+1. De 68 signalen per thema met bron en oordeel, en de telling.
+2. De proef: tabel per lozingspunt (vestiging, vergunning, voorschrift, bruikbare opnamen,
+   mediaan verschil, oordeel), plus een kleine temperatuurkaart van één opname voor het gekozen
+   punt.
+3. Beperkingen: wolken (34 bijna wolkenvrije dagen per jaar boven Maastricht), 100 m thermische
+   resolutie tegen een Maas van 100–150 m, één opname rond 10:30 uur terwijl een lozing
+   wisselt, absolute nauwkeurigheid 1–2 K.
+
+## Randvoorwaarden
+- Geen persoonsnamen op de pagina, geen link naar de plaat; de plaat heet "Rijkswaterstaat,
+  Wat zien we van bovenaf?, 15 december 2026".
+- Een in de bron gemaskeerde vestigingsnaam blijft gemaskeerd.
+
+## Overwogen aanpakken
+- **rasterio installeren en COG's zelf lezen:** meer controle, maar een zware nieuwe
+  afhankelijkheid op een volle schijf. Niet gekozen nu de data-API vensters als `.npy` levert.
+- **Sentinel-3 SLSTR (1 km):** dagelijks, maar te grof voor de Maas. Niet gekozen.
+- **Landsat via de data-API (gekozen):** 100 m thermisch, anoniem, klein.
+
+## Aan de bouwer
+Opzet van modules en tests volgt het bestaande patroon (`usecases/...`, pure functies zonder
+netwerk, script voor het ophalen, route in `geluidsmeter/api.py`, entry in `water_hub` en
+`structuur`).
