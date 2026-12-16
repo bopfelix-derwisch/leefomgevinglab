@@ -1,6 +1,7 @@
 """De pure hulpfuncties van `scripts/25_fetch_sentinel2_troebel.py` (geen netwerk)."""
 import importlib.util
 import io
+import json
 from pathlib import Path
 
 import numpy as np
@@ -81,3 +82,34 @@ def test_kapot_cachebestand_wordt_opnieuw_opgehaald(tmp_path):
     assert (uit == arr).all() and len(opgehaald) == 1
     assert (s.venster("S2A_X", bbox, tmp_path, haal) == arr).all() and len(opgehaald) == 1
     assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_items_volgt_de_volgende_pagina():
+    """Eindreview: bij vier tegels liep de zoekvraag over 200 resultaten heen."""
+    pagina1 = {"features": [_item("a", "2026-09-01T10:40:00Z", 5)],
+               "links": [{"rel": "next", "method": "POST", "href": "https://x/search",
+                          "body": {"token": "next:1"}}]}
+    pagina2 = {"features": [_item("b", "2025-06-01T10:40:00Z", 5)], "links": []}
+    gevraagd = []
+
+    def haal(url, data=None):
+        gevraagd.append(json.loads(data))
+        return json.dumps(pagina2 if gevraagd[-1].get("token") else pagina1).encode()
+
+    items = s._items(6.0, 51.0, haal=haal)
+    assert [it["id"] for it in items] == ["a", "b"]
+    assert gevraagd[1] == {"token": "next:1"}
+
+
+def test_analyse_noemt_wolk_bij_het_punt_bewolkt():
+    arr = np.full((5, 150, 150), 1500, dtype=np.uint16)
+    arr[3] = 9                                                   # SCL: wolk
+    u = s.analyse(arr, (0, 0, 1500, 1500), (750, 750))
+    assert u["uitkomst"] is None and u["reden"] == "bewolkt bij het punt"
+
+
+def test_zonder_metingen_stopt_het_script():
+    import pytest
+    with pytest.raises(SystemExit):
+        s.eis_metingen([])
+    assert s.eis_metingen([("t", 1.0)]) == [("t", 1.0)]

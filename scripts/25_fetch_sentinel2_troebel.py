@@ -157,10 +157,27 @@ def venster(item_id: str, bbox: tuple, cache: Path, haal=_get) -> np.ndarray:
     return arr
 
 
-def _items(lon: float, lat: float) -> list[dict]:
-    j = json.loads(_get(STAC, json.dumps(stac_query(lon, lat)).encode()))
-    items = sorted(j.get("features", []), key=lambda it: it["properties"]["datetime"], reverse=True)
+def _items(lon: float, lat: float, haal=_get, max_paginas: int = 20) -> list[dict]:
+    """Alle opnamen boven het punt; volgt de `next`-link (op een tegelhoek lopen er meer dan 200)."""
+    url, body, alle = STAC, stac_query(lon, lat), []
+    for _ in range(max_paginas):
+        j = json.loads(haal(url, json.dumps(body).encode()))
+        alle += j.get("features", [])
+        volgende = next((l for l in j.get("links", []) if l.get("rel") == "next"), None)
+        if not volgende or not volgende.get("body"):
+            break
+        url, body = volgende.get("href") or STAC, volgende["body"]
+    else:
+        raise SystemExit(f"meer dan {max_paginas} pagina's opnamen bij {lon}, {lat}")
+    items = sorted(alle, key=lambda it: it["properties"]["datetime"], reverse=True)
     return uniek_per_dag(items)
+
+
+def eis_metingen(reeks: list) -> list:
+    """Zonder metingen is er geen toets; dan liever stoppen dan een lege toets wegschrijven."""
+    if not reeks:
+        raise SystemExit("RWS gaf geen troebelheidsmetingen voor Eijsden; troebel.json blijft zoals hij was")
+    return reeks
 
 
 def analyse(arr: np.ndarray, bbox: tuple, rd) -> dict:
@@ -173,10 +190,14 @@ def analyse(arr: np.ndarray, bbox: tuple, rd) -> dict:
     afstand = v.afstanden_rd(fnu.shape, bbox, rd)
     uitkomst = v.vergelijk(fnu, zuiver, afstand, troebel.DICHTBIJ_M, troebel.RING_M,
                            min_dicht=troebel.MIN_DICHT, samenhang=water,
-                           landafstand=v.landafstand_masker(water), achtervoegsel="_fnu")
-    reden = None if uitkomst else v.reden_onbruikbaar(fnu, zuiver, afstand, water,
-                                                      troebel.DICHTBIJ_M, troebel.MARGE_M,
-                                                      troebel.MIN_DICHT)
+                           landafstand=v.landafstand_masker(water), achtervoegsel="_fnu", ruw=True)
+    if uitkomst:
+        reden = None
+    elif troebel.bewolkt(arr[3], afstand, troebel.DICHTBIJ_M):
+        reden = "bewolkt bij het punt"
+    else:
+        reden = v.reden_onbruikbaar(fnu, zuiver, afstand, water, troebel.DICHTBIJ_M,
+                                    troebel.MARGE_M, troebel.MIN_DICHT)
     r, c = np.unravel_index(int(np.argmin(afstand)), afstand.shape)
     w, z = kaartgrid(fnu, water, zuiver)
     dicht = zuiver & np.isfinite(fnu) & (afstand <= troebel.TOETS_M)
@@ -207,7 +228,7 @@ def main() -> int:
     rd_naar_wgs = Transformer.from_crs(28992, 4326, always_xy=True)
 
     # A. de toets bij Eijsden
-    reeks = rws_reeks(json.loads(_get(RWS, json.dumps(rws_query(EIJSDEN["code"], RWS_VAN, RWS_TOT)).encode())))
+    reeks = eis_metingen(rws_reeks(json.loads(_get(RWS, json.dumps(rws_query(EIJSDEN["code"], RWS_VAN, RWS_TOT)).encode()))))
     rd = list(wgs_naar_rd.transform(EIJSDEN["lon"], EIJSDEN["lat"]))
     bbox = bbox_rond(rd)
     items = _items(EIJSDEN["lon"], EIJSDEN["lat"])

@@ -37,6 +37,7 @@ C = 0.1641
 OFFSET_DN = 1000
 SCHAAL = 1e-4
 SCL_WATER = 6
+SCL_WOLK = (3, 8, 9, 10)          # schaduw van wolken, wolk middel/hoog, cirrus
 DICHTBIJ_M = 150
 TOETS_M = 300          # toets bij Eijsden: het meetpunt ligt dicht bij de oever
 RING_M = (250, 750)
@@ -72,20 +73,40 @@ def watermasker(b03: np.ndarray, b08: np.ndarray, scl: np.ndarray) -> np.ndarray
     return (np.asarray(scl) == SCL_WATER) & (np.nan_to_num(ndwi, nan=-1.0) > 0)
 
 
+def _medianen(o: dict) -> tuple[float, float]:
+    """Dichtbij en omgeving, onafgerond als ze er zijn: een drempel mag niet op een afgerond
+    getal vallen (eindreview: 24,7 % werd door afronding 25,2 % en dus "troebeler")."""
+    return (o.get("dichtbij_fnu_ruw", o["dichtbij_fnu"]),
+            o.get("omgeving_fnu_ruw", o["omgeving_fnu"]))
+
+
+def _verschil(o: dict) -> float:
+    d, om = _medianen(o)
+    return d - om
+
+
 def _relatief(o: dict) -> float | None:
-    om = o["omgeving_fnu"]
-    return (o["dichtbij_fnu"] / om - 1) if om and om > 0 else None
+    d, om = _medianen(o)
+    return (d / om - 1) if om and om > 0 else None
 
 
 def _haalt(o: dict) -> bool:
     rel = _relatief(o)
-    return o["verschil_fnu"] >= DREMPEL_FNU and rel is not None and rel >= DREMPEL_REL
+    return _verschil(o) >= DREMPEL_FNU and rel is not None and rel >= DREMPEL_REL
+
+
+def bewolkt(scl: np.ndarray, afstand: np.ndarray, straal_m: float) -> bool:
+    """Minstens de helft van de pixels binnen `straal_m` is wolk, cirrus of schaduw."""
+    bij = np.asarray(afstand) <= straal_m
+    if not bij.any():
+        return False
+    return bool(np.isin(np.asarray(scl)[bij], SCL_WOLK).mean() >= 0.5)
 
 
 def oordeel(opnamen: list[dict]) -> str:
     if len(opnamen) < 3:
         return "te smal"
-    verschil = float(np.median([o["verschil_fnu"] for o in opnamen]))
+    verschil = float(np.median([_verschil(o) for o in opnamen]))
     rels = [r for r in (_relatief(o) for o in opnamen) if r is not None]
     rel = float(np.median(rels)) if rels else 0.0
     deel = sum(_haalt(o) for o in opnamen) / len(opnamen)
@@ -146,7 +167,7 @@ def toets(paren: list[dict]) -> dict:
 
 
 def _seizoen(bruikbaar: list[dict], zomer: bool) -> dict:
-    v = [m["uitkomst"]["verschil_fnu"] for m in bruikbaar if (m["datum"][5:7] in ZOMER) == zomer]
+    v = [_verschil(m["uitkomst"]) for m in bruikbaar if (m["datum"][5:7] in ZOMER) == zomer]
     return {"n": len(v), "mediaan_fnu": round(float(np.median(v)), 1) if v else None}
 
 
@@ -172,7 +193,7 @@ def punt_resultaat(punt: dict, metingen: list[dict]) -> dict:
             "onbruikbaar": [{"item": m["item"], "datum": m["datum"], "reden": m.get("reden")} for m in rest],
             "reden": redenen.most_common(1)[0][0] if redenen and not bruikbaar else None,
             "n_opnamen": len(metingen), "n_bruikbaar": len(bruikbaar),
-            "mediaan_verschil_fnu": round(float(np.median([o["verschil_fnu"] for o in opnamen])), 1)
+            "mediaan_verschil_fnu": round(float(np.median([_verschil(o) for o in opnamen])), 1)
             if opnamen else None,
             "mediaan_relatief": round(float(np.median(rels)) * 100) if rels else None,
             "oordeel": oordeel(opnamen), "kaart": kaart,

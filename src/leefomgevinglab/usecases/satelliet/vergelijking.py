@@ -68,13 +68,16 @@ def verbonden_met(water: np.ndarray, start: np.ndarray) -> np.ndarray:
 
 
 def vergelijk(temp, water, afstand, dichtbij_m, ring_m, min_dicht=3, min_ring=30,
-              samenhang=None, landafstand=None, achtervoegsel: str = "_c") -> dict | None:
+              samenhang=None, landafstand=None, achtervoegsel: str = "_c",
+              ruw: bool = False) -> dict | None:
     """Mediaan zuiver water binnen `dichtbij_m` min mediaan zuiver water in de ring; `None` als
     een van beide te weinig pixels heeft. Met `samenhang` (een watermasker) telt in de ring alleen
     water mee dat via dat masker met de pixels bij het punt verbonden is. Met `landafstand`
     (`landafstand_masker`) is de omgeving de mediaan, over de pixels bij het punt, van de ring op
     dezelfde afstand tot land; pixels op een afstand waarvoor de ring minder dan
-    `MIN_PER_NIVEAU` pixels heeft, vallen weg."""
+    `MIN_PER_NIVEAU` pixels heeft, vallen weg. Met `ruw` staan de medianen er ook onafgerond bij
+    (`dichtbij<achtervoegsel>_ruw`, `omgeving<achtervoegsel>_ruw`), zodat een drempel niet op een
+    afgerond getal valt."""
     geldig = np.asarray(water, dtype=bool) & np.isfinite(temp)
     dicht = geldig & (afstand <= dichtbij_m)
     ring = geldig & (afstand > ring_m[0]) & (afstand <= ring_m[1])
@@ -93,19 +96,23 @@ def vergelijk(temp, water, afstand, dichtbij_m, ring_m, min_dicht=3, min_ring=30
             return None
         d = float(np.median(temp[dicht]))
         o = float(np.median([referentie[int(n)][0] for n in landafstand[dicht]]))
-        return _uitkomst(d, o, n_dicht, n_ring, achtervoegsel)
+        return _uitkomst(d, o, n_dicht, n_ring, achtervoegsel, ruw)
     n_dicht, n_ring = int(dicht.sum()), int(ring.sum())
     if n_dicht < min_dicht or n_ring < min_ring:
         return None
     d = float(np.median(temp[dicht]))
     o = float(np.median(temp[ring]))
-    return _uitkomst(d, o, n_dicht, n_ring, achtervoegsel)
+    return _uitkomst(d, o, n_dicht, n_ring, achtervoegsel, ruw)
 
 
-def _uitkomst(d: float, o: float, n_dicht: int, n_ring: int, achtervoegsel: str) -> dict:
+def _uitkomst(d: float, o: float, n_dicht: int, n_ring: int, achtervoegsel: str,
+              ruw: bool = False) -> dict:
     a = achtervoegsel
-    return {f"dichtbij{a}": round(d, 1), f"omgeving{a}": round(o, 1),
-            f"verschil{a}": round(d - o, 1), "n_dicht": n_dicht, "n_ring": n_ring}
+    uit = {f"dichtbij{a}": round(d, 1), f"omgeving{a}": round(o, 1),
+           f"verschil{a}": round(d - o, 1), "n_dicht": n_dicht, "n_ring": n_ring}
+    if ruw:
+        uit.update({f"dichtbij{a}_ruw": round(d, 4), f"omgeving{a}_ruw": round(o, 4)})
+    return uit
 
 
 def reden_onbruikbaar(temp, water, afstand, basis, dichtbij_m, marge_m, min_dicht=3) -> str:

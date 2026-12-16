@@ -300,16 +300,22 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
     (10 m, ±750 m), tegelwolk < 40 %, één opname per dag. Reflectie = (DN − 1000)/10000 (baseline
     ≥ 04.00); water = SCL 6 én NDWI > 0, zuiver = 30 m van land; troebelheid uit rood volgens
     Dogliotti 2015 (A 228,1, C 0,1641, FNU). Vergelijking ≤ 150 m tegen 250–750 m, zelfde water en
-    zelfde landafstand. "Troebeler" = mediaan ≥ 1 FNU én ≥ 25 % én op ≥ de helft van de opnamen.
+    zelfde landafstand. "Troebeler" = mediaan ≥ 1 FNU én ≥ 25 % én op ≥ de helft van de opnamen,
+    **gerekend op onafgeronde medianen** (`*_fnu_ruw`; eindreview: afgerond kantelde DGW&T Raamsdonk
+    van 24,7 % naar 25,2 % en dus naar "troebeler"). De STAC-zoekvraag volgt de `next`-link: op een
+    tegelhoek (Venlo, vier tegels) liep hij over de 200 en vielen mei–sep 2025 weg. Wolk of schaduw
+    op ≥ de helft van de pixels binnen 150 m heet "bewolkt bij het punt" (815 opnamen). Zonder
+    RWS-metingen stopt het script (`eis_metingen`) in plaats van een lege toets weg te schrijven.
     **Toets bij Eijsden** tegen de RWS-meting TROEBHD (elk halfuur, status ongecontroleerd), paar
     als er binnen 60 min een meting is. Besluit: zuiver water binnen **300 m** van het meetpunt in
     plaats van 150 m — het station ligt aan de oever, binnen 150 m bleef bijna nooit zuiver water.
     **Uitkomst toets: 42 paren uit 62 opnamen, Spearman 0,38, satelliet mediaan 1,3× de meting** —
     de satelliet volgt de meting hier nauwelijks; de pagina noemt oorzaken alleen als mogelijk.
-    **Uitkomst 54 punten met een voorschrift zwevende stof: 5 troebeler, 14 niet te
-    onderscheiden, 35 te smal** (23× geen water binnen 150 m, 10× geen water op 30 m van land,
+    **Uitkomst 54 punten met een voorschrift zwevende stof: 4 troebeler (Gebr. Hofmans, Holcim
+    — op 5 opnamen —, Kuypers, Schapers — op het randje, 24 van 48), 15 niet te onderscheiden,
+    35 te smal** (23× geen water binnen 150 m, 10× geen water op 30 m van land,
     2× maar één bruikbare opname). JSON + vensters in `/mnt/nvme/geluidsmeter/data/external/satelliet/`
-    (`troebel.json` 1,8 MB, `vensters_s2/` 365 MB, mag weg; opnieuw draaien haalt ze dan opnieuw
+    (`troebel.json` 1,8 MB, `vensters_s2/` 375 MB, mag weg; opnieuw draaien haalt ze dan opnieuw
     op, ~1 uur). Config `leefomgevinglab.satelliet.troebel_pad`.
   - **RWS WaterWebservices zijn anoniem open** (2026-12-16): `POST
     https://ddapi20-waterwebservices.rijkswaterstaat.nl/ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen`

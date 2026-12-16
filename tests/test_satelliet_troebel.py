@@ -96,3 +96,29 @@ def test_punt_resultaat_voor_troebel():
 def test_samenvatting_telt_alle_oordelen():
     assert t.samenvatting([{"oordeel": "te smal"}] * 2) == {
         "troebeler": 0, "niet te onderscheiden": 0, "te smal": 2}
+
+
+def test_oordeel_rekent_met_onafgeronde_waarden():
+    """Eindreview: afgerond 5,0 tegen 4,0 haalt 25 %, onafgerond 5,04 tegen 4,04 (24,75 %) niet."""
+    opname = {"dichtbij_fnu": 5.0, "omgeving_fnu": 4.0, "verschil_fnu": 1.0,
+              "dichtbij_fnu_ruw": 5.04, "omgeving_fnu_ruw": 4.04}
+    assert t.oordeel([dict(opname) for _ in range(4)]) == "niet te onderscheiden"
+
+
+def test_vergelijk_geeft_op_verzoek_ook_onafgeronde_medianen():
+    from leefomgevinglab.usecases.satelliet import vergelijking as v
+    temp = np.full((40, 40), 4.04); temp[12:28, 12:28] = 5.04
+    water = np.ones((40, 40), dtype=bool)
+    afstand = v.afstanden_rd((40, 40), (0, 0, 400, 400), (200, 200))
+    u = v.vergelijk(temp, water, afstand, 30, (60, 190), min_dicht=3, achtervoegsel="_fnu", ruw=True)
+    assert u["dichtbij_fnu"] == 5.0 and u["dichtbij_fnu_ruw"] == 5.04
+    assert u["omgeving_fnu_ruw"] == 4.04
+    zonder = v.vergelijk(temp, water, afstand, 30, (60, 190), min_dicht=3, achtervoegsel="_fnu")
+    assert "dichtbij_fnu_ruw" not in zonder
+
+
+def test_bewolkt_bij_het_punt_vanaf_de_helft_wolk_of_schaduw():
+    afstand = np.array([[10.0, 20.0, 30.0, 400.0]])
+    assert t.bewolkt(np.array([[9, 3, 6, 9]]), afstand, 150)          # 2 van 3 binnen 150 m
+    assert not t.bewolkt(np.array([[9, 6, 6, 9]]), afstand, 150)      # 1 van 3
+    assert t.bewolkt(np.array([[8, 10, 6, 6]]), afstand, 150)

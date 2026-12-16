@@ -118,8 +118,8 @@
         wat open satellietdata verder kan zien.</p>
       <p>Wat dit niet doet: een lozing aan de vergunning toetsen. Het voorschrift geeft een
         warmtevracht, een temperatuur of een concentratie zwevende stof in het geloosde water; de
-        satelliet ziet het oppervlak van de rivier, één keer per overkomst, rond half elf of
-        kwart voor twaalf.</p>
+        satelliet ziet het oppervlak van de rivier, één keer per overkomst, tussen half elf en elf
+        uur UTC (in de winter half twaalf tot twaalf uur, in de zomer een uur later).</p>
     </div>
 
     <div class="section-title">Proef 1: warmtelozingen op de Maas</div>
@@ -350,9 +350,10 @@
         + 'zijn de atmosfeercorrectie, licht van de oevers en het verschil tussen een meting op één plek en '
         + 'het gemiddelde over ' + esc(PROEVEN.t.methode.toets_m || 300) + ' m rivier; welke het is, laat '
         + 'deze proef niet zien.</p>'
-        + '<p style="margin-top:8px">Bij een lozingspunt valt een vaste afwijking weg, omdat het daar gaat '
-        + 'om het verschil binnen één opname. De spreiding per opname valt niet weg: daarom telt een punt '
-        + 'pas als troebeler als het verschil op minstens de helft van de opnamen terugkomt.</p>'
+        + '<p style="margin-top:8px">Bij een lozingspunt gaat het om het verschil binnen één opname. '
+        + 'Een afwijking die alles met dezelfde factor vergroot, valt weg in het relatieve verschil, maar '
+        + 'het verschil in FNU groeit mee. De spreiding per opname valt niet weg. Daarom telt een punt pas '
+        + 'als troebeler als het beide drempels haalt, en dat op minstens de helft van de opnamen.</p>'
         + '<details style="margin-top:8px"><summary>Alle paren</summary><ul>'
         + (t.paren || []).map(p => '<li><span class="getal">' + esc(p.datum) + ' · satelliet '
           + esc(komma(p.satelliet_fnu)) + ' FNU · meting ' + esc(komma(p.meting_ntu)) + ' NTU</span><br><code>'

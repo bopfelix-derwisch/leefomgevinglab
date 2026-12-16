@@ -135,3 +135,11 @@ def test_toets_noemt_oorzaken_als_mogelijk_en_niet_als_vastgesteld():
     assert "het verschil komt vooral uit" not in html
     assert "Mogelijke oorzaken" in html
     assert "minstens de helft van de opnamen" in html
+
+
+def test_pagina_noemt_de_overkomst_in_utc_en_de_factor_juist():
+    """Eindreview: de overkomsttijd mengde tijdzones; een afwijking met een vaste factor valt
+    alleen in het relatieve verschil weg, niet in het verschil in FNU."""
+    html = PAGINA.read_text()
+    assert "rond half elf of" not in html and "UTC" in html
+    assert "valt een vaste afwijking weg" not in html and "dezelfde factor" in html
