@@ -1,0 +1,74 @@
+"""Route, API en plek in het dossier van `/satelliet`."""
+import json
+import re
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+import leefomgevinglab.geluidsmeter.api as api
+from leefomgevinglab.usecases import structuur
+from leefomgevinglab.usecases import water_hub as wh
+
+STATIC = Path(api.__file__).parent.parent / "static"
+PAGINA = STATIC / "satelliet.html"
+
+
+def _client(monkeypatch, pad):
+    monkeypatch.setattr(api, "load_config", lambda *a, **k: api._config)
+    monkeypatch.setattr(api, "_satelliet_warmte_pad", lambda: pad)
+    return TestClient(api.app)
+
+
+def test_route_geeft_200_met_de_waternav(monkeypatch, tmp_path):
+    r = _client(monkeypatch, tmp_path / "x.json").get("/satelliet")
+    assert r.status_code == 200 and "__WATERNAV__" not in r.text
+    assert re.search(r'href="/satelliet"[^>]*aria-current', r.text)
+
+
+def test_api_zonder_bestand_meldt_niet_opgehaald(monkeypatch, tmp_path):
+    d = _client(monkeypatch, tmp_path / "bestaat-niet.json").get("/api/satelliet").json()
+    assert d["warmte"] == {"beschikbaar": False}
+    assert len(d["waarnemingen"]) == d["telling"]["totaal"] and d["groepen"] and d["bronnen"]
+
+
+def test_api_met_kapot_bestand_meldt_niet_opgehaald(monkeypatch, tmp_path):
+    pad = tmp_path / "warmte.json"
+    pad.write_text("{kapot")
+    assert _client(monkeypatch, pad).get("/api/satelliet").json()["warmte"] == {"beschikbaar": False}
+
+
+def test_api_met_bestand_geeft_de_punten_door(monkeypatch, tmp_path):
+    pad = tmp_path / "warmte.json"
+    pad.write_text(json.dumps({"gemaakt": "2026-12-16", "punten": [{"id": "a", "oordeel": "te smal"}],
+                               "samenvatting": {"warmer": 0, "niet te onderscheiden": 0, "te smal": 1}}))
+    w = _client(monkeypatch, pad).get("/api/satelliet").json()["warmte"]
+    assert w["beschikbaar"] is True and w["punten"][0]["id"] == "a"
+
+
+def test_pagina_kent_lege_toestanden_en_mobiel():
+    html = PAGINA.read_text()
+    assert "nog niet opgehaald" in html and "Geen bruikbare opname" in html
+    assert "@media (max-width: 760px)" in html and "overflow-x: auto" in html
+
+
+def test_pagina_ontsnapt_alle_tekst():
+    html = PAGINA.read_text()
+    script = html[html.rindex("const esc"):]
+    assert not re.findall(r"\$\{(?:[a-z]|[a-z]{2})\.\w+(?:\.\w+)?\}", script)
+
+
+def test_geen_plaat_geen_documentlinks_geen_vaststellingstaal():
+    tekst = PAGINA.read_text().lower()
+    for verboden in ("wat zien we van bovenaf", "eerder zien", "68 signalen", ".pdf", "sharepoint",
+                     "overtreding", "in strijd met", "veroorzaakt door"):
+        assert verboden not in tekst
+
+
+def test_staat_in_het_waterdossier_en_de_indeling():
+    assert wh.lid("satelliet")["pad"] == "/satelliet"
+    assert "/satelliet" in [p["pad"] for p in structuur.paginas()]
+    assert structuur.onbekende_water_bronnen() == []
+
+
+def test_toezicht_verwijst_naar_satelliet():
+    assert 'href="/satelliet"' in (STATIC / "toezicht.html").read_text()

@@ -84,6 +84,7 @@ from leefomgevinglab.kennisbasis import dossier as kennisbasis_dossier
 from leefomgevinglab.usecases import structuur as structuur_mod
 from leefomgevinglab.usecases import stelselmaquette as stelselmaquette_mod
 from leefomgevinglab.usecases import vraagaanzicht as vraagaanzicht_mod
+from leefomgevinglab.usecases.satelliet import waarnemingen as satelliet_waarnemingen
 from leefomgevinglab.kennisbasis import index as kennisbasis_index
 import re
 from functools import lru_cache, partial
@@ -937,6 +938,35 @@ def toezicht_page():
     één pijplijn, en de lezer die het papier controleert is ook de lezer die hoort te zien hoe
     dat proces zelf is opgebouwd."""
     return _waterpagina("toezicht.html", "toezicht")
+
+
+@app.get("/satelliet", response_class=HTMLResponse)
+def satelliet_page():
+    """Wat open satellietdata bij een lozing kan zien, met de proef op de vergunde
+    warmtelozingen op de Maas (`usecases/satelliet/`)."""
+    return _waterpagina("satelliet.html", "satelliet")
+
+
+def _satelliet_warmte_pad() -> Path:
+    """De JSON van `scripts/24_fetch_landsat_warmte.py`; een eigen functie zodat een test hem
+    kan vervangen."""
+    cfg = _config.get("leefomgevinglab", {}).get("satelliet", {})
+    return Path(cfg.get("warmte_pad", "/mnt/nvme/geluidsmeter/data/external/satelliet/warmte.json"))
+
+
+@app.get("/api/satelliet")
+def api_satelliet():
+    """De lijst met waarnemingen en de uitkomst van de warmteproef. De proef komt uit een
+    momentopname op schijf, nooit live: ontbreekt die of is hij onleesbaar, dan zegt de API dat
+    eerlijk (`beschikbaar: false`) in plaats van te falen."""
+    try:
+        warmte = {"beschikbaar": True, **json.loads(_satelliet_warmte_pad().read_text())}
+    except (OSError, ValueError):
+        warmte = {"beschikbaar": False}
+    return {"groepen": satelliet_waarnemingen.GROEPEN,
+            "waarnemingen": satelliet_waarnemingen.WAARNEMINGEN,
+            "bronnen": satelliet_waarnemingen.BRONNEN,
+            "telling": satelliet_waarnemingen.telling(), "warmte": warmte}
 
 
 @app.get("/api/toezicht/vestigingen")

@@ -103,6 +103,14 @@ LEDEN = [
      "live": ["Atlas voor een Schone Maas", "Aquo-domeintabel Parameter",
               "KRW-toetsresultaten (krw_normen.json)", "Stelselcatalogus Omgevingswet"],
      "synthetisch": ["geen — dit dossier draait op open data, zonder eigen register"]},
+    {"id": "satelliet", "pad": "/satelliet", "label": "Satelliet",
+     "titel": "Satelliet en toezicht",
+     "samenvatting": "Wat open satellietdata bij een lozing kan zien, en een proef: is het water "
+                     "bij de vergunde warmtelozingen op de Maas op Landsat-opnamen warmer dan "
+                     "het water eromheen?",
+     "live": ["Landsat 8/9 via Planetary Computer (momentopname)",
+              "Atlas voor een Schone Maas"],
+     "synthetisch": []},
     {"id": "onderwater", "pad": "/onderwater", "label": "Onder water",
      "titel": "De technische anatomie van wasstraat en toezicht",
      "samenvatting": "Wat er onder water gebeurt bij de twee signaalpagina's: elke regel met "

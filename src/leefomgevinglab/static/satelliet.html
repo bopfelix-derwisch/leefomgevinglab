@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LeefomgevingLab — Satelliet en toezicht</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --bg:#080c14; --panel:#0d1b2a; --panel2:#0a1220; --border:#1a3a5c;
+      --accent:#2ecc8f; --accent2:#26a69a; --text:#e0e6ed; --muted:#8aa0b2; --dim:#5b7385;
+      --ja:#2ecc8f; --deels:#e8b84b; --nee:#ff7a6b; --warm:#ff9f6b; }
+    body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif;
+           line-height:1.6; }
+    a { color:var(--accent); }
+    header { background:var(--panel); border-bottom:1px solid var(--border); padding:12px 20px;
+      display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    header .mark { width:22px; height:22px; border-radius:6px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2)); flex:none; }
+    header h1 { font-size:15px; color:var(--accent); font-weight:700; }
+    .badge { font-size:10px; padding:2px 9px; border-radius:10px; border:1px solid var(--border);
+      color:var(--muted); }
+
+    .waternav { display:flex; gap:4px; align-items:center; flex-wrap:wrap;
+                padding:10px 20px; background:var(--panel); border-bottom:1px solid var(--border); }
+    .waternav-kop { font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+                    color:var(--dim); margin-right:10px; }
+    .waternav a { color:var(--dim); text-decoration:none; font-size:13px;
+                  padding:5px 11px; border-radius:6px; }
+    .waternav a:hover { color:var(--text); background:#12283f; }
+    .waternav a[aria-current] { color:var(--bg); background:var(--accent); font-weight:600; }
+
+    .wrap { max-width:1060px; margin:0 auto; padding:0 20px 60px; }
+    .banner { margin-top:16px; background:var(--panel2); border:1px solid var(--nee);
+      border-radius:10px; padding:11px 15px; font-size:12.5px; display:flex; gap:9px; }
+    .banner .teken { color:var(--nee); font-weight:800; flex:none; }
+    .hero { padding:20px 0 16px; border-bottom:1px solid var(--border); }
+    .hero h2 { font-size:24px; font-weight:800; color:#eafff6; margin-bottom:8px; }
+    .hero p { color:var(--muted); font-size:13.5px; max-width:78ch; margin-bottom:8px; }
+    .hero b { color:var(--text); }
+    .section-title { font-size:11px; text-transform:uppercase; letter-spacing:1px;
+      color:var(--dim); margin:30px 0 10px; }
+    .noot { font-size:12.5px; color:var(--muted); max-width:80ch; margin-bottom:10px; }
+    .noot b { color:var(--text); }
+
+    .telling { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 12px; }
+    .telling div { background:var(--panel); border:1px solid var(--border); border-radius:10px;
+      padding:8px 14px; font-size:12.5px; color:var(--muted); }
+    .telling b { display:block; font-size:20px; color:#eafff6; }
+
+    .tabel-wrap { overflow-x: auto; border:1px solid var(--border); border-radius:10px; }
+    table { width:100%; border-collapse:collapse; font-size:13px; min-width:720px; }
+    th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.06em;
+      color:var(--dim); padding:8px 10px; background:var(--panel); }
+    td { padding:8px 10px; border-top:1px solid var(--border); vertical-align:top; }
+    tbody tr { cursor:pointer; }
+    tbody tr:hover, tbody tr.gekozen { background:#10243a; }
+    td .klein { display:block; font-size:11.5px; color:var(--dim); }
+    .oordeel { font-size:11.5px; padding:2px 9px; border-radius:10px; border:1px solid; white-space:nowrap; }
+    .o-warmer { color:var(--warm); border-color:var(--warm); }
+    .o-niet { color:var(--muted); border-color:var(--border); }
+    .o-smal { color:var(--dim); border-color:var(--border); border-style:dashed; }
+    .getal { font-variant-numeric: tabular-nums; white-space:nowrap; }
+
+    .kaart-grid { display:grid; grid-template-columns: 420px minmax(0,1fr); gap:16px; margin-top:14px;
+      align-items:start; }
+    .kaartvak { background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:10px; }
+    canvas { display:block; width:100%; max-width:400px; height:auto; image-rendering:pixelated; }
+    .legenda { display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--muted); margin-top:8px; }
+    .schaal { flex:1; height:8px; border-radius:4px;
+      background:linear-gradient(90deg,#2b6cb0,#4fc3f7,#e8e26b,#ff9f6b,#e0453a); }
+    .paneel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px 14px;
+      font-size:13px; color:var(--muted); }
+    .paneel h4 { color:#eafff6; font-size:15px; margin-bottom:4px; }
+    .paneel ul { list-style:none; margin-top:8px; }
+    .paneel li { padding:3px 0; border-top:1px solid #12283f; font-size:12.5px; }
+    .paneel code { font-size:11px; color:var(--dim); word-break:break-all; }
+    .leeg { padding:24px; text-align:center; color:var(--muted); background:var(--panel2);
+      border:1px dashed var(--border); border-radius:10px; }
+
+    .groepen { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; }
+    .groep { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
+    .groep h4 { color:#eafff6; font-size:14px; margin-bottom:6px; }
+    .wn { padding:7px 0; border-top:1px solid #12283f; font-size:12.5px; color:var(--muted); }
+    .wn:first-of-type { border-top:none; }
+    .wn b { color:var(--text); font-weight:600; }
+    .wn .bron { color:var(--dim); font-size:11.5px; }
+    .o-ja { color:var(--ja); border-color:var(--ja); }
+    .o-deels { color:var(--deels); border-color:var(--deels); }
+    .o-nee { color:var(--nee); border-color:var(--nee); }
+    .bronnen li { font-size:12.5px; color:var(--muted); padding:4px 0; list-style:none; }
+    .bronnen b { color:var(--text); }
+
+    @media (max-width: 760px) {
+      .kaart-grid, .groepen { grid-template-columns: 1fr; }
+      .hero h2 { font-size:20px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="mark"></div><h1>LeefomgevingLab</h1><span class="badge">satelliet</span>
+  </header>
+  __WATERNAV__
+
+  <div class="wrap">
+    <div class="banner">
+      <span class="teken">⚠</span>
+      <span>Alleen open data. Dit lab heeft <b>geen bevoegdheid en velt geen oordeel</b>. Wat een
+        satelliet laat zien, is een aanwijzing om te gaan kijken, nooit een vaststelling.</span>
+    </div>
+
+    <div class="hero">
+      <h2>Wat ziet een satelliet bij een lozing?</h2>
+      <p>Dit lab kent van een lozing wat <b>mag</b> (de vergunning) en wat is <b>gemeld</b>
+        (E-PRTR). Een satelliet voegt een waarneming toe van wat er <b>gebeurt</b>, op het water
+        zelf. Deze pagina probeert dat uit op de vergunde warmtelozingen op de Maas, met open
+        Landsat-opnamen, en zet daarna op een rij wat open satellietdata verder kan zien.</p>
+      <p>Wat dit niet doet: een lozing aan de vergunning toetsen. Het voorschrift geeft een
+        warmtevracht of een temperatuur op het meetpunt; de satelliet meet het wateroppervlak, één
+        keer rond half elf 's ochtends, in pixels van 100 m.</p>
+    </div>
+
+    <div class="section-title">De proef: warmtelozingen op de Maas</div>
+    <div id="proef-status" class="noot">Laden…</div>
+    <div id="proef-telling" class="telling"></div>
+    <div id="proef-methode" class="noot"></div>
+    <div id="proef-tabel"></div>
+
+    <div class="kaart-grid" id="kaart-grid" hidden>
+      <div class="kaartvak">
+        <canvas id="kaart" width="400" height="400" aria-label="Temperatuur van het water rond het lozingspunt"></canvas>
+        <div class="legenda"><span id="leg-min"></span><span class="schaal"></span><span id="leg-max"></span></div>
+        <div class="noot" style="margin-top:8px">Licht: water dat meetelt (minstens 60 m van land).
+          Gedempt: oeverpixels, die land meelezen. Kruis: het lozingspunt; cirkels op 300, 450 en
+          1500 m.</div>
+      </div>
+      <div class="paneel" id="paneel"></div>
+    </div>
+
+    <div class="section-title">Wat open satellietdata verder kan zien</div>
+    <div class="noot">Een eigen indeling naar de thema's van dit lab. Het oordeel is de lezing van
+      dit lab, geen uitkomst van een proef; alleen de warmte is hierboven echt geprobeerd.</div>
+    <div id="lijst-telling" class="telling"></div>
+    <div id="groepen" class="groepen"></div>
+
+    <div class="section-title">Beperkingen</div>
+    <div class="noot"><b>Wolken.</b> Optische en thermische opnamen zijn alleen bruikbaar bij helder
+      weer. Op de Sentinel-2-tegel bij Maastricht had van december 2025 tot en met november 2026
+      maar op 34 dagen minder dan 20% bewolking: een steekproef, geen bewaking. Radar heeft dit
+      probleem niet.</div>
+    <div class="noot"><b>Resolutie.</b> Thermische pixels zijn 100 m; de Maas is op veel plekken
+      100 tot 150 m breed. Een lozingspunt ligt aan de oever, en pas zo'n 60 m uit de oever leest
+      een pixel alleen water.</div>
+    <div class="noot"><b>Moment.</b> Eén opname rond half elf 's ochtends, terwijl een lozing kan
+      wisselen met de bedrijfsvoering.</div>
+    <div class="noot"><b>Nauwkeurigheid.</b> De absolute temperatuur is op 1 à 2 graden; het
+      verschil binnen één opname is nauwkeuriger, omdat beide kanten dezelfde atmosfeer hebben.</div>
+
+    <div class="section-title">Bronnen</div>
+    <ul class="bronnen" id="bronnen"></ul>
+    <ul class="bronnen">
+      <li><b>Rijkswaterstaat</b>, <a href="https://www.rijkswaterstaat.nl/nieuws/archief/2024/12/dijkverzakkingen-en-overstromingen-haarscherp-in-beeld-met-satellietdata">Dijkverzakkingen en overstromingen haarscherp in beeld met satellietdata</a> (2024)</li>
+      <li><b>RVO, SBIR</b>, <a href="https://www.rvo.nl/subsidies-financiering/sbir/abc/satellietdatagebruik-automatisch-opsporen-veranderingen">Satellietdatagebruik: automatisch opsporen van veranderingen</a></li>
+    </ul>
+  </div>
+
+  <script>
+    const esc = s => { const t = document.createElement("span"); t.textContent = s == null ? "" : String(s); return t.innerHTML; };
+    const escA = s => esc(s).replace(/"/g, "&quot;");
+    const getal = v => v == null ? "–" : (v > 0 ? "+" : "") + String(v).replace(".", ",");
+    const OORDEEL = { "warmer": ["o-warmer", "warmer dan de omgeving"],
+                      "niet te onderscheiden": ["o-niet", "niet te onderscheiden"],
+                      "te smal": ["o-smal", "te smal of geen zuiver water"] };
+    const VOLGORDE = { "warmer": 0, "niet te onderscheiden": 1, "te smal": 2 };
+    let PUNTEN = [], METHODE = {};
+
+    function oordeelHtml(o) {
+      const [k, tekst] = OORDEEL[o] || ["o-niet", o];
+      return '<span class="oordeel ' + k + '">' + esc(tekst) + '</span>';
+    }
+
+    function toonProef(w) {
+      const status = document.getElementById("proef-status");
+      if (!w || !w.beschikbaar) {
+        status.innerHTML = '<div class="leeg">De proef is nog niet opgehaald. Draai '
+          + '<code>scripts/24_fetch_landsat_warmte.py</code> om de opnamen op te halen.</div>';
+        return;
+      }
+      PUNTEN = (w.punten || []).slice().sort((a, b) =>
+        (VOLGORDE[a.oordeel] - VOLGORDE[b.oordeel]) || ((b.mediaan_verschil_c ?? -99) - (a.mediaan_verschil_c ?? -99)));
+      METHODE = w.methode || {};
+      const s = w.samenvatting || {};
+      const opnamen = PUNTEN.reduce((n, p) => n + (p.n_opnamen || 0), 0);
+      status.innerHTML = esc(PUNTEN.length) + " lozingspunten met een voorschrift voor warmte of "
+        + "temperatuur, " + esc(opnamen) + " heldere Landsat-opnamen samen (minder dan "
+        + esc(w.max_wolk) + "% bewolking op de tegel), opgehaald op " + esc(w.gemaakt) + ".";
+      document.getElementById("proef-telling").innerHTML = ["warmer", "niet te onderscheiden", "te smal"]
+        .map(o => '<div><b>' + esc(s[o] || 0) + '</b>' + esc(OORDEEL[o][1]) + '</div>').join("");
+      document.getElementById("proef-methode").innerHTML = "<b>Zo is gerekend.</b> Per opname de "
+        + "mediaan van het water binnen " + esc(METHODE.dichtbij_m) + " m van het lozingspunt, min "
+        + "die van het water op " + esc((METHODE.ring_m || []).join("–")) + " m. Alleen water dat "
+        + "minstens " + esc(METHODE.zuiver_water_marge_m) + " m van land ligt telt mee; oeverpixels "
+        + "lezen land mee en zijn in de zomer warm. Een punt is <b>warmer</b> als het verschil "
+        + "mediaan minstens " + esc(String(METHODE.drempel_c).replace(".", ",")) + " graad is en op "
+        + "minstens de helft van de bruikbare opnamen. Minder dan drie bruikbare opnamen: <b>te smal</b>.";
+      if (!PUNTEN.length) {
+        document.getElementById("proef-tabel").innerHTML = '<div class="leeg">Geen lozingspunten gevonden.</div>';
+        return;
+      }
+      document.getElementById("proef-tabel").innerHTML = '<div class="tabel-wrap"><table><thead><tr>'
+        + '<th>Vestiging</th><th>Vergunning en voorschrift</th><th>Bruikbaar</th>'
+        + '<th>Mediaan verschil</th><th>Oordeel</th></tr></thead><tbody>'
+        + PUNTEN.map((p, i) => '<tr data-i="' + i + '"><td>' + esc(p.naam)
+          + '<span class="klein">' + esc(p.plaats) + '</span></td><td>' + esc(p.kenmerk)
+          + '<span class="klein">' + esc((p.voorschriften || []).join(" · ")) + '</span></td>'
+          + '<td class="getal">' + esc(p.n_bruikbaar) + ' van ' + esc(p.n_opnamen) + '</td>'
+          + '<td class="getal">' + esc(p.mediaan_verschil_c == null ? "–" : getal(p.mediaan_verschil_c) + " °C") + '</td>'
+          + '<td>' + oordeelHtml(p.oordeel) + '</td></tr>').join("")
+        + '</tbody></table></div>';
+      document.querySelectorAll("#proef-tabel tbody tr").forEach(tr =>
+        tr.addEventListener("click", () => kies(Number(tr.dataset.i))));
+      kies(0);
+    }
+
+    function kleur(t, lo, hi) {
+      const stops = [[43,108,176],[79,195,247],[232,226,107],[255,159,107],[224,69,58]];
+      const f = hi > lo ? Math.min(1, Math.max(0, (t - lo) / (hi - lo))) : 0.5;
+      const x = f * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(x)), r = x - i;
+      return stops[i].map((c, j) => Math.round(c + (stops[i + 1][j] - c) * r));
+    }
+
+    function tekenKaart(k) {
+      const cv = document.getElementById("kaart"), cx = cv.getContext("2d");
+      cx.fillStyle = "#0a1220"; cx.fillRect(0, 0, cv.width, cv.height);
+      const n = k.temp.length, cel = cv.width / n;
+      const waarden = k.temp.flat().filter(v => v != null).sort((a, b) => a - b);
+      const lo = waarden[Math.floor(waarden.length * 0.02)] ?? 0, hi = waarden[Math.floor(waarden.length * 0.98)] ?? 1;
+      for (let r = 0; r < n; r++) for (let c = 0; c < k.temp[r].length; c++) {
+        const t = k.temp[r][c]; if (t == null) continue;
+        const [R, G, B] = kleur(t, lo, hi);
+        cx.fillStyle = "rgba(" + R + "," + G + "," + B + "," + (k.zuiver[r][c] ? 1 : 0.35) + ")";
+        cx.fillRect(c * cel, r * cel, Math.ceil(cel), Math.ceil(cel));
+      }
+      const celM = 2 * (METHODE.venster_halve_m || 1500) / n;
+      const px = (k.punt_px[1] + 0.5) * cel, py = (k.punt_px[0] + 0.5) * cel;
+      cx.setLineDash([4, 4]); cx.strokeStyle = "rgba(234,255,246,.8)"; cx.lineWidth = 1.2;
+      [METHODE.dichtbij_m || 300, ...(METHODE.ring_m || [450, 1500])].forEach(m => {
+        cx.beginPath(); cx.arc(px, py, m / celM * cel, 0, 2 * Math.PI); cx.stroke(); });
+      cx.setLineDash([]); cx.strokeStyle = "#fff"; cx.lineWidth = 2;
+      cx.beginPath(); cx.moveTo(px - 7, py); cx.lineTo(px + 7, py); cx.moveTo(px, py - 7); cx.lineTo(px, py + 7); cx.stroke();
+      document.getElementById("leg-min").textContent = String(lo.toFixed(1)).replace(".", ",") + " °C";
+      document.getElementById("leg-max").textContent = String(hi.toFixed(1)).replace(".", ",") + " °C";
+    }
+
+    function kies(i) {
+      const p = PUNTEN[i]; if (!p) return;
+      document.querySelectorAll("#proef-tabel tbody tr").forEach(tr =>
+        tr.classList.toggle("gekozen", Number(tr.dataset.i) === i));
+      const grid = document.getElementById("kaart-grid"); grid.hidden = false;
+      const paneel = document.getElementById("paneel");
+      const kop = '<h4>' + esc(p.naam) + '</h4><div>' + esc(p.plaats) + ' · ' + esc(p.kenmerk) + '</div>'
+        + '<div>' + esc((p.voorschriften || []).join(" · ")) + '</div>';
+      if (!p.kaart) {
+        document.querySelector(".kaartvak").hidden = true;
+        paneel.innerHTML = kop + '<div class="leeg" style="margin-top:10px">Geen bruikbare opname: '
+          + 'binnen ' + esc(METHODE.dichtbij_m) + ' m van dit lozingspunt ligt op geen enkele heldere '
+          + 'opname genoeg water dat ver genoeg van land ligt.</div>';
+        return;
+      }
+      document.querySelector(".kaartvak").hidden = false;
+      tekenKaart(p.kaart);
+      const ok = (p.opnamen || []).find(o => o.item === p.kaart.item) || {};
+      paneel.innerHTML = kop
+        + '<p style="margin-top:8px">Kaart: opname van ' + esc(p.kaart.datum) + '. Bij het punt '
+        + esc(String(ok.dichtbij_c).replace(".", ",")) + ' °C, eromheen '
+        + esc(String(ok.omgeving_c).replace(".", ",")) + ' °C, verschil ' + esc(getal(ok.verschil_c)) + ' °C.</p>'
+        + '<ul>' + (p.opnamen || []).map(o => '<li><span class="getal">' + esc(o.datum) + ' · '
+          + esc(getal(o.verschil_c)) + ' °C</span><br><code>' + esc(o.item) + '</code></li>').join("") + '</ul>';
+    }
+
+    function toonLijst(d) {
+      const t = d.telling;
+      document.getElementById("lijst-telling").innerHTML =
+        [["ja", "goed te zien"], ["deels", "deels"], ["nee", "niet met open data"]]
+          .map(([k, l]) => '<div><b>' + esc(t[k]) + '</b>' + esc(l) + '</div>').join("");
+      const naam = id => (d.bronnen[id] || {}).naam || id;
+      document.getElementById("groepen").innerHTML = d.groepen.map(g => '<div class="groep"><h4>'
+        + esc(g.kop) + '</h4>' + d.waarnemingen.filter(w => w.groep === g.id).map(w =>
+          '<div class="wn"><b>' + esc(w.wat) + '</b> <span class="oordeel o-' + escA(w.oordeel) + '">'
+          + esc(w.oordeel) + '</span><br>' + esc(w.waarom) + '<br><span class="bron">'
+          + esc(w.bronnen.map(naam).join(" · ")) + '</span></div>').join("") + '</div>').join("");
+      document.getElementById("bronnen").innerHTML = Object.values(d.bronnen).map(b =>
+        '<li><a href="' + escA(b.url) + '"><b>' + esc(b.naam) + '</b></a> · ' + esc(b.resolutie)
+        + ' · ' + esc(b.herhaling) + ' · ' + esc(b.toegang) + '</li>').join("");
+    }
+
+    fetch("/api/satelliet").then(r => r.json()).then(d => { toonProef(d.warmte); toonLijst(d); })
+      .catch(() => { document.getElementById("proef-status").textContent = "De gegevens konden niet worden geladen."; });
+  </script>
+</body>
+</html>

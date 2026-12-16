@@ -110,6 +110,7 @@ BRONNEN = {
     "rivmgeluid": "RIVM geluidreferentie",
     "sensor": "Eigen geluidsensor",
     "cbs": "CBS afvalstatistiek",
+    "landsat": "Landsat 8/9 (Planetary Computer)",
 }
 
 # Thema per kennisbron. De vijf kennisbasisrapporten komen uit `kennisbasis.bronnen`; alleen het
@@ -144,6 +145,7 @@ _WATER_BRON = [
     (r"^KRW-toetsresultaten", "ihw"),
     (r"^Stelselcatalogus Omgevingswet", "stelsel"),
     (r"^E-PRTR", "eprtr"),
+    (r"^Landsat", "landsat"),
 ]
 _WATER_INTERN = (r"^cijfers uit ", r"^de signaalcatalogus", r"^agents\.yaml", r"^core/config",
                  r"^de catalogi", r"^\.claude/agents", r"^Qwen")
@@ -169,7 +171,7 @@ _WATER_SOORT = {
     "kennisgraaf": "lab", "kaart": "lab", "kaartvier": "lab", "kmg": "lab", "ruimte": "lab",
     "vth-chat": "instrument", "vth-agent": "informatieproduct", "wasstraat": "informatieproduct",
     "toezicht": "informatieproduct", "herkomst": "informatieproduct",
-    "eindbeeld": "informatieproduct", "keten": "informatieproduct",
+    "eindbeeld": "informatieproduct", "keten": "informatieproduct", "satelliet": "lab",
 }
 
 # Korte naam van een soort, als groepskop in de subtabs.
