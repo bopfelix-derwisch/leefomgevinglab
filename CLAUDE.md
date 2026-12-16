@@ -266,6 +266,29 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
   bewaakt het getal; bewust "bestuurslaag": de regel is grof, de herkomst legt hem uit). Een
   uitzondering die aan één omgeving hangt (aanvraag bij het LMA = meldplicht, niemand beslist) staat
   in `UITZONDERINGEN` via `beslist_plek`, niet als thema-override — anders geldt hij voor het hele thema.
+- 🚧 **Satelliet en toezicht (`usecases/satelliet/`, `/satelliet`, `/api/satelliet`, Water-tab,
+  2026-12-16).** Twee delen:
+  - **Eigen lijst (`waarnemingen.py`)** van 19 soorten waarnemingen in vijf groepen, met open bron,
+    oordeel ja/deels/nee en waarom. **Besluit Bob: een interne RWS-plaat over satellietsignalen
+    niet letterlijk overnemen, wel in de geest** — geen lijst, telling, themanamen of kopregels van
+    die plaat, geen verwijzing ernaar (tests op de kopregels).
+  - **Proef warmtelozing (`warmte.py` + `scripts/24_fetch_landsat_warmte.py`).** De 21
+    lozingspunten in het Maas-register met een voorschrift Warmte of Temperatuur (`rd` van het
+    voorschrift). Landsat 8/9 C2 L2 via Planetary Computer, **anoniem en zonder rasterio**: de
+    data-API levert een venster als `.npy` (`/item/bbox/{rd-bbox}/100x100.npy`,
+    `coord_crs`/`dst_crs` EPSG:28992 → vierkante pixels van 30 m). Mei 2025 – sep 2026, tegelwolk
+    < 15 %, één opname per overkomst (twee tegels van één overkomst telden eerst dubbel).
+    Methode: zuiver water = QA water+helder, ≥ 60 m van land; mediaan binnen 300 m min mediaan
+    op 450–1500 m, **alleen binnen hetzelfde aaneengesloten water** (`verbonden_met`).
+    **Uitkomst: 0 warmer, 3 niet te onderscheiden (Solvay Herten, twee punten Clauscentrale),
+    18 te smal.** Lessen die de methode vormden: oeverpixels lezen in de zomer warm (32 tegen
+    27–28 °C); binnen 150 m van een oeverlozing blijft na de marge niets over; en de ring nam bij
+    Solvay een plas mee — zonder de samenhangregel gaf dat +1,1 °C en "warmer", mét +0,6 °C.
+    Zomer en winter staan apart op de pagina. JSON + vensters in
+    `/mnt/nvme/geluidsmeter/data/external/satelliet/` (31 MB); de pagina leest alleen de JSON
+    (config `leefomgevinglab.satelliet.warmte_pad`). Opnieuw draaien gaat snel: vensters zijn gecachet.
+  - Open punten: EGMS (bodembeweging, registratie nodig) en Sentinel-5P (NO₂ naast E-PRTR) zijn
+    nog niet geprobeerd; een elfde signaalregel in `/toezicht` pas als een proef iets laat zien.
 - 🚧 **Indeling van het lab (`structuur.py`, `/api/structuur`, hubs `/eenheid-van-taal` `/geluid`
   `/externe-veiligheid` `/kennis`, 2026-12-10):** één bron voor de hoofdindeling Home · Eenheid van taal ·
   Water · Geluid · Externe veiligheid · Afval · Kennisbasis. Een middleware in `api.py` zet de

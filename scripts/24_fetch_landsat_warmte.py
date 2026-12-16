@@ -75,6 +75,31 @@ def kaartgrid(temp, water, zuiver, stap: int = STAP) -> tuple[list, list]:
     return t, z
 
 
+ZOMER = ("05", "06", "07", "08", "09")
+
+
+def uniek_per_overkomst(items: list[dict]) -> list[dict]:
+    """Eén opname per satelliet per dag. Bij één overkomst leveren twee aangrenzende tegels (rij
+    024 en 025) dezelfde waarneming; zonder dit telt een punt op de rand die twee keer. Bij twee
+    tegels blijft die met de minste bewolking; de volgorde van de eerste treffer blijft staan."""
+    beste: dict[tuple, dict] = {}
+    volgorde: list[tuple] = []
+    for it in items:
+        p = it["properties"]
+        k = (p.get("platform"), p["datetime"][:10])
+        if k not in beste:
+            volgorde.append(k)
+            beste[k] = it
+        elif p.get("eo:cloud_cover", 100) < beste[k]["properties"].get("eo:cloud_cover", 100):
+            beste[k] = it
+    return [beste[k] for k in volgorde]
+
+
+def _seizoen(bruikbaar: list[dict], zomer: bool) -> dict:
+    v = [m["uitkomst"]["verschil_c"] for m in bruikbaar if (m["datum"][5:7] in ZOMER) == zomer]
+    return {"n": len(v), "mediaan_c": round(float(np.median(v)), 1) if v else None}
+
+
 def punt_resultaat(punt: dict, metingen: list[dict]) -> dict:
     from leefomgevinglab.usecases.satelliet import warmte
 
@@ -88,7 +113,8 @@ def punt_resultaat(punt: dict, metingen: list[dict]) -> dict:
             "opnamen": [{"item": m["item"], "datum": m["datum"], **m["uitkomst"]} for m in bruikbaar],
             "n_opnamen": len(metingen), "n_bruikbaar": len(bruikbaar),
             "mediaan_verschil_c": round(float(np.median(verschillen)), 1) if verschillen else None,
-            "oordeel": warmte.oordeel(verschillen), "kaart": kaart}
+            "oordeel": warmte.oordeel(verschillen), "kaart": kaart,
+            "seizoen": {"zomer": _seizoen(bruikbaar, True), "winter": _seizoen(bruikbaar, False)}}
 
 
 def _get(url: str, data: bytes | None = None, pogingen: int = 3) -> bytes:
@@ -106,7 +132,8 @@ def _get(url: str, data: bytes | None = None, pogingen: int = 3) -> bytes:
 
 def _items(lon: float, lat: float) -> list[dict]:
     j = json.loads(_get(STAC, json.dumps(stac_query(lon, lat)).encode()))
-    return sorted(j.get("features", []), key=lambda it: it["properties"]["datetime"], reverse=True)
+    items = sorted(j.get("features", []), key=lambda it: it["properties"]["datetime"], reverse=True)
+    return uniek_per_overkomst(items)
 
 
 def _venster(item_id: str, bbox: tuple, cache: Path) -> np.ndarray:
@@ -156,7 +183,7 @@ def main() -> int:
             r, c = np.unravel_index(int(np.argmin(afstand)), afstand.shape)
             t, z = kaartgrid(temp, water, zuiver)
             metingen.append({"item": it["id"], "datum": it["properties"]["datetime"][:10],
-                             "uitkomst": warmte.vergelijk(temp, zuiver, afstand),
+                             "uitkomst": warmte.vergelijk(temp, zuiver, afstand, samenhang=water),
                              "kaart": {"bbox_rd": list(bbox),
                                        "punt_px": [int(r) // STAP, int(c) // STAP],
                                        "stap": STAP, "temp": t, "zuiver": z}})
@@ -170,7 +197,8 @@ def main() -> int:
          "methode": {"raster": f"RD, {PIXELS}x{PIXELS} pixels van {2 * HALVE_M // PIXELS} m",
                      "zuiver_water_marge_m": 2 * (2 * HALVE_M // PIXELS),
                      "dichtbij_m": warmte.DICHTBIJ_M, "ring_m": list(warmte.RING_M),
-                     "drempel_c": warmte.DREMPEL_C, "venster_halve_m": HALVE_M},
+                     "drempel_c": warmte.DREMPEL_C, "venster_halve_m": HALVE_M,
+                     "zelfde_water": True},
          "punten": resultaten, "samenvatting": warmte.samenvatting(resultaten)}
     uit.parent.mkdir(parents=True, exist_ok=True)
     uit.write_text(json.dumps(d, ensure_ascii=False))

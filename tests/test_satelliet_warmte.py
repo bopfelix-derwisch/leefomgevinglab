@@ -113,3 +113,29 @@ def test_lozingspunten_uit_register():
 def test_samenvatting_telt_elk_oordeel():
     s = m.samenvatting([{"oordeel": "warmer"}, {"oordeel": "te smal"}, {"oordeel": "te smal"}])
     assert s == {"warmer": 1, "niet te onderscheiden": 0, "te smal": 2}
+
+
+def test_verbonden_met_volgt_alleen_aaneengesloten_water():
+    water = np.zeros((10, 10), dtype=bool)
+    water[:, 0:3] = True                    # rivier
+    water[:, 6:9] = True                    # plas, door land gescheiden
+    start = np.zeros_like(water)
+    start[5, 1] = True
+    v = m.verbonden_met(water, start)
+    assert v[:, 0:3].all() and not v[:, 6:9].any()
+
+
+def test_ander_water_in_de_ring_telt_niet_mee():
+    # warm punt in een rivier (24 °C), een koude plas (16 °C) ernaast, gescheiden door land
+    qa = np.full((60, 60), LAND, dtype=np.uint16)
+    qa[:, 10:25] = WATER
+    qa[:, 35:55] = WATER
+    temp = np.full(qa.shape, 30.0)
+    temp[:, 10:25] = 24.0
+    temp[:, 35:55] = 16.0
+    afstand = _afstand(60, 30, 17)
+    zuiver = m.zuiver_water(qa, 2)
+    zonder = m.vergelijk(temp, zuiver, afstand)
+    met = m.vergelijk(temp, zuiver, afstand, samenhang=m.zuiver_water(qa, 0))
+    assert zonder["verschil_c"] > 1.0
+    assert met["verschil_c"] == 0.0

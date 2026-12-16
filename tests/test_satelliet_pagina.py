@@ -72,3 +72,9 @@ def test_staat_in_het_waterdossier_en_de_indeling():
 
 def test_toezicht_verwijst_naar_satelliet():
     assert 'href="/satelliet"' in (STATIC / "toezicht.html").read_text()
+
+
+def test_pagina_toont_zomer_en_winter_apart():
+    html = PAGINA.read_text()
+    assert "(p.seizoen || {}).zomer" in html and "(p.seizoen || {}).winter" in html
+    assert "alleen in de zomer" in html

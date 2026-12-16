@@ -62,3 +62,25 @@ def test_punt_resultaat_vat_de_opnamen_samen():
 def test_punt_zonder_bruikbare_opname_is_te_smal_zonder_kaart():
     r = s.punt_resultaat({"id": "y"}, [_meting("a", "2026-08-10", None)])
     assert r["oordeel"] == "te smal" and r["kaart"] is None and r["mediaan_verschil_c"] is None
+
+
+def _item(id, platform, datum, wolk):
+    return {"id": id, "properties": {"platform": platform, "datetime": datum + "T10:30:00Z",
+                                     "eo:cloud_cover": wolk}}
+
+
+def test_een_overkomst_telt_een_keer():
+    # twee tegels van dezelfde overkomst (rij 024 en 025) zijn dezelfde waarneming
+    items = [_item("LC09_197024", "landsat-9", "2025-05-11", 8.0),
+             _item("LC09_197025", "landsat-9", "2025-05-11", 3.0),
+             _item("LC08_197025", "landsat-8", "2025-05-10", 5.0)]
+    uniek = s.uniek_per_overkomst(items)
+    assert [i["id"] for i in uniek] == ["LC09_197025", "LC08_197025"]
+
+
+def test_punt_resultaat_splitst_zomer_en_winter():
+    metingen = [_meting("a", "2026-08-10", 1.6), _meting("b", "2026-07-25", 1.5),
+                _meting("c", "2026-03-03", 0.2), _meting("d", "2026-03-19", 0.4),
+                _meting("e", "2026-01-22", None)]
+    r = s.punt_resultaat({"id": "x"}, metingen)
+    assert r["seizoen"] == {"zomer": {"n": 2, "mediaan_c": 1.6}, "winter": {"n": 2, "mediaan_c": 0.3}}

@@ -174,6 +174,13 @@
     const VOLGORDE = { "warmer": 0, "niet te onderscheiden": 1, "te smal": 2 };
     let PUNTEN = [], METHODE = {};
 
+    function seizoenTekst(p) {
+      const z = (p.seizoen || {}).zomer || {}, w = (p.seizoen || {}).winter || {};
+      if (!z.n && !w.n) return "";
+      const deel = (naam, s) => naam + " " + (s.n ? getal(s.mediaan_c) + " (" + s.n + ")" : "–");
+      return deel("zomer", z) + " · " + deel("winter", w);
+    }
+
     function oordeelHtml(o) {
       const [k, tekst] = OORDEEL[o] || ["o-niet", o];
       return '<span class="oordeel ' + k + '">' + esc(tekst) + '</span>';
@@ -190,19 +197,27 @@
         (VOLGORDE[a.oordeel] - VOLGORDE[b.oordeel]) || ((b.mediaan_verschil_c ?? -99) - (a.mediaan_verschil_c ?? -99)));
       METHODE = w.methode || {};
       const s = w.samenvatting || {};
-      const opnamen = PUNTEN.reduce((n, p) => n + (p.n_opnamen || 0), 0);
+      const aantallen = PUNTEN.map(p => p.n_opnamen || 0);
+      const vanTot = Math.min(...aantallen) === Math.max(...aantallen) ? String(Math.min(...aantallen))
+        : Math.min(...aantallen) + " tot " + Math.max(...aantallen);
       status.innerHTML = esc(PUNTEN.length) + " lozingspunten met een voorschrift voor warmte of "
-        + "temperatuur, " + esc(opnamen) + " heldere Landsat-opnamen samen (minder dan "
-        + esc(w.max_wolk) + "% bewolking op de tegel), opgehaald op " + esc(w.gemaakt) + ".";
+        + "temperatuur, met per punt " + esc(vanTot) + " heldere Landsat-opnamen (minder dan "
+        + esc(w.max_wolk) + "% bewolking op de tegel, mei 2025 tot en met september 2026), "
+        + "opgehaald op " + esc(w.gemaakt) + ".";
       document.getElementById("proef-telling").innerHTML = ["warmer", "niet te onderscheiden", "te smal"]
         .map(o => '<div><b>' + esc(s[o] || 0) + '</b>' + esc(OORDEEL[o][1]) + '</div>').join("");
       document.getElementById("proef-methode").innerHTML = "<b>Zo is gerekend.</b> Per opname de "
         + "mediaan van het water binnen " + esc(METHODE.dichtbij_m) + " m van het lozingspunt, min "
         + "die van het water op " + esc((METHODE.ring_m || []).join("–")) + " m. Alleen water dat "
         + "minstens " + esc(METHODE.zuiver_water_marge_m) + " m van land ligt telt mee; oeverpixels "
-        + "lezen land mee en zijn in de zomer warm. Een punt is <b>warmer</b> als het verschil "
+        + "lezen land mee en zijn in de zomer warm. In de omgeving telt alleen water mee dat via "
+        + "water met het punt verbonden is: een plas of haven naast de rivier heeft een eigen "
+        + "temperatuur. Een punt is <b>warmer</b> als het verschil "
         + "mediaan minstens " + esc(String(METHODE.drempel_c).replace(".", ",")) + " graad is en op "
-        + "minstens de helft van de bruikbare opnamen. Minder dan drie bruikbare opnamen: <b>te smal</b>.";
+        + "minstens de helft van de bruikbare opnamen. Minder dan drie bruikbare opnamen: <b>te smal</b>. "
+        + "Twee tegels van dezelfde overkomst tellen als één opname. Zomer (mei tot en met september) "
+        + "en winter staan apart: een verschil dat alleen in de zomer optreedt, kan ook ondiep of "
+        + "stilstaand water zijn dat sneller opwarmt, terwijl een warmtelozing het hele jaar door loopt.";
       if (!PUNTEN.length) {
         document.getElementById("proef-tabel").innerHTML = '<div class="leeg">Geen lozingspunten gevonden.</div>';
         return;
@@ -214,7 +229,8 @@
           + '<span class="klein">' + esc(p.plaats) + '</span></td><td>' + esc(p.kenmerk)
           + '<span class="klein">' + esc((p.voorschriften || []).join(" · ")) + '</span></td>'
           + '<td class="getal">' + esc(p.n_bruikbaar) + ' van ' + esc(p.n_opnamen) + '</td>'
-          + '<td class="getal">' + esc(p.mediaan_verschil_c == null ? "–" : getal(p.mediaan_verschil_c) + " °C") + '</td>'
+          + '<td class="getal">' + esc(p.mediaan_verschil_c == null ? "–" : getal(p.mediaan_verschil_c) + " °C")
+          + '<span class="klein">' + esc(seizoenTekst(p)) + '</span></td>'
           + '<td>' + oordeelHtml(p.oordeel) + '</td></tr>').join("")
         + '</tbody></table></div>';
       document.querySelectorAll("#proef-tabel tbody tr").forEach(tr =>
@@ -252,6 +268,11 @@
       document.getElementById("leg-max").textContent = String(hi.toFixed(1)).replace(".", ",") + " °C";
     }
 
+    function alleenZomer(p) {
+      const z = (p.seizoen || {}).zomer || {}, w = (p.seizoen || {}).winter || {};
+      return z.n >= 2 && w.n >= 2 && z.mediaan_c >= 1 && w.mediaan_c < 1;
+    }
+
     function kies(i) {
       const p = PUNTEN[i]; if (!p) return;
       document.querySelectorAll("#proef-tabel tbody tr").forEach(tr =>
@@ -274,6 +295,8 @@
         + '<p style="margin-top:8px">Kaart: opname van ' + esc(p.kaart.datum) + '. Bij het punt '
         + esc(String(ok.dichtbij_c).replace(".", ",")) + ' °C, eromheen '
         + esc(String(ok.omgeving_c).replace(".", ",")) + ' °C, verschil ' + esc(getal(ok.verschil_c)) + ' °C.</p>'
+        + '<p>Mediaan verschil per seizoen, met het aantal opnamen: ' + esc(seizoenTekst(p)) + '.'
+        + (alleenZomer(p) ? ' <b>Alleen in de zomer warmer</b>: dat kan ook ondiep of stilstaand water zijn.' : '') + '</p>'
         + '<ul>' + (p.opnamen || []).map(o => '<li><span class="getal">' + esc(o.datum) + ' · '
           + esc(getal(o.verschil_c)) + ' °C</span><br><code>' + esc(o.item) + '</code></li>').join("") + '</ul>';
     }

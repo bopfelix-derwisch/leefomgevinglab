@@ -23,6 +23,14 @@ er bij alle 21 punten binnen 150 m geen zuiver water over (proef op drie opnamen
 1500 m. Een pluim die kleiner is dan 300 m verdunt daardoor in de mediaan: het verschil is eerder
 te klein dan te groot.
 
+**Hetzelfde water.** De ring rond een punt kan ander water raken: een plas naast de rivier, een
+haven, een kanaal. Dat water heeft een eigen temperatuur, en het verschil zegt dan iets over
+rivier tegen plas, niet over de lozing. Bij Solvay in Herten gaf de ring zonder deze correctie
++1,1 °C (en het oordeel "warmer"); alleen binnen het water dat met het punt verbonden is +0,6 °C.
+`vergelijk(..., samenhang=...)` telt daarom in de ring alleen water mee dat via water met de
+pixels bij het punt verbonden is. De samenhang komt uit het niet-geërodeerde watermasker: de
+marge van 60 m knipt een rivier anders op elke smalle plek door.
+
 **Raster.** Het script vraagt het venster op in RD (EPSG:28992), 3000 bij 3000 m in 100 bij 100
 pixels van 30 m. Afstanden zijn dan gewoon meters (`afstanden_rd`), en de marge van 2 pixels is
 in elke richting 60 m.
@@ -76,13 +84,32 @@ def afstanden_rd(shape: tuple, bbox_rd: tuple, punt_rd: tuple) -> np.ndarray:
     return np.hypot(x - punt_rd[0], y - punt_rd[1])
 
 
+def verbonden_met(water: np.ndarray, start: np.ndarray) -> np.ndarray:
+    """De waterpixels die via water (boven, onder, links, rechts) met `start` verbonden zijn."""
+    water = np.asarray(water, dtype=bool)
+    bereikt = water & np.asarray(start, dtype=bool)
+    while True:
+        groei = bereikt.copy()
+        groei[1:, :] |= bereikt[:-1, :]
+        groei[:-1, :] |= bereikt[1:, :]
+        groei[:, 1:] |= bereikt[:, :-1]
+        groei[:, :-1] |= bereikt[:, 1:]
+        groei &= water
+        if (groei == bereikt).all():
+            return bereikt
+        bereikt = groei
+
+
 def vergelijk(temp, water, afstand, dichtbij_m=DICHTBIJ_M, ring_m=RING_M, min_dicht=3,
-              min_ring=30) -> dict | None:
+              min_ring=30, samenhang=None) -> dict | None:
     """Mediaan zuiver water binnen `dichtbij_m` min mediaan zuiver water in de ring; `None` als
-    een van beide te weinig pixels heeft."""
+    een van beide te weinig pixels heeft. Met `samenhang` (een watermasker) telt in de ring alleen
+    water mee dat via dat masker met de pixels bij het punt verbonden is."""
     geldig = np.asarray(water, dtype=bool) & np.isfinite(temp)
     dicht = geldig & (afstand <= dichtbij_m)
     ring = geldig & (afstand > ring_m[0]) & (afstand <= ring_m[1])
+    if samenhang is not None:
+        ring &= verbonden_met(samenhang, dicht)
     n_dicht, n_ring = int(dicht.sum()), int(ring.sum())
     if n_dicht < min_dicht or n_ring < min_ring:
         return None
