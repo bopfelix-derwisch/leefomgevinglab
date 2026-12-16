@@ -130,7 +130,7 @@
       <div class="kaartvak">
         <canvas id="kaart" width="400" height="400" aria-label="Temperatuur van het water rond het lozingspunt"></canvas>
         <div class="legenda"><span id="leg-min"></span><span class="schaal"></span><span id="leg-max"></span></div>
-        <div class="noot" style="margin-top:8px">Licht: water dat meetelt (minstens 60 m van land).
+        <div class="noot" style="margin-top:8px">Licht: water op minstens 60 m van land.
           Gedempt: oeverpixels, die land meelezen. Kruis: het lozingspunt; cirkels op 300, 450 en
           1500 m.</div>
       </div>
@@ -149,8 +149,9 @@
       maar op 34 dagen minder dan 20% bewolking: een steekproef, geen bewaking. Radar heeft dit
       probleem niet.</div>
     <div class="noot"><b>Resolutie.</b> Thermische pixels zijn 100 m; de Maas is op veel plekken
-      100 tot 150 m breed. Een lozingspunt ligt aan de oever, en pas zo'n 60 m uit de oever leest
-      een pixel alleen water.</div>
+      100 tot 150 m breed. Een lozingspunt ligt meestal aan de oever. Vanaf zo'n 60 m uit de oever
+      leest een pixel vooral water, maar in de zomer is water dicht bij de oever nog enkele tienden
+      van een graad warmer.</div>
     <div class="noot"><b>Moment.</b> Eén opname rond half elf 's ochtends, terwijl een lozing kan
       wisselen met de bedrijfsvoering.</div>
     <div class="noot"><b>Nauwkeurigheid.</b> De absolute temperatuur is op 1 à 2 graden; het
@@ -210,7 +211,9 @@
         + "mediaan van het water binnen " + esc(METHODE.dichtbij_m) + " m van het lozingspunt, min "
         + "die van het water op " + esc((METHODE.ring_m || []).join("–")) + " m. Alleen water dat "
         + "minstens " + esc(METHODE.zuiver_water_marge_m) + " m van land ligt telt mee; oeverpixels "
-        + "lezen land mee en zijn in de zomer warm. In de omgeving telt alleen water mee dat via "
+        + "lezen land mee en zijn in de zomer warm. Ook daarna is water dicht bij de oever in de zomer "
+        + "nog enkele tienden van een graad warmer, dus elke pixel bij het punt wordt vergeleken met "
+        + "water in de ring op dezelfde afstand tot land. In de omgeving telt alleen water mee dat via "
         + "water met het punt verbonden is: een plas of haven naast de rivier heeft een eigen "
         + "temperatuur. Een punt is <b>warmer</b> als het verschil "
         + "mediaan minstens " + esc(String(METHODE.drempel_c).replace(".", ",")) + " graad is en op "
@@ -281,24 +284,37 @@
       const paneel = document.getElementById("paneel");
       const kop = '<h4>' + esc(p.naam) + '</h4><div>' + esc(p.plaats) + ' · ' + esc(p.kenmerk) + '</div>'
         + '<div>' + esc((p.voorschriften || []).join(" · ")) + '</div>';
+      const onbruikbaar = (p.onbruikbaar || []).length
+        ? '<p style="margin-top:10px"><b>Niet bruikbaar (' + esc(p.onbruikbaar.length) + ')</b></p><ul>'
+          + p.onbruikbaar.map(o => '<li><span class="getal">' + esc(o.datum) + '</span> · ' + esc(o.reden)
+            + '<br><code>' + esc(o.item) + '</code></li>').join("") + '</ul>'
+        : '';
       if (!p.kaart) {
         document.querySelector(".kaartvak").hidden = true;
-        paneel.innerHTML = kop + '<div class="leeg" style="margin-top:10px">Geen bruikbare opname: '
-          + 'binnen ' + esc(METHODE.dichtbij_m) + ' m van dit lozingspunt ligt op geen enkele heldere '
-          + 'opname genoeg water dat ver genoeg van land ligt.</div>';
+        paneel.innerHTML = kop + '<div class="leeg" style="margin-top:10px">Geen bruikbare opname en '
+          + 'geen opname met water rond dit punt.</div>' + onbruikbaar;
         return;
       }
       document.querySelector(".kaartvak").hidden = false;
       tekenKaart(p.kaart);
+      if (!p.kaart.bruikbaar) {
+        paneel.innerHTML = kop + '<div class="leeg" style="margin-top:10px">Geen bruikbare opname: '
+          + esc(p.reden || p.kaart.reden) + '.</div>'
+          + '<p style="margin-top:8px">Kaart: de opname met het meeste water, van ' + esc(p.kaart.datum)
+          + ' (' + esc(p.kaart.reden) + ').</p>' + onbruikbaar;
+        return;
+      }
       const ok = (p.opnamen || []).find(o => o.item === p.kaart.item) || {};
       paneel.innerHTML = kop
         + '<p style="margin-top:8px">Kaart: opname van ' + esc(p.kaart.datum) + '. Bij het punt '
-        + esc(String(ok.dichtbij_c).replace(".", ",")) + ' °C, eromheen '
+        + esc(String(ok.dichtbij_c).replace(".", ",")) + ' °C, eromheen op dezelfde afstand tot land '
         + esc(String(ok.omgeving_c).replace(".", ",")) + ' °C, verschil ' + esc(getal(ok.verschil_c)) + ' °C.</p>'
         + '<p>Mediaan verschil per seizoen, met het aantal opnamen: ' + esc(seizoenTekst(p)) + '.'
         + (alleenZomer(p) ? ' <b>Alleen in de zomer warmer</b>: dat kan ook ondiep of stilstaand water zijn.' : '') + '</p>'
+        + '<p style="margin-top:10px"><b>Bruikbaar (' + esc((p.opnamen || []).length) + ')</b></p>'
         + '<ul>' + (p.opnamen || []).map(o => '<li><span class="getal">' + esc(o.datum) + ' · '
-          + esc(getal(o.verschil_c)) + ' °C</span><br><code>' + esc(o.item) + '</code></li>').join("") + '</ul>';
+          + esc(getal(o.verschil_c)) + ' °C</span><br><code>' + esc(o.item) + '</code></li>').join("") + '</ul>'
+        + onbruikbaar;
     }
 
     function toonLijst(d) {

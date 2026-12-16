@@ -31,6 +31,13 @@ rivier tegen plas, niet over de lozing. Bij Solvay in Herten gaf de ring zonder 
 pixels bij het punt verbonden is. De samenhang komt uit het niet-geërodeerde watermasker: de
 marge van 60 m knipt een rivier anders op elke smalle plek door.
 
+**Dezelfde afstand tot land.** Ook voorbij de marge is water in de zomer nog warmer naarmate het
+dichter bij de oever ligt: in de opgehaalde vensters op 60 m van land mediaan +0,5 °C, op 150 m
+nog +0,1 °C tegen het water midden op de rivier (eindreview). De pixels bij een lozingspunt liggen
+juist bijna allemaal op die rand, de ring voor de helft verder weg. Met `landafstand` vergelijkt
+`vergelijk` daarom gelijk met gelijk: de omgeving van elke pixel bij het punt is de mediaan van de
+ring op dezelfde afstand tot land (`landafstand_px`, in pixels van 30 m).
+
 **Raster.** Het script vraagt het venster op in RD (EPSG:28992), 3000 bij 3000 m in 100 bij 100
 pixels van 30 m. Afstanden zijn dan gewoon meters (`afstanden_rd`), en de marge van 2 pixels is
 in elke richting 60 m.
@@ -44,6 +51,8 @@ OFFSET_K = 149.0
 DREMPEL_C = 1.0
 DICHTBIJ_M = 300
 RING_M = (450, 1500)
+MARGE_M = 60
+MIN_PER_NIVEAU = 5
 OORDELEN = ("warmer", "niet te onderscheiden", "te smal")
 
 
@@ -71,6 +80,23 @@ def zuiver_water(qa: np.ndarray, marge_px: int = 2) -> np.ndarray:
         for dc in range(2 * k + 1):
             uit &= pad[dr:dr + h, dc:dc + w]
     return uit
+
+
+def landafstand_px(qa: np.ndarray, max_px: int = 8) -> np.ndarray:
+    """Per waterpixel (water en helder) hoeveel pixels het minstens van land ligt, tot `max_px`;
+    -1 voor land. Anders dan bij `zuiver_water` telt de rand van het venster hier niet als land:
+    water dat tot de rand doorloopt, loopt daarbuiten meestal ook door."""
+    basis = zuiver_water(qa, 0)
+    h, w = basis.shape
+    niveau = np.where(basis, 0, -1)
+    for k in range(1, max_px + 1):
+        pad = np.pad(basis, k, mode="edge")
+        over = np.ones_like(basis)
+        for dr in range(2 * k + 1):
+            for dc in range(2 * k + 1):
+                over &= pad[dr:dr + h, dc:dc + w]
+        niveau[over] = k
+    return niveau
 
 
 def afstanden_rd(shape: tuple, bbox_rd: tuple, punt_rd: tuple) -> np.ndarray:
@@ -101,15 +127,33 @@ def verbonden_met(water: np.ndarray, start: np.ndarray) -> np.ndarray:
 
 
 def vergelijk(temp, water, afstand, dichtbij_m=DICHTBIJ_M, ring_m=RING_M, min_dicht=3,
-              min_ring=30, samenhang=None) -> dict | None:
+              min_ring=30, samenhang=None, landafstand=None) -> dict | None:
     """Mediaan zuiver water binnen `dichtbij_m` min mediaan zuiver water in de ring; `None` als
     een van beide te weinig pixels heeft. Met `samenhang` (een watermasker) telt in de ring alleen
-    water mee dat via dat masker met de pixels bij het punt verbonden is."""
+    water mee dat via dat masker met de pixels bij het punt verbonden is. Met `landafstand`
+    (`landafstand_px`) is de omgeving de mediaan, over de pixels bij het punt, van de ring op
+    dezelfde afstand tot land; pixels op een afstand waarvoor de ring minder dan
+    `MIN_PER_NIVEAU` pixels heeft, vallen weg."""
     geldig = np.asarray(water, dtype=bool) & np.isfinite(temp)
     dicht = geldig & (afstand <= dichtbij_m)
     ring = geldig & (afstand > ring_m[0]) & (afstand <= ring_m[1])
     if samenhang is not None:
         ring &= verbonden_met(samenhang, dicht)
+    if landafstand is not None:
+        referentie = {}
+        for niveau in np.unique(landafstand[dicht]):
+            r = ring & (landafstand == niveau)
+            if r.sum() >= MIN_PER_NIVEAU:
+                referentie[int(niveau)] = (float(np.median(temp[r])), int(r.sum()))
+        dicht = dicht & np.isin(landafstand, list(referentie))
+        n_dicht = int(dicht.sum())
+        n_ring = sum(n for _, n in referentie.values())
+        if n_dicht < min_dicht or n_ring < min_ring:
+            return None
+        d = float(np.median(temp[dicht]))
+        o = float(np.median([referentie[int(n)][0] for n in landafstand[dicht]]))
+        return {"dichtbij_c": round(d, 1), "omgeving_c": round(o, 1),
+                "verschil_c": round(d - o, 1), "n_dicht": n_dicht, "n_ring": n_ring}
     n_dicht, n_ring = int(dicht.sum()), int(ring.sum())
     if n_dicht < min_dicht or n_ring < min_ring:
         return None
@@ -117,6 +161,17 @@ def vergelijk(temp, water, afstand, dichtbij_m=DICHTBIJ_M, ring_m=RING_M, min_di
     o = float(np.median(temp[ring]))
     return {"dichtbij_c": round(d, 1), "omgeving_c": round(o, 1), "verschil_c": round(d - o, 1),
             "n_dicht": n_dicht, "n_ring": n_ring}
+
+
+def reden_onbruikbaar(temp, water, afstand, basis, dichtbij_m=DICHTBIJ_M, min_dicht=3,
+                      marge_m=MARGE_M) -> str:
+    """Waarom `vergelijk` voor deze opname `None` gaf, in woorden voor de pagina."""
+    geldig = np.isfinite(temp)
+    if not (np.asarray(basis, dtype=bool) & geldig & (afstand <= dichtbij_m)).any():
+        return f"geen water binnen {dichtbij_m} m"
+    if (np.asarray(water, dtype=bool) & geldig & (afstand <= dichtbij_m)).sum() < min_dicht:
+        return f"geen water op {marge_m} m van land binnen {dichtbij_m} m"
+    return "te weinig vergelijkbaar water eromheen"
 
 
 def oordeel(verschillen: list[float]) -> str:

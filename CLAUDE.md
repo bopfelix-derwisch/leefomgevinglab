@@ -278,12 +278,18 @@ C922 USB-mic (plughw:CARD=Webcam,DEV=0)
     data-API levert een venster als `.npy` (`/item/bbox/{rd-bbox}/100x100.npy`,
     `coord_crs`/`dst_crs` EPSG:28992 → vierkante pixels van 30 m). Mei 2025 – sep 2026, tegelwolk
     < 15 %, één opname per overkomst (twee tegels van één overkomst telden eerst dubbel).
-    Methode: zuiver water = QA water+helder, ≥ 60 m van land; mediaan binnen 300 m min mediaan
-    op 450–1500 m, **alleen binnen hetzelfde aaneengesloten water** (`verbonden_met`).
-    **Uitkomst: 0 warmer, 3 niet te onderscheiden (Solvay Herten, twee punten Clauscentrale),
-    18 te smal.** Lessen die de methode vormden: oeverpixels lezen in de zomer warm (32 tegen
-    27–28 °C); binnen 150 m van een oeverlozing blijft na de marge niets over; en de ring nam bij
-    Solvay een plas mee — zonder de samenhangregel gaf dat +1,1 °C en "warmer", mét +0,6 °C.
+    Methode: zuiver water = QA water+helder, ≥ 60 m van land; mediaan binnen 300 m min de ring
+    op 450–1500 m, **alleen binnen hetzelfde aaneengesloten water** (`verbonden_met`) en **op
+    dezelfde afstand tot land** (`landafstand_px`). Per opname die niet bruikbaar is een reden
+    (geen water / geen water op 60 m van land / te weinig vergelijkbaar water); bij "te smal"
+    toont de pagina de opname met het meeste water.
+    **Uitkomst: 0 warmer, 3 niet te onderscheiden (Solvay Herten +0,5 °C, twee punten
+    Clauscentrale +0,2 en +0,5 °C), 18 te smal** (12× geen water op 60 m van land, 6× helemaal
+    geen water binnen 300 m). Lessen die de methode vormden: oeverpixels lezen in de zomer warm
+    (32 tegen 27–28 °C); ook voorbij de marge is water op 60 m van land 's zomers nog ~+0,5 °C
+    (eindreview, gemeten in de vensters); binnen 150 m van een oeverlozing blijft na de marge
+    niets over; en de ring nam bij Solvay een plas mee — zonder de samenhangregel +1,1 °C en
+    "warmer".
     Zomer en winter staan apart op de pagina. JSON + vensters in
     `/mnt/nvme/geluidsmeter/data/external/satelliet/` (31 MB); de pagina leest alleen de JSON
     (config `leefomgevinglab.satelliet.warmte_pad`). Opnieuw draaien gaat snel: vensters zijn gecachet.

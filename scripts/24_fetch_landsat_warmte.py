@@ -103,14 +103,28 @@ def _seizoen(bruikbaar: list[dict], zomer: bool) -> dict:
 def punt_resultaat(punt: dict, metingen: list[dict]) -> dict:
     from leefomgevinglab.usecases.satelliet import warmte
 
+    from collections import Counter
+
     bruikbaar = [m for m in metingen if m["uitkomst"]]
+    rest = [m for m in metingen if not m["uitkomst"]]
     verschillen = [m["uitkomst"]["verschil_c"] for m in bruikbaar]
     kaart = None
     if bruikbaar:
         beste = max(bruikbaar, key=lambda m: (m["uitkomst"]["n_ring"], m["datum"]))
-        kaart = {"item": beste["item"], "datum": beste["datum"], **beste["kaart"]}
+        kaart = {"item": beste["item"], "datum": beste["datum"], "bruikbaar": True, **beste["kaart"]}
+    elif rest:
+        # geen bruikbare opname: laat dan de opname met het meeste water zien, zodat te zien is
+        # waarom het punt te smal is
+        def n_water(m):
+            return sum(v is not None for rij in m["kaart"]["temp"] for v in rij)
+        beste = max(rest, key=lambda m: (n_water(m), m["datum"]))
+        kaart = {"item": beste["item"], "datum": beste["datum"], "bruikbaar": False,
+                 "reden": beste.get("reden"), **beste["kaart"]}
+    redenen = Counter(m.get("reden") for m in rest if m.get("reden"))
     return {**punt,
             "opnamen": [{"item": m["item"], "datum": m["datum"], **m["uitkomst"]} for m in bruikbaar],
+            "onbruikbaar": [{"item": m["item"], "datum": m["datum"], "reden": m.get("reden")} for m in rest],
+            "reden": redenen.most_common(1)[0][0] if redenen and not bruikbaar else None,
             "n_opnamen": len(metingen), "n_bruikbaar": len(bruikbaar),
             "mediaan_verschil_c": round(float(np.median(verschillen)), 1) if verschillen else None,
             "oordeel": warmte.oordeel(verschillen), "kaart": kaart,
@@ -180,10 +194,13 @@ def main() -> int:
             water = warmte.zuiver_water(arr[1], 0)
             zuiver = warmte.zuiver_water(arr[1], 2)
             afstand = warmte.afstanden_rd(temp.shape, bbox, punt["rd"])
+            landafstand = warmte.landafstand_px(arr[1])
             r, c = np.unravel_index(int(np.argmin(afstand)), afstand.shape)
             t, z = kaartgrid(temp, water, zuiver)
             metingen.append({"item": it["id"], "datum": it["properties"]["datetime"][:10],
-                             "uitkomst": warmte.vergelijk(temp, zuiver, afstand, samenhang=water),
+                             "uitkomst": (u := warmte.vergelijk(temp, zuiver, afstand, samenhang=water,
+                                                                landafstand=landafstand)),
+                             "reden": None if u else warmte.reden_onbruikbaar(temp, zuiver, afstand, water),
                              "kaart": {"bbox_rd": list(bbox),
                                        "punt_px": [int(r) // STAP, int(c) // STAP],
                                        "stap": STAP, "temp": t, "zuiver": z}})
@@ -198,7 +215,7 @@ def main() -> int:
                      "zuiver_water_marge_m": 2 * (2 * HALVE_M // PIXELS),
                      "dichtbij_m": warmte.DICHTBIJ_M, "ring_m": list(warmte.RING_M),
                      "drempel_c": warmte.DREMPEL_C, "venster_halve_m": HALVE_M,
-                     "zelfde_water": True},
+                     "zelfde_water": True, "zelfde_landafstand": True},
          "punten": resultaten, "samenvatting": warmte.samenvatting(resultaten)}
     uit.parent.mkdir(parents=True, exist_ok=True)
     uit.write_text(json.dumps(d, ensure_ascii=False))

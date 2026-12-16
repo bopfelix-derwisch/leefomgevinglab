@@ -39,13 +39,14 @@ def test_kaartgrid_toont_water_en_markeert_zuiver_water():
     assert t == [[20.0, None], [21.0, 22.0]] and z == [[0, 0], [1, 0]]
 
 
-def _meting(item, datum, verschil, n_ring=50):
+def _meting(item, datum, verschil, n_ring=50, reden="geen water binnen 300 m", temp=None):
     uitkomst = None if verschil is None else {
         "dichtbij_c": 20 + verschil, "omgeving_c": 20.0, "verschil_c": verschil,
         "n_dicht": 5, "n_ring": n_ring}
     return {"item": item, "datum": datum, "uitkomst": uitkomst,
+            "reden": None if verschil is not None else reden,
             "kaart": {"bbox_rd": [0, 0, 1, 1], "punt_px": [1, 1], "stap": 2,
-                      "temp": [[20.0]], "zuiver": [[1]]}}
+                      "temp": temp or [[20.0]], "zuiver": [[1]]}}
 
 
 def test_punt_resultaat_vat_de_opnamen_samen():
@@ -59,9 +60,22 @@ def test_punt_resultaat_vat_de_opnamen_samen():
     assert r["kaart"]["item"] == "b" and r["kaart"]["datum"] == "2026-07-25"
 
 
-def test_punt_zonder_bruikbare_opname_is_te_smal_zonder_kaart():
-    r = s.punt_resultaat({"id": "y"}, [_meting("a", "2026-08-10", None)])
-    assert r["oordeel"] == "te smal" and r["kaart"] is None and r["mediaan_verschil_c"] is None
+def test_punt_resultaat_bewaart_ook_de_onbruikbare_opnamen():
+    r = s.punt_resultaat({"id": "x"}, [_meting("a", "2026-08-10", 1.5),
+                                       _meting("d", "2026-03-03", None, reden="te weinig vergelijkbaar water eromheen")])
+    assert r["onbruikbaar"] == [{"item": "d", "datum": "2026-03-03",
+                                 "reden": "te weinig vergelijkbaar water eromheen"}]
+    assert r["kaart"]["bruikbaar"] is True
+
+
+def test_punt_zonder_bruikbare_opname_krijgt_de_kaart_met_het_meeste_water():
+    r = s.punt_resultaat({"id": "y"}, [
+        _meting("a", "2026-08-10", None, temp=[[20.0, None], [None, None]]),
+        _meting("b", "2026-07-25", None, temp=[[20.0, 21.0], [22.0, None]]),
+        _meting("c", "2026-05-22", None, reden="geen water op 60 m van land binnen 300 m")])
+    assert r["oordeel"] == "te smal" and r["mediaan_verschil_c"] is None
+    assert r["kaart"]["item"] == "b" and r["kaart"]["bruikbaar"] is False
+    assert r["reden"] == "geen water binnen 300 m"          # de meest voorkomende reden
 
 
 def _item(id, platform, datum, wolk):

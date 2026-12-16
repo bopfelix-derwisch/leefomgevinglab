@@ -78,3 +78,14 @@ def test_pagina_toont_zomer_en_winter_apart():
     html = PAGINA.read_text()
     assert "(p.seizoen || {}).zomer" in html and "(p.seizoen || {}).winter" in html
     assert "alleen in de zomer" in html
+
+
+def test_pagina_toont_onbruikbare_opnamen_en_een_kaart_bij_te_smal():
+    html = PAGINA.read_text()
+    assert "Niet bruikbaar" in html and "met het meeste water" in html and "p.onbruikbaar" in html
+
+
+def test_pagina_belooft_geen_zuiver_water_en_noemt_de_landafstand():
+    html = PAGINA.read_text()
+    assert "leest een pixel alleen water" not in html
+    assert "dezelfde afstand tot land" in html
