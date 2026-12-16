@@ -46,13 +46,17 @@ from collections import Counter
 
 import numpy as np
 
+from .vergelijking import (MIN_PER_NIVEAU, afstanden_rd, erodeer, landafstand_masker,  # noqa: F401
+                           verbonden_met)
+from .vergelijking import reden_onbruikbaar as _reden
+from .vergelijking import vergelijk as _vergelijk
+
 SCHAAL = 0.00341802          # Landsat Collection 2 Level-2, band ST_B10 (lwir11)
 OFFSET_K = 149.0
 DREMPEL_C = 1.0
 DICHTBIJ_M = 300
 RING_M = (450, 1500)
 MARGE_M = 60
-MIN_PER_NIVEAU = 5
 OORDELEN = ("warmer", "niet te onderscheiden", "te smal")
 
 
@@ -68,110 +72,24 @@ def zuiver_water(qa: np.ndarray, marge_px: int = 2) -> np.ndarray:
     """Water (QA-bit 7) dat helder is (bit 6) en geen land binnen `marge_px` pixels heeft. De rand
     van het venster telt als land: wat erachter ligt, is onbekend."""
     qa = np.asarray(qa).astype(np.int64)
-    basis = (((qa >> 7) & 1) == 1) & (((qa >> 6) & 1) == 1)
-    if marge_px <= 0:
-        return basis
-    h, w = basis.shape
-    k = marge_px
-    pad = np.zeros((h + 2 * k, w + 2 * k), dtype=bool)
-    pad[k:k + h, k:k + w] = basis
-    uit = np.ones_like(basis)
-    for dr in range(2 * k + 1):
-        for dc in range(2 * k + 1):
-            uit &= pad[dr:dr + h, dc:dc + w]
-    return uit
+    return erodeer((((qa >> 7) & 1) == 1) & (((qa >> 6) & 1) == 1), marge_px)
 
 
 def landafstand_px(qa: np.ndarray, max_px: int = 8) -> np.ndarray:
-    """Per waterpixel (water en helder) hoeveel pixels het minstens van land ligt, tot `max_px`;
-    -1 voor land. Anders dan bij `zuiver_water` telt de rand van het venster hier niet als land:
-    water dat tot de rand doorloopt, loopt daarbuiten meestal ook door."""
-    basis = zuiver_water(qa, 0)
-    h, w = basis.shape
-    niveau = np.where(basis, 0, -1)
-    for k in range(1, max_px + 1):
-        pad = np.pad(basis, k, mode="edge")
-        over = np.ones_like(basis)
-        for dr in range(2 * k + 1):
-            for dc in range(2 * k + 1):
-                over &= pad[dr:dr + h, dc:dc + w]
-        niveau[over] = k
-    return niveau
-
-
-def afstanden_rd(shape: tuple, bbox_rd: tuple, punt_rd: tuple) -> np.ndarray:
-    """Afstand in meters van elk pixelmidden tot `punt_rd`; `bbox_rd` is minx, miny, maxx, maxy
-    van het venster in RD. Rij 0 is de noordrand."""
-    h, w = shape
-    minx, miny, maxx, maxy = bbox_rd
-    rr, cc = np.mgrid[0:h, 0:w]
-    x = minx + (cc + 0.5) / w * (maxx - minx)
-    y = maxy - (rr + 0.5) / h * (maxy - miny)
-    return np.hypot(x - punt_rd[0], y - punt_rd[1])
-
-
-def verbonden_met(water: np.ndarray, start: np.ndarray) -> np.ndarray:
-    """De waterpixels die via water (boven, onder, links, rechts) met `start` verbonden zijn."""
-    water = np.asarray(water, dtype=bool)
-    bereikt = water & np.asarray(start, dtype=bool)
-    while True:
-        groei = bereikt.copy()
-        groei[1:, :] |= bereikt[:-1, :]
-        groei[:-1, :] |= bereikt[1:, :]
-        groei[:, 1:] |= bereikt[:, :-1]
-        groei[:, :-1] |= bereikt[:, 1:]
-        groei &= water
-        if (groei == bereikt).all():
-            return bereikt
-        bereikt = groei
+    """`vergelijking.landafstand_masker` op het Landsat-watermasker (water en helder)."""
+    return landafstand_masker(zuiver_water(qa, 0), max_px)
 
 
 def vergelijk(temp, water, afstand, dichtbij_m=DICHTBIJ_M, ring_m=RING_M, min_dicht=3,
               min_ring=30, samenhang=None, landafstand=None) -> dict | None:
-    """Mediaan zuiver water binnen `dichtbij_m` min mediaan zuiver water in de ring; `None` als
-    een van beide te weinig pixels heeft. Met `samenhang` (een watermasker) telt in de ring alleen
-    water mee dat via dat masker met de pixels bij het punt verbonden is. Met `landafstand`
-    (`landafstand_px`) is de omgeving de mediaan, over de pixels bij het punt, van de ring op
-    dezelfde afstand tot land; pixels op een afstand waarvoor de ring minder dan
-    `MIN_PER_NIVEAU` pixels heeft, vallen weg."""
-    geldig = np.asarray(water, dtype=bool) & np.isfinite(temp)
-    dicht = geldig & (afstand <= dichtbij_m)
-    ring = geldig & (afstand > ring_m[0]) & (afstand <= ring_m[1])
-    if samenhang is not None:
-        ring &= verbonden_met(samenhang, dicht)
-    if landafstand is not None:
-        referentie = {}
-        for niveau in np.unique(landafstand[dicht]):
-            r = ring & (landafstand == niveau)
-            if r.sum() >= MIN_PER_NIVEAU:
-                referentie[int(niveau)] = (float(np.median(temp[r])), int(r.sum()))
-        dicht = dicht & np.isin(landafstand, list(referentie))
-        n_dicht = int(dicht.sum())
-        n_ring = sum(n for _, n in referentie.values())
-        if n_dicht < min_dicht or n_ring < min_ring:
-            return None
-        d = float(np.median(temp[dicht]))
-        o = float(np.median([referentie[int(n)][0] for n in landafstand[dicht]]))
-        return {"dichtbij_c": round(d, 1), "omgeving_c": round(o, 1),
-                "verschil_c": round(d - o, 1), "n_dicht": n_dicht, "n_ring": n_ring}
-    n_dicht, n_ring = int(dicht.sum()), int(ring.sum())
-    if n_dicht < min_dicht or n_ring < min_ring:
-        return None
-    d = float(np.median(temp[dicht]))
-    o = float(np.median(temp[ring]))
-    return {"dichtbij_c": round(d, 1), "omgeving_c": round(o, 1), "verschil_c": round(d - o, 1),
-            "n_dicht": n_dicht, "n_ring": n_ring}
+    """`vergelijking.vergelijk` met de afstanden van de warmteproef, in °C (`_c`)."""
+    return _vergelijk(temp, water, afstand, dichtbij_m, ring_m, min_dicht, min_ring,
+                      samenhang, landafstand, achtervoegsel="_c")
 
 
 def reden_onbruikbaar(temp, water, afstand, basis, dichtbij_m=DICHTBIJ_M, min_dicht=3,
                       marge_m=MARGE_M) -> str:
-    """Waarom `vergelijk` voor deze opname `None` gaf, in woorden voor de pagina."""
-    geldig = np.isfinite(temp)
-    if not (np.asarray(basis, dtype=bool) & geldig & (afstand <= dichtbij_m)).any():
-        return f"geen water binnen {dichtbij_m} m"
-    if (np.asarray(water, dtype=bool) & geldig & (afstand <= dichtbij_m)).sum() < min_dicht:
-        return f"geen water op {marge_m} m van land binnen {dichtbij_m} m"
-    return "te weinig vergelijkbaar water eromheen"
+    return _reden(temp, water, afstand, basis, dichtbij_m, marge_m, min_dicht)
 
 
 def oordeel(verschillen: list[float]) -> str:
@@ -190,12 +108,14 @@ def _getal(w) -> str:
     return str(w)
 
 
-def lozingspunten(register: list[dict], ids: list[str]) -> list[dict]:
-    """Eén punt per vestiging en meetpunt (`rd`) met een voorschrift voor Warmte of Temperatuur."""
+def lozingspunten(register: list[dict], ids: list[str],
+                  parameters: tuple = ("warmte", "temperatuur")) -> list[dict]:
+    """Eén punt per vestiging en meetpunt (`rd`) met een voorschrift voor een van `parameters`
+    (standaard Warmte of Temperatuur)."""
     punten: dict[tuple, dict] = {}
     for v, vid in zip(register, ids):
         for s in v.get("voorschriften", []):
-            if (s.get("parameter") or "").strip().lower() not in ("warmte", "temperatuur"):
+            if (s.get("parameter") or "").strip().lower() not in parameters:
                 continue
             rd = s.get("rd")
             if not rd or len(rd) != 2 or any(x in (None, "") for x in rd):
