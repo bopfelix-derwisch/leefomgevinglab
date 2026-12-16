@@ -1,17 +1,24 @@
-# Van bovenaf — satellietdata voor toezichtsignalen (ontwerp)
+# Satelliet en toezicht — open satellietdata voor toezichtsignalen (ontwerp)
 
 ## Waarom
 Het lab kent voor een lozing wat **mag** (de vergunning in de Atlas voor een Schone Maas) en wat
 is **gemeld** (E-PRTR), maar niet wat er **gebeurt** op het water zelf, behalve via meetpunten
-van het waterkwaliteitsportaal. Rijkswaterstaat zet in een plaat van 15 december 2026 ("Wat zien
-we van bovenaf?") 68 signalen in acht thema's op een rij die met satellietbeelden en luchtfoto's
-te zien zouden zijn. De vraag: wat daarvan lukt met **open** Copernicus- en Landsat-data, en
-levert dat een bruikbaar toezichtsignaal op?
+van het waterkwaliteitsportaal. Rijkswaterstaat verkent hoe satellietbeelden en luchtfoto's beheer
+en handhaving kunnen helpen; een interne plaat daarover was de aanleiding. De vraag: wat lukt met
+**open** Copernicus- en Landsat-data, en levert dat een bruikbaar toezichtsignaal op?
+
+**Besluit (Bob, 2026-12-16): de plaat niet letterlijk overnemen, wel in de geest.** De pagina
+heeft een eigen indeling in eigen woorden, geordend naar de thema's van dit lab; geen lijst,
+telling, themanamen of kopregels van de plaat, en geen verwijzing ernaar. Wel publieke bronnen van
+Rijkswaterstaat over satellietgebruik.
 
 ## Doelen
-1. **De 68 signalen tegen open bronnen.** Per signaal: thema, welke open bron het zou kunnen zien
-   (Sentinel-1/-2/-3/-5P, Landsat, EGMS, AHN/luchtfoto PDOK), en een oordeel ja / deels / nee met
-   de reden (resolutie, herhaling, wolken). Gemarkeerd als lezing van het lab.
+1. **Wat de satelliet kan zien, in de indeling van dit lab.** Een eigen lijst van soorten
+   waarnemingen, gegroepeerd naar de thema's van het lab (water, bodem en dijken, ruimtegebruik,
+   lucht, calamiteiten). Per waarneming: welke open bron het zou kunnen zien (Sentinel-1/-2/-3/-5P,
+   Landsat, EGMS, AHN/luchtfoto PDOK), een oordeel ja / deels / nee met de reden (resolutie,
+   herhaling, wolken), en welke vraag van het vraagaanzicht het raakt (gebeurt / gemeld).
+   Gemarkeerd als lezing van het lab.
 2. **Proef warmtelozing.** Voor elk lozingspunt in het Maas-register met een voorschrift voor
    Warmte of Temperatuur (live: 21 punten, op het punt `rd` van het voorschrift): is het water
    daar op heldere Landsat-opnamen warmer dan het water eromheen?
@@ -46,8 +53,8 @@ levert dat een bruikbaar toezichtsignaal op?
   pagina leest. Geen externe aanroep bij een pageview.
 
 ## Pagina
-`/satelliet`, "Van bovenaf", in de Water-tab (`water_hub`) met een link vanaf `/toezicht`.
-1. De 68 signalen per thema met bron en oordeel, en de telling.
+`/satelliet`, "Satelliet en toezicht", in de Water-tab (`water_hub`) met een link vanaf `/toezicht`.
+1. De eigen lijst per labthema met bron en oordeel, en de telling.
 2. De proef: tabel per lozingspunt (vestiging, vergunning, voorschrift, bruikbare opnamen,
    mediaan verschil, oordeel), plus een kleine temperatuurkaart van één opname voor het gekozen
    punt.
@@ -56,8 +63,8 @@ levert dat een bruikbaar toezichtsignaal op?
    wisselt, absolute nauwkeurigheid 1–2 K.
 
 ## Randvoorwaarden
-- Geen persoonsnamen op de pagina, geen link naar de plaat; de plaat heet "Rijkswaterstaat,
-  Wat zien we van bovenaf?, 15 december 2026".
+- Geen persoonsnamen op de pagina, geen verwijzing naar of citaat uit de plaat; een test bewaakt
+  dat de kopregels van de plaat niet op de pagina staan.
 - Een in de bron gemaskeerde vestigingsnaam blijft gemaskeerd.
 
 ## Overwogen aanpakken
