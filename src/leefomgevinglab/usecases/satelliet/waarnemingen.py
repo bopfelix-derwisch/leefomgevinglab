@@ -67,10 +67,11 @@ WAARNEMINGEN = [
     _w("warmte", "water", "Warm water bij een lozingspunt", ["landsat"], "deels",
        "Pixels van 100 m: alleen op breed water en bij grote lozingen te onderscheiden. Eén "
        "opname rond half elf 's ochtends, terwijl een lozing kan wisselen. Op deze pagina "
-       "getoetst."),
+       "geprobeerd."),
     _w("troebel", "water", "Troebel of verkleurd water stroomafwaarts van een lozing", ["s2"],
        "deels", "10–20 m is fijn genoeg voor de Maas, maar alleen op heldere dagen, en een "
-       "pluim is pas zichtbaar als hij groter is dan een paar pixels."),
+       "pluim is pas zichtbaar als hij groter is dan een paar pixels. Op deze pagina "
+       "geprobeerd, met een toets aan de meting van RWS bij Eijsden."),
     _w("algen", "water", "Algen in plassen en meren", ["s2", "s3"], "ja",
        "Bladgroen is goed te zien op open water; op een smalle rivier mengen oever en water."),
     _w("droogval", "water", "Droogvallende oevers en watergangen", ["s1", "s2"], "ja",

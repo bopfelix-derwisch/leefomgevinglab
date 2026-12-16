@@ -954,19 +954,34 @@ def _satelliet_warmte_pad() -> Path:
     return Path(cfg.get("warmte_pad", "/mnt/nvme/geluidsmeter/data/external/satelliet/warmte.json"))
 
 
+def _satelliet_troebel_pad() -> Path:
+    """De JSON van `scripts/25_fetch_sentinel2_troebel.py`."""
+    cfg = _config.get("leefomgevinglab", {}).get("satelliet", {})
+    return Path(cfg.get("troebel_pad", "/mnt/nvme/geluidsmeter/data/external/satelliet/troebel.json"))
+
+
+def _satelliet_proef(pad: Path) -> dict:
+    """Een proef van schijf; ontbreekt het bestand, is het onleesbaar of geen object, dan
+    `beschikbaar: false`."""
+    try:
+        d = json.loads(pad.read_text())
+    except (OSError, ValueError):
+        return {"beschikbaar": False}
+    return {"beschikbaar": True, **d} if isinstance(d, dict) else {"beschikbaar": False}
+
+
 @app.get("/api/satelliet")
 def api_satelliet():
-    """De lijst met waarnemingen en de uitkomst van de warmteproef. De proef komt uit een
-    momentopname op schijf, nooit live: ontbreekt die of is hij onleesbaar, dan zegt de API dat
-    eerlijk (`beschikbaar: false`) in plaats van te falen."""
-    try:
-        warmte = {"beschikbaar": True, **json.loads(_satelliet_warmte_pad().read_text())}
-    except (OSError, ValueError):
-        warmte = {"beschikbaar": False}
+    """De lijst met waarnemingen en de uitkomst van de twee proeven (warmte en troebel water).
+    Een proef komt uit een momentopname op schijf, nooit live: ontbreekt die of is hij
+    onleesbaar, dan zegt de API dat eerlijk (`beschikbaar: false`) in plaats van te falen, en
+    de andere proef blijft staan."""
     return {"groepen": satelliet_waarnemingen.GROEPEN,
             "waarnemingen": satelliet_waarnemingen.WAARNEMINGEN,
             "bronnen": satelliet_waarnemingen.BRONNEN,
-            "telling": satelliet_waarnemingen.telling(), "warmte": warmte}
+            "telling": satelliet_waarnemingen.telling(),
+            "warmte": _satelliet_proef(_satelliet_warmte_pad()),
+            "troebel": _satelliet_proef(_satelliet_troebel_pad())}
 
 
 @app.get("/api/toezicht/vestigingen")

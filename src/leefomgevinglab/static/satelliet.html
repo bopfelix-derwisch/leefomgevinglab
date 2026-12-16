@@ -113,33 +113,54 @@
       <h2>Wat ziet een satelliet bij een lozing?</h2>
       <p>Dit lab kent van een lozing wat <b>mag</b> (de vergunning) en wat is <b>gemeld</b>
         (E-PRTR). Een satelliet voegt een waarneming toe van wat er <b>gebeurt</b>, op het water
-        zelf. Deze pagina probeert dat uit op de vergunde warmtelozingen op de Maas, met open
-        Landsat-opnamen, en zet daarna op een rij wat open satellietdata verder kan zien.</p>
+        zelf. Deze pagina probeert dat op twee manieren bij lozingen op de Maas: warm water met
+        open Landsat-opnamen en troebel water met open Sentinel-2-opnamen. Daarna staat op een rij
+        wat open satellietdata verder kan zien.</p>
       <p>Wat dit niet doet: een lozing aan de vergunning toetsen. Het voorschrift geeft een
-        warmtevracht of een temperatuur op het meetpunt; de satelliet meet het wateroppervlak, één
-        keer rond half elf 's ochtends, in pixels van 100 m.</p>
+        warmtevracht, een temperatuur of een concentratie zwevende stof in het geloosde water; de
+        satelliet ziet het oppervlak van de rivier, één keer per overkomst, rond half elf of
+        kwart voor twaalf.</p>
     </div>
 
-    <div class="section-title">De proef: warmtelozingen op de Maas</div>
-    <div id="proef-status" class="noot">Laden…</div>
-    <div id="proef-telling" class="telling"></div>
-    <div id="proef-methode" class="noot"></div>
-    <div id="proef-tabel"></div>
-
-    <div class="kaart-grid" id="kaart-grid" hidden>
-      <div class="kaartvak">
-        <canvas id="kaart" width="400" height="400" aria-label="Temperatuur van het water rond het lozingspunt"></canvas>
-        <div class="legenda"><span id="leg-min"></span><span class="schaal"></span><span id="leg-max"></span></div>
+    <div class="section-title">Proef 1: warmtelozingen op de Maas</div>
+    <div id="w-status" class="noot">Laden…</div>
+    <div id="w-telling" class="telling"></div>
+    <div id="w-methode" class="noot"></div>
+    <div id="w-tabel"></div>
+    <div class="kaart-grid" id="w-kaart-grid" hidden>
+      <div class="kaartvak" id="w-kaartvak">
+        <canvas id="w-kaart" width="400" height="400" aria-label="Temperatuur van het water rond het lozingspunt"></canvas>
+        <div class="legenda"><span id="w-leg-min"></span><span class="schaal"></span><span id="w-leg-max"></span></div>
         <div class="noot" style="margin-top:8px">Licht: water op minstens 60 m van land.
           Gedempt: oeverpixels, die land meelezen. Kruis: het lozingspunt; cirkels op 300, 450 en
           1500 m.</div>
       </div>
-      <div class="paneel" id="paneel"></div>
+      <div class="paneel" id="w-paneel"></div>
+    </div>
+
+    <div class="section-title">Proef 2: troebel water</div>
+    <div id="t-status" class="noot">Laden…</div>
+    <div class="noot"><b>Eerst: klopt wat de satelliet ziet met een meting in het water?</b></div>
+    <div id="t-toets"></div>
+    <div class="noot" style="margin-top:14px"><b>Dan: de lozingspunten met een voorschrift voor
+      zwevende stof.</b></div>
+    <div id="t-telling" class="telling"></div>
+    <div id="t-methode" class="noot"></div>
+    <div id="t-tabel"></div>
+    <div class="kaart-grid" id="t-kaart-grid" hidden>
+      <div class="kaartvak" id="t-kaartvak">
+        <canvas id="t-kaart" width="400" height="400" aria-label="Troebelheid van het water rond het lozingspunt"></canvas>
+        <div class="legenda"><span id="t-leg-min"></span><span class="schaal"></span><span id="t-leg-max"></span></div>
+        <div class="noot" style="margin-top:8px">Licht: water op minstens 30 m van land.
+          Gedempt: oeverpixels. Kruis: het lozingspunt; cirkels op 150, 250 en 750 m.</div>
+      </div>
+      <div class="paneel" id="t-paneel"></div>
     </div>
 
     <div class="section-title">Wat open satellietdata verder kan zien</div>
     <div class="noot">Een eigen indeling naar de thema's van dit lab. Het oordeel is de lezing van
-      dit lab, geen uitkomst van een proef; alleen de warmte is hierboven echt geprobeerd.</div>
+      dit lab, geen uitkomst van een proef; alleen warmte en troebel water zijn hierboven echt
+      geprobeerd.</div>
     <div id="lijst-telling" class="telling"></div>
     <div id="groepen" class="groepen"></div>
 
@@ -148,18 +169,24 @@
       weer. Op de Sentinel-2-tegel bij Maastricht had van december 2025 tot en met november 2026
       maar op 34 dagen minder dan 20% bewolking: een steekproef, geen bewaking. Radar heeft dit
       probleem niet.</div>
-    <div class="noot"><b>Resolutie.</b> Thermische pixels zijn 100 m; de Maas is op veel plekken
-      100 tot 150 m breed. Een lozingspunt ligt meestal aan de oever. Vanaf zo'n 60 m uit de oever
-      leest een pixel vooral water, maar in de zomer is water dicht bij de oever nog enkele tienden
-      van een graad warmer.</div>
-    <div class="noot"><b>Moment.</b> Eén opname rond half elf 's ochtends, terwijl een lozing kan
-      wisselen met de bedrijfsvoering.</div>
+    <div class="noot"><b>Resolutie.</b> Thermische pixels zijn 100 m, de pixels van Sentinel-2
+      10 m; de Maas is op veel plekken 100 tot 150 m breed. Een lozingspunt ligt meestal aan de
+      oever. Vanaf zo'n 60 m uit de oever leest een thermische pixel vooral water, maar in de zomer
+      is water dicht bij de oever nog enkele tienden van een graad warmer. Bij Sentinel-2 straalt
+      land vlak naast smal water in; daarom telt water pas vanaf 30 m van land.</div>
+    <div class="noot"><b>Moment.</b> Eén opname per overkomst, terwijl een lozing kan wisselen met
+      de bedrijfsvoering.</div>
     <div class="noot"><b>Nauwkeurigheid.</b> De absolute temperatuur is op 1 à 2 graden; het
-      verschil binnen één opname is nauwkeuriger, omdat beide kanten dezelfde atmosfeer hebben.</div>
+      verschil binnen één opname is nauwkeuriger, omdat beide kanten dezelfde atmosfeer hebben.
+      De troebelheid is een schatting uit de rode band; de toets bij Eijsden laat zien hoe ver die
+      van een meting af zit. Troebel water heeft ook andere oorzaken dan een lozing: scheepvaart,
+      een zijbeek, opwerveling, een haven.</div>
 
     <div class="section-title">Bronnen</div>
     <ul class="bronnen" id="bronnen"></ul>
     <ul class="bronnen">
+      <li><b>Rijkswaterstaat</b>, <a href="https://rijkswaterstaatdata.nl/waterdata/">WaterWebservices</a>: troebelheid bij Eijsden, elk halfuur</li>
+      <li><b>Dogliotti e.a.</b>, <a href="https://doi.org/10.1016/j.rse.2014.09.020">A single algorithm to retrieve turbidity from remotely-sensed data in all coastal and estuarine waters</a>, Remote Sensing of Environment (2015)</li>
       <li><b>Rijkswaterstaat</b>, <a href="https://www.rijkswaterstaat.nl/nieuws/archief/2024/12/dijkverzakkingen-en-overstromingen-haarscherp-in-beeld-met-satellietdata">Dijkverzakkingen en overstromingen haarscherp in beeld met satellietdata</a> (2024)</li>
       <li><b>RVO, SBIR</b>, <a href="https://www.rvo.nl/subsidies-financiering/sbir/abc/satellietdatagebruik-automatisch-opsporen-veranderingen">Satellietdatagebruik: automatisch opsporen van veranderingen</a></li>
     </ul>
@@ -169,17 +196,35 @@
     const esc = s => { const t = document.createElement("span"); t.textContent = s == null ? "" : String(s); return t.innerHTML; };
     const escA = s => esc(s).replace(/"/g, "&quot;");
     const getal = v => v == null ? "–" : (v > 0 ? "+" : "") + String(v).replace(".", ",");
+    const komma = v => v == null ? "–" : String(v).replace(".", ",");
     const OORDEEL = { "warmer": ["o-warmer", "warmer dan de omgeving"],
+                      "troebeler": ["o-warmer", "troebeler dan het water eromheen"],
                       "niet te onderscheiden": ["o-niet", "niet te onderscheiden"],
                       "te smal": ["o-smal", "te smal of geen zuiver water"] };
-    const VOLGORDE = { "warmer": 0, "niet te onderscheiden": 1, "te smal": 2 };
-    let PUNTEN = [], METHODE = {};
+    const VOLGORDE = { "warmer": 0, "troebeler": 0, "niet te onderscheiden": 1, "te smal": 2 };
 
-    function seizoenTekst(p) {
+    // Twee proeven, één weergave. Per proef: de achtervoegsels van de getallen, de eenheid, de
+    // sleutel van het kaartraster en de teksten die verschillen.
+    const PROEVEN = {
+      w: { sfx: "_c", eenheid: "°C", kaartKey: "temp", top: "warmer", punten: [], methode: {},
+           script: "scripts/24_fetch_landsat_warmte.py",
+           zomerNoot: "Alleen in de zomer warmer: dat kan ook ondiep of stilstaand water zijn." },
+      t: { sfx: "_fnu", eenheid: "FNU", kaartKey: "waarde", top: "troebeler", punten: [], methode: {},
+           script: "scripts/25_fetch_sentinel2_troebel.py",
+           zomerNoot: "Alleen in de zomer troebeler: dat kan ook algengroei zijn." },
+    };
+    const el = (k, id) => document.getElementById(k + "-" + id);
+
+    function seizoenTekst(p, P) {
       const z = (p.seizoen || {}).zomer || {}, w = (p.seizoen || {}).winter || {};
       if (!z.n && !w.n) return "";
-      const deel = (naam, s) => naam + " " + (s.n ? getal(s.mediaan_c) + " (" + s.n + ")" : "–");
+      const deel = (naam, s) => naam + " " + (s.n ? getal(s["mediaan" + P.sfx]) + " (" + s.n + ")" : "–");
       return deel("zomer", z) + " · " + deel("winter", w);
+    }
+
+    function alleenZomer(p, P) {
+      const z = (p.seizoen || {}).zomer || {}, w = (p.seizoen || {}).winter || {};
+      return z.n >= 2 && w.n >= 2 && z["mediaan" + P.sfx] >= 1 && w["mediaan" + P.sfx] < 1;
     }
 
     function oordeelHtml(o) {
@@ -187,58 +232,146 @@
       return '<span class="oordeel ' + k + '">' + esc(tekst) + '</span>';
     }
 
-    function toonProef(w) {
-      const status = document.getElementById("proef-status");
-      if (!w || !w.beschikbaar) {
-        status.innerHTML = '<div class="leeg">De proef is nog niet opgehaald. Draai '
-          + '<code>scripts/24_fetch_landsat_warmte.py</code> om de opnamen op te halen.</div>';
-        return;
-      }
-      PUNTEN = (w.punten || []).slice().sort((a, b) =>
-        (VOLGORDE[a.oordeel] - VOLGORDE[b.oordeel]) || ((b.mediaan_verschil_c ?? -99) - (a.mediaan_verschil_c ?? -99)));
-      METHODE = w.methode || {};
-      const s = w.samenvatting || {};
-      const aantallen = PUNTEN.map(p => p.n_opnamen || 0);
-      const vanTot = Math.min(...aantallen) === Math.max(...aantallen) ? String(Math.min(...aantallen))
-        : Math.min(...aantallen) + " tot " + Math.max(...aantallen);
-      status.innerHTML = esc(PUNTEN.length) + " lozingspunten met een voorschrift voor warmte of "
-        + "temperatuur, met per punt " + esc(vanTot) + " heldere Landsat-opnamen (minder dan "
-        + esc(w.max_wolk) + "% bewolking op de tegel, mei 2025 tot en met september 2026), "
-        + "opgehaald op " + esc(w.gemaakt) + ".";
-      document.getElementById("proef-telling").innerHTML = ["warmer", "niet te onderscheiden", "te smal"]
-        .map(o => '<div><b>' + esc(s[o] || 0) + '</b>' + esc(OORDEEL[o][1]) + '</div>').join("");
-      document.getElementById("proef-methode").innerHTML = "<b>Zo is gerekend.</b> Per opname de "
-        + "mediaan van het water binnen " + esc(METHODE.dichtbij_m) + " m van het lozingspunt, min "
-        + "die van het water op " + esc((METHODE.ring_m || []).join("–")) + " m. Alleen water dat "
-        + "minstens " + esc(METHODE.zuiver_water_marge_m) + " m van land ligt telt mee; oeverpixels "
+    function vanTot(punten) {
+      const a = punten.map(p => p.n_opnamen || 0);
+      if (!a.length) return "geen";
+      const lo = Math.min(...a), hi = Math.max(...a);
+      return lo === hi ? String(lo) : lo + " tot " + hi;
+    }
+
+    function methodeWarmte(M) {
+      return "<b>Zo is gerekend.</b> Per opname de "
+        + "mediaan van het water binnen " + esc(M.dichtbij_m) + " m van het lozingspunt, min "
+        + "die van het water op " + esc((M.ring_m || []).join("–")) + " m. Alleen water dat "
+        + "minstens " + esc(M.zuiver_water_marge_m) + " m van land ligt telt mee; oeverpixels "
         + "lezen land mee en zijn in de zomer warm. Ook daarna is water dicht bij de oever in de zomer "
         + "nog enkele tienden van een graad warmer, dus elke pixel bij het punt wordt vergeleken met "
         + "water in de ring op dezelfde afstand tot land. In de omgeving telt alleen water mee dat via "
         + "water met het punt verbonden is: een plas of haven naast de rivier heeft een eigen "
         + "temperatuur. Een punt is <b>warmer</b> als het verschil "
-        + "mediaan minstens " + esc(String(METHODE.drempel_c).replace(".", ",")) + " graad is en op "
+        + "mediaan minstens " + esc(komma(M.drempel_c)) + " graad is en op "
         + "minstens de helft van de bruikbare opnamen. Minder dan drie bruikbare opnamen: <b>te smal</b>. "
         + "Twee tegels van dezelfde overkomst tellen als één opname. Zomer (mei tot en met september) "
         + "en winter staan apart: een verschil dat alleen in de zomer optreedt, kan ook ondiep of "
         + "stilstaand water zijn dat sneller opwarmt, terwijl een warmtelozing het hele jaar door loopt.";
-      if (!PUNTEN.length) {
-        document.getElementById("proef-tabel").innerHTML = '<div class="leeg">Geen lozingspunten gevonden.</div>';
+    }
+
+    function methodeTroebel(M) {
+      const f = M.formule || {};
+      return "<b>Zo is gerekend.</b> De troebelheid is een schatting uit de rode band van "
+        + "Sentinel-2 (formule van Dogliotti e.a., A = " + esc(komma(f.A)) + ", C = " + esc(komma(f.C))
+        + ", in FNU). Water is wat de scèneclassificatie water noemt én groener dan nabij-infrarood; "
+        + "wolk en schaduw tellen nooit. Per opname de mediaan van het water binnen "
+        + esc(M.dichtbij_m) + " m van het lozingspunt tegen het water op " + esc((M.ring_m || []).join("–"))
+        + " m, op dezelfde afstand tot land en alleen in water dat met het punt verbonden is. Alleen "
+        + "water dat minstens " + esc(M.zuiver_water_marge_m) + " m van land ligt telt mee. Een punt is "
+        + "<b>troebeler</b> als het water er in de mediaan minstens " + esc(komma(M.drempel_fnu))
+        + " FNU én " + esc(Math.round((M.drempel_relatief || 0) * 100)) + "% troebeler is, en dat op "
+        + "minstens de helft van de bruikbare opnamen. Minder dan drie bruikbare opnamen: <b>te smal</b>. "
+        + "Eén opname per dag.";
+    }
+
+    function toonProef(k, d) {
+      const P = PROEVEN[k], status = el(k, "status");
+      if (!d || !d.beschikbaar) {
+        status.innerHTML = '<div class="leeg">De proef is nog niet opgehaald. Draai '
+          + '<code>' + esc(P.script) + '</code> om de opnamen op te halen.</div>';
+        if (k === "t") el(k, "toets").innerHTML = "";
         return;
       }
-      document.getElementById("proef-tabel").innerHTML = '<div class="tabel-wrap"><table><thead><tr>'
+      P.punten = (d.punten || []).slice().sort((a, b) =>
+        (VOLGORDE[a.oordeel] - VOLGORDE[b.oordeel])
+        || ((b["mediaan_verschil" + P.sfx] ?? -99) - (a["mediaan_verschil" + P.sfx] ?? -99)));
+      P.methode = d.methode || {};
+      const s = d.samenvatting || {};
+      status.innerHTML = k === "w"
+        ? esc(P.punten.length) + " lozingspunten met een voorschrift voor warmte of temperatuur, met "
+          + "per punt " + esc(vanTot(P.punten)) + " heldere Landsat-opnamen (minder dan "
+          + esc(d.max_wolk) + "% bewolking op de tegel, mei 2025 tot en met september 2026), "
+          + "opgehaald op " + esc(d.gemaakt) + "."
+        : esc(P.punten.length) + " lozingspunten met een voorschrift voor zwevende stof, met per punt "
+          + esc(vanTot(P.punten)) + " Sentinel-2-opnamen (minder dan " + esc(d.max_wolk)
+          + "% bewolking op de tegel, mei 2025 tot en met september 2026), opgehaald op "
+          + esc(d.gemaakt) + ".";
+      if (k === "t") toonToets(d.toets, d.bron_meetpunt || {});
+      el(k, "telling").innerHTML = [P.top, "niet te onderscheiden", "te smal"]
+        .map(o => '<div><b>' + esc(s[o] || 0) + '</b>' + esc(OORDEEL[o][1]) + '</div>').join("");
+      el(k, "methode").innerHTML = k === "w" ? methodeWarmte(P.methode) : methodeTroebel(P.methode);
+      if (!P.punten.length) {
+        el(k, "tabel").innerHTML = '<div class="leeg">Geen lozingspunten gevonden.</div>';
+        return;
+      }
+      el(k, "tabel").innerHTML = '<div class="tabel-wrap"><table><thead><tr>'
         + '<th>Vestiging</th><th>Vergunning en voorschrift</th><th>Bruikbaar</th>'
         + '<th>Mediaan verschil</th><th>Oordeel</th></tr></thead><tbody>'
-        + PUNTEN.map((p, i) => '<tr data-i="' + i + '"><td>' + esc(p.naam)
-          + '<span class="klein">' + esc(p.plaats) + '</span></td><td>' + esc(p.kenmerk)
-          + '<span class="klein">' + esc((p.voorschriften || []).join(" · ")) + '</span></td>'
-          + '<td class="getal">' + esc(p.n_bruikbaar) + ' van ' + esc(p.n_opnamen) + '</td>'
-          + '<td class="getal">' + esc(p.mediaan_verschil_c == null ? "–" : getal(p.mediaan_verschil_c) + " °C")
-          + '<span class="klein">' + esc(seizoenTekst(p)) + '</span></td>'
-          + '<td>' + oordeelHtml(p.oordeel) + '</td></tr>').join("")
+        + P.punten.map((p, i) => {
+          const v = p["mediaan_verschil" + P.sfx];
+          const rel = k === "t" && p.mediaan_relatief != null ? " (" + getal(p.mediaan_relatief) + "%)" : "";
+          return '<tr data-i="' + i + '"><td>' + esc(p.naam)
+            + '<span class="klein">' + esc(p.plaats) + '</span></td><td>' + esc(p.kenmerk)
+            + '<span class="klein">' + esc((p.voorschriften || []).join(" · ")) + '</span></td>'
+            + '<td class="getal">' + esc(p.n_bruikbaar) + ' van ' + esc(p.n_opnamen) + '</td>'
+            + '<td class="getal">' + esc(v == null ? "–" : getal(v) + " " + P.eenheid + rel)
+            + '<span class="klein">' + esc(seizoenTekst(p, P)) + '</span></td>'
+            + '<td>' + oordeelHtml(p.oordeel) + '</td></tr>';
+        }).join("")
         + '</tbody></table></div>';
-      document.querySelectorAll("#proef-tabel tbody tr").forEach(tr =>
-        tr.addEventListener("click", () => kies(Number(tr.dataset.i))));
-      kies(0);
+      document.querySelectorAll("#" + k + "-tabel tbody tr").forEach(tr =>
+        tr.addEventListener("click", () => kies(k, Number(tr.dataset.i))));
+      kies(k, 0);
+    }
+
+    function toonToets(t, bron) {
+      const vak = el("t", "toets");
+      if (!t || !t.n) {
+        vak.innerHTML = '<div class="leeg">Geen enkele heldere opname bij Eijsden had een meting '
+          + 'binnen een uur van de overkomst.</div>';
+        return;
+      }
+      const r = t.spearman;
+      const lezing = r == null ? "Te weinig paren voor een rangcorrelatie."
+        : r >= 0.7 ? "De satelliet volgt de meting goed: als het water troebeler wordt, ziet de satelliet dat ook."
+        : r >= 0.4 ? "De satelliet volgt de meting matig: de richting klopt vaak, maar niet altijd."
+        : "De satelliet volgt de meting nauwelijks: een verschil op de satelliet zegt hier weinig.";
+      vak.innerHTML = '<div class="kaart-grid" style="margin-top:4px"><div class="kaartvak">'
+        + '<canvas id="t-spreiding" width="400" height="300" aria-label="Satelliet tegen meting bij Eijsden"></canvas>'
+        + '<div class="noot" style="margin-top:8px">Elke stip is één opname. Horizontaal de meting '
+        + '(NTU), verticaal de satelliet (FNU). De stippellijn is gelijk.</div></div>'
+        + '<div class="paneel"><h4>Eijsden</h4>'
+        + '<p>RWS meet hier elk halfuur de troebelheid (' + esc(t.n_metingen) + ' metingen; status: '
+        + esc(bron.status || "ongecontroleerd") + '). Van de ' + esc(t.n_opnamen) + ' opnamen leverden er '
+        + '<b>' + esc(t.n) + '</b> een paar op: water binnen ' + esc(PROEVEN.t.methode.toets_m || 300)
+        + ' m van het meetpunt, en een meting binnen ' + esc(PROEVEN.t.methode.meting_binnen_min || 60)
+        + ' minuten van de overkomst. Bij de andere lag er te weinig zuiver water of was er geen meting.</p>'
+        + '<p style="margin-top:8px">Rangcorrelatie (Spearman): <b>' + esc(komma(r)) + '</b>. '
+        + esc(lezing) + '</p>'
+        + '<p style="margin-top:8px">De satelliet schat in de mediaan <b>' + esc(komma(t.mediaan_verhouding))
+        + '</b> keer de meting. NTU en FNU zijn vergelijkbare eenheden; het verschil komt vooral uit de '
+        + 'atmosfeercorrectie en het licht van de oevers. Voor de vergelijking bij een lozingspunt telt '
+        + 'dat minder: daar gaat het om het verschil binnen één opname.</p>'
+        + '<details style="margin-top:8px"><summary>Alle paren</summary><ul>'
+        + (t.paren || []).map(p => '<li><span class="getal">' + esc(p.datum) + ' · satelliet '
+          + esc(komma(p.satelliet_fnu)) + ' FNU · meting ' + esc(komma(p.meting_ntu)) + ' NTU</span><br><code>'
+          + esc(p.item) + '</code></li>').join("") + '</ul></details></div></div>';
+      tekenSpreiding(t.paren || []);
+    }
+
+    function tekenSpreiding(paren) {
+      const cv = document.getElementById("t-spreiding"); if (!cv) return;
+      const cx = cv.getContext("2d"), W = cv.width, H = cv.height, m = 36;
+      cx.fillStyle = "#0a1220"; cx.fillRect(0, 0, W, H);
+      const max = Math.max(1, ...paren.map(p => Math.max(p.satelliet_fnu, p.meting_ntu))) * 1.1;
+      const X = v => m + v / max * (W - m - 10), Y = v => H - m - v / max * (H - m - 10);
+      cx.strokeStyle = "#2a4560"; cx.lineWidth = 1;
+      cx.beginPath(); cx.moveTo(m, 10); cx.lineTo(m, H - m); cx.lineTo(W - 10, H - m); cx.stroke();
+      cx.setLineDash([4, 4]); cx.strokeStyle = "rgba(234,255,246,.5)";
+      cx.beginPath(); cx.moveTo(X(0), Y(0)); cx.lineTo(X(max), Y(max)); cx.stroke(); cx.setLineDash([]);
+      cx.fillStyle = "#9fb3c8"; cx.font = "11px sans-serif";
+      cx.fillText("meting (NTU)", W - 90, H - 10); cx.fillText("satelliet (FNU)", 4, 12);
+      [0, max / 2, max].forEach(v => { cx.fillText(komma(Math.round(v)), X(v) - 4, H - m + 14);
+        cx.fillText(komma(Math.round(v)), 6, Y(v) + 4); });
+      cx.fillStyle = "#4fc3f7";
+      paren.forEach(p => { cx.beginPath(); cx.arc(X(p.meting_ntu), Y(p.satelliet_fnu), 3.5, 0, 2 * Math.PI); cx.fill(); });
     }
 
     function kleur(t, lo, hi) {
@@ -248,40 +381,36 @@
       return stops[i].map((c, j) => Math.round(c + (stops[i + 1][j] - c) * r));
     }
 
-    function tekenKaart(k) {
-      const cv = document.getElementById("kaart"), cx = cv.getContext("2d");
+    function tekenKaart(k, kaart) {
+      const P = PROEVEN[k], M = P.methode, raster = kaart[P.kaartKey] || [];
+      const cv = el(k, "kaart"), cx = cv.getContext("2d");
       cx.fillStyle = "#0a1220"; cx.fillRect(0, 0, cv.width, cv.height);
-      const n = k.temp.length, cel = cv.width / n;
-      const waarden = k.temp.flat().filter(v => v != null).sort((a, b) => a - b);
+      const n = raster.length || 1, cel = cv.width / n;
+      const waarden = raster.flat().filter(v => v != null).sort((a, b) => a - b);
       const lo = waarden[Math.floor(waarden.length * 0.02)] ?? 0, hi = waarden[Math.floor(waarden.length * 0.98)] ?? 1;
-      for (let r = 0; r < n; r++) for (let c = 0; c < k.temp[r].length; c++) {
-        const t = k.temp[r][c]; if (t == null) continue;
+      for (let r = 0; r < raster.length; r++) for (let c = 0; c < raster[r].length; c++) {
+        const t = raster[r][c]; if (t == null) continue;
         const [R, G, B] = kleur(t, lo, hi);
-        cx.fillStyle = "rgba(" + R + "," + G + "," + B + "," + (k.zuiver[r][c] ? 1 : 0.35) + ")";
+        cx.fillStyle = "rgba(" + R + "," + G + "," + B + "," + (kaart.zuiver[r][c] ? 1 : 0.35) + ")";
         cx.fillRect(c * cel, r * cel, Math.ceil(cel), Math.ceil(cel));
       }
-      const celM = 2 * (METHODE.venster_halve_m || 1500) / n;
-      const px = (k.punt_px[1] + 0.5) * cel, py = (k.punt_px[0] + 0.5) * cel;
+      const celM = 2 * (M.venster_halve_m || 1500) / n;
+      const px = (kaart.punt_px[1] + 0.5) * cel, py = (kaart.punt_px[0] + 0.5) * cel;
       cx.setLineDash([4, 4]); cx.strokeStyle = "rgba(234,255,246,.8)"; cx.lineWidth = 1.2;
-      [METHODE.dichtbij_m || 300, ...(METHODE.ring_m || [450, 1500])].forEach(m => {
+      [M.dichtbij_m || 300, ...(M.ring_m || [450, 1500])].forEach(m => {
         cx.beginPath(); cx.arc(px, py, m / celM * cel, 0, 2 * Math.PI); cx.stroke(); });
       cx.setLineDash([]); cx.strokeStyle = "#fff"; cx.lineWidth = 2;
       cx.beginPath(); cx.moveTo(px - 7, py); cx.lineTo(px + 7, py); cx.moveTo(px, py - 7); cx.lineTo(px, py + 7); cx.stroke();
-      document.getElementById("leg-min").textContent = String(lo.toFixed(1)).replace(".", ",") + " °C";
-      document.getElementById("leg-max").textContent = String(hi.toFixed(1)).replace(".", ",") + " °C";
+      el(k, "leg-min").textContent = komma(lo.toFixed(1)) + " " + P.eenheid;
+      el(k, "leg-max").textContent = komma(hi.toFixed(1)) + " " + P.eenheid;
     }
 
-    function alleenZomer(p) {
-      const z = (p.seizoen || {}).zomer || {}, w = (p.seizoen || {}).winter || {};
-      return z.n >= 2 && w.n >= 2 && z.mediaan_c >= 1 && w.mediaan_c < 1;
-    }
-
-    function kies(i) {
-      const p = PUNTEN[i]; if (!p) return;
-      document.querySelectorAll("#proef-tabel tbody tr").forEach(tr =>
+    function kies(k, i) {
+      const P = PROEVEN[k], p = P.punten[i]; if (!p) return;
+      document.querySelectorAll("#" + k + "-tabel tbody tr").forEach(tr =>
         tr.classList.toggle("gekozen", Number(tr.dataset.i) === i));
-      const grid = document.getElementById("kaart-grid"); grid.hidden = false;
-      const paneel = document.getElementById("paneel");
+      el(k, "kaart-grid").hidden = false;
+      const paneel = el(k, "paneel"), vak = el(k, "kaartvak");
       const kop = '<h4>' + esc(p.naam) + '</h4><div>' + esc(p.plaats) + ' · ' + esc(p.kenmerk) + '</div>'
         + '<div>' + esc((p.voorschriften || []).join(" · ")) + '</div>';
       const onbruikbaar = (p.onbruikbaar || []).length
@@ -290,13 +419,13 @@
             + '<br><code>' + esc(o.item) + '</code></li>').join("") + '</ul>'
         : '';
       if (!p.kaart) {
-        document.querySelector(".kaartvak").hidden = true;
+        vak.hidden = true;
         paneel.innerHTML = kop + '<div class="leeg" style="margin-top:10px">Geen bruikbare opname en '
           + 'geen opname met water rond dit punt.</div>' + onbruikbaar;
         return;
       }
-      document.querySelector(".kaartvak").hidden = false;
-      tekenKaart(p.kaart);
+      vak.hidden = false;
+      tekenKaart(k, p.kaart);
       if (!p.kaart.bruikbaar) {
         paneel.innerHTML = kop + '<div class="leeg" style="margin-top:10px">Geen bruikbare opname: '
           + esc(p.reden || p.kaart.reden) + '.</div>'
@@ -307,13 +436,15 @@
       const ok = (p.opnamen || []).find(o => o.item === p.kaart.item) || {};
       paneel.innerHTML = kop
         + '<p style="margin-top:8px">Kaart: opname van ' + esc(p.kaart.datum) + '. Bij het punt '
-        + esc(String(ok.dichtbij_c).replace(".", ",")) + ' °C, eromheen op dezelfde afstand tot land '
-        + esc(String(ok.omgeving_c).replace(".", ",")) + ' °C, verschil ' + esc(getal(ok.verschil_c)) + ' °C.</p>'
-        + '<p>Mediaan verschil per seizoen, met het aantal opnamen: ' + esc(seizoenTekst(p)) + '.'
-        + (alleenZomer(p) ? ' <b>Alleen in de zomer warmer</b>: dat kan ook ondiep of stilstaand water zijn.' : '') + '</p>'
+        + esc(komma(ok["dichtbij" + P.sfx])) + ' ' + esc(P.eenheid) + ', eromheen op dezelfde afstand tot land '
+        + esc(komma(ok["omgeving" + P.sfx])) + ' ' + esc(P.eenheid) + ', verschil '
+        + esc(getal(ok["verschil" + P.sfx])) + ' ' + esc(P.eenheid) + '.</p>'
+        + '<p>Mediaan verschil per seizoen, met het aantal opnamen: ' + esc(seizoenTekst(p, P)) + '.'
+        + (alleenZomer(p, P) ? ' <b>' + esc(P.zomerNoot) + '</b>' : '') + '</p>'
         + '<p style="margin-top:10px"><b>Bruikbaar (' + esc((p.opnamen || []).length) + ')</b></p>'
         + '<ul>' + (p.opnamen || []).map(o => '<li><span class="getal">' + esc(o.datum) + ' · '
-          + esc(getal(o.verschil_c)) + ' °C</span><br><code>' + esc(o.item) + '</code></li>').join("") + '</ul>'
+          + esc(getal(o["verschil" + P.sfx])) + ' ' + esc(P.eenheid) + '</span><br><code>' + esc(o.item)
+          + '</code></li>').join("") + '</ul>'
         + onbruikbaar;
     }
 
@@ -333,8 +464,8 @@
         + ' · ' + esc(b.herhaling) + ' · ' + esc(b.toegang) + '</li>').join("");
     }
 
-    fetch("/api/satelliet").then(r => r.json()).then(d => { toonProef(d.warmte); toonLijst(d); })
-      .catch(() => { document.getElementById("proef-status").textContent = "De gegevens konden niet worden geladen."; });
+    fetch("/api/satelliet").then(r => r.json()).then(d => { toonProef("w", d.warmte); toonProef("t", d.troebel); toonLijst(d); })
+      .catch(() => { ["w", "t"].forEach(k => { el(k, "status").textContent = "De gegevens konden niet worden geladen."; }); });
   </script>
 </body>
 </html>

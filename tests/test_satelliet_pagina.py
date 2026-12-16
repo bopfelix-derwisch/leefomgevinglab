@@ -13,9 +13,11 @@ STATIC = Path(api.__file__).parent.parent / "static"
 PAGINA = STATIC / "satelliet.html"
 
 
-def _client(monkeypatch, pad):
+def _client(monkeypatch, pad, troebel=None):
     monkeypatch.setattr(api, "load_config", lambda *a, **k: api._config)
     monkeypatch.setattr(api, "_satelliet_warmte_pad", lambda: pad)
+    troebel = troebel or pad.parent / "troebel-bestaat-niet.json"
+    monkeypatch.setattr(api, "_satelliet_troebel_pad", lambda: troebel)
     return TestClient(api.app)
 
 
@@ -89,3 +91,38 @@ def test_pagina_belooft_geen_zuiver_water_en_noemt_de_landafstand():
     html = PAGINA.read_text()
     assert "leest een pixel alleen water" not in html
     assert "dezelfde afstand tot land" in html
+
+
+def test_troebel_ontbreekt_terwijl_warmte_er_is(monkeypatch, tmp_path):
+    pad = tmp_path / "warmte.json"
+    pad.write_text(json.dumps({"punten": [], "samenvatting": {}}))
+    d = _client(monkeypatch, pad).get("/api/satelliet").json()
+    assert d["warmte"]["beschikbaar"] is True and d["troebel"] == {"beschikbaar": False}
+
+
+def test_json_die_geen_object_is_telt_als_niet_opgehaald(monkeypatch, tmp_path):
+    w, t = tmp_path / "warmte.json", tmp_path / "troebel.json"
+    w.write_text("[]"); t.write_text("[1, 2]")
+    d = _client(monkeypatch, w, t).get("/api/satelliet").json()
+    assert d["warmte"] == {"beschikbaar": False} and d["troebel"] == {"beschikbaar": False}
+
+
+def test_api_geeft_de_troebelproef_door(monkeypatch, tmp_path):
+    t = tmp_path / "troebel.json"
+    t.write_text(json.dumps({"toets": {"n": 3}, "punten": [{"id": "z", "oordeel": "te smal"}]}))
+    d = _client(monkeypatch, tmp_path / "w.json", t).get("/api/satelliet").json()
+    assert d["troebel"]["beschikbaar"] is True and d["troebel"]["toets"]["n"] == 3
+
+
+def test_pagina_heeft_de_tweede_proef():
+    html = PAGINA.read_text()
+    assert "Proef 2: troebel water" in html and "troebeler dan het water eromheen" in html
+    assert "ongecontroleerd" in html and "scripts/25_fetch_sentinel2_troebel.py" in html
+    assert "FNU" in html and 'id="t-toets"' in html and 'id="t-tabel"' in html
+
+
+def test_lijst_spreekt_van_geprobeerd_en_niet_van_getoetst():
+    from leefomgevinglab.usecases.satelliet import waarnemingen
+    bron = Path(waarnemingen.__file__).read_text()
+    assert "getoetst" not in bron
+    assert "geprobeerd" in waarnemingen.waarneming("troebel")["waarom"]
