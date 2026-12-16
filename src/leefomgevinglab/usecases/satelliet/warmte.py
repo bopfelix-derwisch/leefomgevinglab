@@ -16,8 +16,17 @@ lozingspunt aan de oever een "warme pluim". `zuiver_water` houdt daarom alleen w
 die minstens `marge_px` pixels (standaard 2, ongeveer 60 m) van land liggen. Bij een proef op de
 Clauscentrale (10 augustus 2026) lag de warmste "waterpixel" zonder die correctie aan de oever:
 32 °C tegen 27–28 °C midden op het water.
+
+**Waarom 300 m en niet 150 m.** Een lozingspunt ligt aan de oever. Met de marge van 60 m bleef
+er bij alle 21 punten binnen 150 m geen zuiver water over (proef op drie opnamen per punt). Binnen
+300 m valt het water mee waar een pluim de rivier in trekt; de omgeving is de ring van 450 tot
+1500 m. Een pluim die kleiner is dan 300 m verdunt daardoor in de mediaan: het verschil is eerder
+te klein dan te groot.
+
+**Raster.** Het script vraagt het venster op in RD (EPSG:28992), 3000 bij 3000 m in 100 bij 100
+pixels van 30 m. Afstanden zijn dan gewoon meters (`afstanden_rd`), en de marge van 2 pixels is
+in elke richting 60 m.
 """
-import math
 from collections import Counter
 
 import numpy as np
@@ -25,6 +34,8 @@ import numpy as np
 SCHAAL = 0.00341802          # Landsat Collection 2 Level-2, band ST_B10 (lwir11)
 OFFSET_K = 149.0
 DREMPEL_C = 1.0
+DICHTBIJ_M = 300
+RING_M = (450, 1500)
 OORDELEN = ("warmer", "niet te onderscheiden", "te smal")
 
 
@@ -54,21 +65,18 @@ def zuiver_water(qa: np.ndarray, marge_px: int = 2) -> np.ndarray:
     return uit
 
 
-def afstanden_m(shape: tuple, bbox: tuple, punt: tuple) -> np.ndarray:
-    """Afstand in meters van elk pixelmidden tot `punt` (lon, lat); `bbox` is minlon, minlat,
-    maxlon, maxlat van het venster. Vlakke benadering, ruim nauwkeurig genoeg binnen 1,5 km."""
+def afstanden_rd(shape: tuple, bbox_rd: tuple, punt_rd: tuple) -> np.ndarray:
+    """Afstand in meters van elk pixelmidden tot `punt_rd`; `bbox_rd` is minx, miny, maxx, maxy
+    van het venster in RD. Rij 0 is de noordrand."""
     h, w = shape
-    minlon, minlat, maxlon, maxlat = bbox
+    minx, miny, maxx, maxy = bbox_rd
     rr, cc = np.mgrid[0:h, 0:w]
-    lon = minlon + (cc + 0.5) / w * (maxlon - minlon)
-    lat = maxlat - (rr + 0.5) / h * (maxlat - minlat)
-    plon, plat = punt
-    dx = (lon - plon) * 111320.0 * math.cos(math.radians(plat))
-    dy = (lat - plat) * 110540.0
-    return np.hypot(dx, dy)
+    x = minx + (cc + 0.5) / w * (maxx - minx)
+    y = maxy - (rr + 0.5) / h * (maxy - miny)
+    return np.hypot(x - punt_rd[0], y - punt_rd[1])
 
 
-def vergelijk(temp, water, afstand, dichtbij_m=150, ring_m=(300, 1500), min_dicht=3,
+def vergelijk(temp, water, afstand, dichtbij_m=DICHTBIJ_M, ring_m=RING_M, min_dicht=3,
               min_ring=30) -> dict | None:
     """Mediaan zuiver water binnen `dichtbij_m` min mediaan zuiver water in de ring; `None` als
     een van beide te weinig pixels heeft."""

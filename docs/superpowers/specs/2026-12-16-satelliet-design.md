@@ -40,8 +40,12 @@ Rijkswaterstaat over satellietgebruik.
 - **Zuiver water:** QA-bit water én helder, en geen land binnen 2 pixels (≈ 60 m). Zonder die
   erosie lezen oeverpixels warm in de zomer: bij de proef lag de warmste "waterpixel" aan de
   oever (32 °C tegen 27–28 °C midden op het water).
-- **Vergelijking per opname:** mediaan zuiver water binnen 150 m van het lozingspunt min mediaan
-  zuiver water op 300–1500 m. Bruikbaar als er ≥ 3 en ≥ 30 pixels zijn.
+- **Vergelijking per opname:** mediaan zuiver water binnen 300 m van het lozingspunt min mediaan
+  zuiver water op 450–1500 m. Bruikbaar als er ≥ 3 en ≥ 30 pixels zijn. *Gewijzigd tijdens de
+  bouw:* eerst 150 m en 300–1500 m, maar een lozingspunt ligt aan de oever en binnen 150 m bleef
+  bij alle 21 punten geen zuiver water over.
+- **Raster:** het venster wordt in RD opgevraagd, 100 bij 100 pixels van 30 m, zodat de marge
+  van 2 pixels in elke richting 60 m is (in graden waren de pixels ongeveer 24 bij 38 m).
 - **Oordeel per lozingspunt** (keuze van het lab, vastgelegd in tests):
   - *te smal of geen zuiver water* — minder dan 3 bruikbare opnamen;
   - *warmer dan de omgeving* — mediaan verschil ≥ 1,0 °C én op minstens de helft van de

@@ -54,7 +54,7 @@ def test_warme_kern_bij_het_punt_geeft_verschil():
     temp = np.full(qa.shape, 30.0)
     temp[:, 20:40] = 20.0
     afstand = _afstand(60, 30, 30)
-    temp[(afstand <= 150) & (qa == WATER)] = 24.0
+    temp[(afstand <= 300) & (qa == WATER)] = 24.0
     uit = m.vergelijk(temp, m.zuiver_water(qa, 2), afstand)
     assert uit["verschil_c"] == 4.0 and uit["dichtbij_c"] == 24.0 and uit["omgeving_c"] == 20.0
     assert uit["n_dicht"] >= 3 and uit["n_ring"] >= 30
@@ -66,10 +66,17 @@ def test_te_weinig_water_geeft_none():
     assert m.vergelijk(temp, m.zuiver_water(qa, 2), _afstand(60, 30, 30)) is None
 
 
-def test_afstanden_in_meters():
-    # 0,01 graad lengte op 51 graden noorderbreedte is ongeveer 700 m
-    d = m.afstanden_m((1, 2), (5.0, 51.0, 5.02, 51.0001), (5.005, 51.00005))
-    assert d[0, 0] == pytest.approx(0, abs=1) and d[0, 1] == pytest.approx(700, rel=0.02)
+def test_afstanden_in_rd_meters():
+    # venster van 3000 m in 100 pixels: pixelmiddens op 15, 45, ... m van de rand
+    d = m.afstanden_rd((100, 100), (1000, 2000, 4000, 5000), (2500, 3500))
+    assert d[50, 50] == pytest.approx(np.hypot(15, 15))
+    assert d[50, 60] == pytest.approx(np.hypot(315, 15))
+    # rij 0 ligt boven (noord), dus ver van een punt aan de zuidrand
+    assert m.afstanden_rd((100, 100), (0, 0, 3000, 3000), (1500, 0))[99, 50] < 30
+
+
+def test_standaard_vergelijking_is_300_m_tegen_450_tot_1500_m():
+    assert (m.DICHTBIJ_M, m.RING_M) == (300, (450, 1500))
 
 
 @pytest.mark.parametrize("verschillen, verwacht", [
