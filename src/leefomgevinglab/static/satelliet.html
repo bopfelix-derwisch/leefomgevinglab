@@ -367,7 +367,7 @@
       cx.setLineDash([4, 4]); cx.strokeStyle = "rgba(234,255,246,.5)";
       cx.beginPath(); cx.moveTo(X(0), Y(0)); cx.lineTo(X(max), Y(max)); cx.stroke(); cx.setLineDash([]);
       cx.fillStyle = "#9fb3c8"; cx.font = "11px sans-serif";
-      cx.fillText("meting (NTU)", W - 90, H - 10); cx.fillText("satelliet (FNU)", 4, 12);
+      cx.fillText("meting (NTU)", W - 90, H - 10); cx.fillText("satelliet (FNU)", m + 8, 14);
       [0, max / 2, max].forEach(v => { cx.fillText(komma(Math.round(v)), X(v) - 4, H - m + 14);
         cx.fillText(komma(Math.round(v)), 6, Y(v) + 4); });
       cx.fillStyle = "#4fc3f7";
